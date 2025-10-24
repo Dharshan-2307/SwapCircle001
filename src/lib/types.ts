@@ -23,3 +23,20 @@ export type UserProfile = {
   rating?: number;
   createdAt?: any; // Firestore Timestamp
 };
+
+export type Trade = {
+  id: string;
+  proposerId: string;
+  proposerUsername: string;
+  proposerItemId: string;
+  proposerItemName: string;
+  proposerItemImageUrl: string;
+  receiverId: string;
+  receiverUsername: string;
+  receiverItemId: string;
+  receiverItemName: string;
+  receiverItemImageUrl: string;
+  status: 'pending' | 'accepted' | 'rejected' | 'completed';
+  createdAt: any; // Firestore Timestamp
+  updatedAt: any; // Firestore Timestamp
+};

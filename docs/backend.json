@@ -80,6 +80,27 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["fromUserId", "fromUsername", "toUserId", "rating", "comment", "createdAt"]
+    },
+    "Trade": {
+      "title": "Trade",
+      "description": "Represents a trade request between two users for their items.",
+      "type": "object",
+      "properties": {
+        "proposerId": { "type": "string", "description": "User ID of the person proposing the trade." },
+        "proposerUsername": { "type": "string" },
+        "proposerItemId": { "type": "string", "description": "Item ID of the proposer's item." },
+        "proposerItemName": { "type": "string" },
+        "proposerItemImageUrl": { "type": "string" },
+        "receiverId": { "type": "string", "description": "User ID of the person receiving the trade request." },
+        "receiverUsername": { "type": "string" },
+        "receiverItemId": { "type": "string", "description": "Item ID of the receiver's item being requested." },
+        "receiverItemName": { "type": "string" },
+        "receiverItemImageUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed"], "description": "The current status of the trade." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["proposerId", "proposerUsername", "proposerItemId", "receiverId", "receiverUsername", "receiverItemId", "status", "createdAt"]
     }
   },
   "auth": {
@@ -101,6 +122,10 @@
     "/users/{userId}/reviews/{reviewId}": {
         "schema": { "$ref": "#/entities/Review" },
         "description": "Stores reviews received by a user."
+    },
+    "/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/Trade" },
+      "description": "Stores all trade requests and their statuses."
     }
   }
 }

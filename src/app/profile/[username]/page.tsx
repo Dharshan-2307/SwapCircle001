@@ -2,20 +2,21 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Star, Award, MapPin, CalendarDays, MessageCircle } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Star, Award, MapPin, CalendarDays, MessageCircle, AlertTriangle, Users, GitPullRequest } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ItemCard from "@/components/item-card";
-import { useDoc, useUser, useCollection } from "@/firebase";
+import { useUser, useCollection, useFirestore } from "@/firebase";
 import { doc, getFirestore, query, collection, where, orderBy } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle } from "lucide-react";
-import { UserProfile } from '@/lib/types';
-import { useParams } from "next/navigation";
+import { UserProfile, Item, Trade } from '@/lib/types';
+import { useParams, useRouter } from "next/navigation";
 import { format } from 'date-fns';
-
+import Image from "next/image";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 
 const mockReviewsData = [
     { from: "Mike R.", rating: 5, comment: "Great swap! The guitar was exactly as described. Super friendly and easy to coordinate with.", avatar: "https://picsum.photos/seed/avatar2/100/100", imageHint: "man glasses"},
@@ -27,8 +28,8 @@ export default function ProfilePage() {
     const params = useParams<{ username: string }>();
     const firestore = useFirestore();
     const { user: currentUser } = useUser();
+    const router = useRouter();
     
-    // The username in the URL is the user's UID
     const userProfileRef = useMemoFirebase(() => {
         if (!params?.username) return null;
         return doc(firestore, "users", params.username);
@@ -45,7 +46,28 @@ export default function ProfilePage() {
         );
     }, [firestore, params?.username]);
 
-    const { data: userListings, isLoading: listingsLoading } = useCollection(userListingsQuery);
+    const { data: userListings, isLoading: listingsLoading } = useCollection<Item>(userListingsQuery);
+
+    const tradeRequestsQuery = useMemoFirebase(() => {
+        if (!params?.username) return null;
+        return query(
+            collection(firestore, "trades"),
+            where("receiverId", "==", params.username)
+        );
+    }, [firestore, params.username]);
+    
+    const { data: tradeRequests, isLoading: tradesLoading } = useCollection<Trade>(tradeRequestsQuery);
+
+    const requestsPerItem = useMemoFirebase(() => {
+        if (!tradeRequests) return {};
+        return tradeRequests.reduce((acc, trade) => {
+            if (trade.receiverItemId) {
+                acc[trade.receiverItemId] = (acc[trade.receiverItemId] || 0) + 1;
+            }
+            return acc;
+        }, {} as Record<string, number>);
+    }, [tradeRequests]);
+
 
     if (isLoading) {
         return <ProfileSkeleton />
@@ -67,7 +89,7 @@ export default function ProfilePage() {
 
     const isOwnProfile = currentUser?.uid === userProfile.id;
     
-    const joinedDate = userProfile?.createdAt ? format(userProfile.createdAt.toDate(), 'MMMM yyyy') : null;
+    const joinedDate = userProfile?.createdAt ? format(userProfile.createdAt.toDate(), 'MMMM yyyy') : 'N/A';
 
     return (
         <div className="container mx-auto py-12 px-4 md:px-6">
@@ -83,12 +105,17 @@ export default function ProfilePage() {
                             <h1 className="text-2xl font-bold">{userProfile.username}</h1>
                             <p className="text-muted-foreground">@{userProfile.username}</p>
                             {!isOwnProfile && <Button variant="outline" className="mt-4"><MessageCircle className="mr-2 h-4 w-4"/> Message</Button>}
+                            {isOwnProfile && (
+                                <Button variant="outline" className="mt-4" onClick={() => router.push('/profile/edit')}>
+                                    Edit Profile
+                                </Button>
+                            )}
                         </CardContent>
                     </Card>
                     <Card>
                         <CardContent className="p-6 space-y-4 text-sm">
                             {userProfile.location && <div className="flex items-center gap-2 text-muted-foreground"><MapPin className="w-4 h-4"/><span>{userProfile.location}</span></div>}
-                            {joinedDate && <div className="flex items-center gap-2 text-muted-foreground"><CalendarDays className="w-4 h-4"/><span>Joined {joinedDate}</span></div>}
+                            <div className="flex items-center gap-2 text-muted-foreground"><CalendarDays className="w-4 h-4"/><span>Joined {joinedDate}</span></div>
                             <div className="flex items-center gap-2 text-muted-foreground"><Star className="w-4 h-4"/><span>{userProfile.rating?.toFixed(1) || 'N/A'} average rating ({mockReviewsData.length} reviews)</span></div>
                             <div className="flex items-center gap-2 text-muted-foreground"><Award className="w-4 h-4"/><span>{userProfile.swapHistory?.length || 0} successful swaps</span></div>
                             {userProfile.bio && <p className="pt-2 text-foreground">{userProfile.bio}</p>}
@@ -98,11 +125,56 @@ export default function ProfilePage() {
 
                 {/* Right Content - Tabs */}
                 <div className="md:col-span-2">
-                    <Tabs defaultValue="listings" className="w-full">
-                        <TabsList className="grid w-full grid-cols-2">
+                    <Tabs defaultValue={isOwnProfile ? "dashboard" : "listings"} className="w-full">
+                        <TabsList className={`grid w-full ${isOwnProfile ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                            {isOwnProfile && <TabsTrigger value="dashboard">My Dashboard</TabsTrigger>}
                             <TabsTrigger value="listings">Listings ({listingsLoading ? '...' : userListings?.length || 0})</TabsTrigger>
                             <TabsTrigger value="reviews">Reviews ({mockReviewsData.length})</TabsTrigger>
                         </TabsList>
+
+                        {isOwnProfile && (
+                            <TabsContent value="dashboard" className="mt-6">
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Your Listed Items</CardTitle>
+                                        <CardDescription>Manage your items and view trade requests.</CardDescription>
+                                    </CardHeader>
+                                    <CardContent className="space-y-4">
+                                        {listingsLoading || tradesLoading ? (
+                                            <>
+                                                <ListedItemSkeleton />
+                                                <ListedItemSkeleton />
+                                            </>
+                                        ) : userListings && userListings.length > 0 ? (
+                                            userListings.map(item => (
+                                                <Card key={item.id}>
+                                                    <CardContent className="flex items-center justify-between p-4">
+                                                        <div className="flex items-center gap-4">
+                                                            <Image src={item.imageUrl} alt={item.name} width={64} height={64} className="rounded-md object-cover" />
+                                                            <div>
+                                                                <Link href={`/items/${item.id}`} className="font-semibold hover:underline">{item.name}</Link>
+                                                                <p className="text-sm text-muted-foreground">{item.category}</p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex items-center gap-4">
+                                                            <div className="flex items-center gap-2 text-muted-foreground">
+                                                                <GitPullRequest className="h-5 w-5" />
+                                                                <span className="font-semibold text-foreground">{requestsPerItem[item.id] || 0}</span>
+                                                                <span>Requests</span>
+                                                            </div>
+                                                            <Button variant="outline" size="sm">Manage</Button>
+                                                        </div>
+                                                    </CardContent>
+                                                </Card>
+                                            ))
+                                        ) : (
+                                            <p className="text-muted-foreground text-center py-8">You haven't listed any items yet.</p>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+                        )}
+                        
                         <TabsContent value="listings" className="mt-6">
                             {listingsLoading ? (
                                 <div className="grid sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -116,6 +188,7 @@ export default function ProfilePage() {
                                 </div>
                             )}
                         </TabsContent>
+
                         <TabsContent value="reviews" className="mt-6 space-y-6">
                             {mockReviewsData.map((review, i) => (
                                 <Card key={i}>
@@ -148,6 +221,25 @@ export default function ProfilePage() {
     );
 }
 
+function ListedItemSkeleton() {
+    return (
+        <Card>
+            <CardContent className="flex items-center justify-between p-4">
+                <div className="flex items-center gap-4">
+                    <Skeleton className="h-16 w-16 rounded-md" />
+                    <div className="space-y-2">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-3 w-20" />
+                    </div>
+                </div>
+                <div className="flex items-center gap-4">
+                    <Skeleton className="h-5 w-24" />
+                    <Skeleton className="h-8 w-20" />
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
 
 function ProfileSkeleton() {
     return (
