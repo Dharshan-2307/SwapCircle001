@@ -1,51 +1,83 @@
 /**
- * @fileoverview Firestore Security Rules for SwapCircle application.
+ * @fileoverview Firestore Security Rules for SwapCircle.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user profiles. Each user can only access their own profile data.
+ * This ruleset prioritizes user data protection. Users can only read and write their own profile data. Items are publicly readable, but creating, updating, and deleting items is restricted to the item's owner.
+ * Reviews can only be created by authenticated users.
  *
  * Data Structure:
- * User profiles are stored under `/users/{userId}`.
+ * - /users/{userId}: Stores user profiles.
+ * - /items/{itemId}: Stores items available for swap.
+ * - /users/{userId}/reviews/{reviewId}: Stores reviews about users.
  *
  * Key Security Decisions:
- * - Users can only read and write their own profile data.
- * - Listing all users is disallowed.
+ * - User listing is disallowed.
+ * - Public read access is granted to the /items collection to facilitate browsing.
+ * - Owner-only write access is enforced for items.
  *
  * Denormalization for Authorization:
- *  - Not needed, as user-specific data is stored under the `/users/{userId}` path, allowing path-based access control.
+ * - The `Item` entity includes `ownerId` to simplify ownership checks.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profile data.
+     * @description Grants access to user profiles.
      * @path /users/{userId}
-     * @allow (create) - User with UID 'user_abc' can create their profile if userId == request.auth.uid and the id field matches.
-     * @allow (get, update, delete) - User with UID 'user_abc' can read, update, and delete their profile if userId == request.auth.uid.
-     * @deny (create) - User with UID 'user_xyz' cannot create a profile for userId 'user_abc'.
-     * @deny (get, update, delete) - User with UID 'user_xyz' cannot read, update, or delete the profile for userId 'user_abc'.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) User creates their own profile.
+     * @allow (get, update, delete) User accesses their own profile.
+     * @deny (get, list, create, update, delete) Unauthorized access.
+     * @principle Enforces document ownership for writes.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
       allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
+    }
 
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+    /**
+     * @description Grants read access to all items, but restricts write access to the owner.
+     * @path /items/{itemId}
+     * @allow (get, list) Public read access.
+     * @allow (create) Owner creates item with correct ownerId.
+     * @allow (update, delete) Owner modifies item.
+     * @deny (create, update, delete) Unauthorized access.
+     * @principle Enforces public read with owner-only writes.
+     */
+    match /items/{itemId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isSignedIn() && isExistingOwner(resource.data.ownerId);
+      allow delete: if isSignedIn() && isExistingOwner(resource.data.ownerId);
+    }
+
+    /**
+     * @description Grants access to reviews received by a user.
+     * @path /users/{userId}/reviews/{reviewId}
+     * @allow (create) Authenticated user creates a review for another user.
+     * @allow (get, list) Owner of review can read it
+     * @deny (get, list, create, update, delete) Unauthorized access.
+     */
+    match /users/{userId}/reviews/{reviewId} {
+      allow get: if request.auth.uid == resource.data.fromUserId;
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.fromUserId && request.resource.data.toUserId == userId;
+      allow update, delete: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isExistingOwner(ownerId) {
+      return request.auth.uid == ownerId && resource != null;
     }
   }
 }
