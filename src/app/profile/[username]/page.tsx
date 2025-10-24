@@ -1,13 +1,14 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Star, Award, MapPin, CalendarDays, MessageCircle, AlertTriangle, Users, GitPullRequest } from "lucide-react";
+import { Star, Award, MapPin, CalendarDays, MessageCircle, AlertTriangle, GitPullRequest } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ItemCard from "@/components/item-card";
-import { useUser, useCollection, useFirestore } from "@/firebase";
-import { doc, getFirestore, query, collection, where, orderBy } from "firebase/firestore";
+import { useUser, useCollection, useFirestore, useDoc } from "@/firebase";
+import { doc, query, collection, where, orderBy } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -16,7 +17,7 @@ import { useParams, useRouter } from "next/navigation";
 import { format } from 'date-fns';
 import Image from "next/image";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { useMemo } from "react";
 
 const mockReviewsData = [
     { from: "Mike R.", rating: 5, comment: "Great swap! The guitar was exactly as described. Super friendly and easy to coordinate with.", avatar: "https://picsum.photos/seed/avatar2/100/100", imageHint: "man glasses"},
@@ -58,7 +59,7 @@ export default function ProfilePage() {
     
     const { data: tradeRequests, isLoading: tradesLoading } = useCollection<Trade>(tradeRequestsQuery);
 
-    const requestsPerItem = useMemoFirebase(() => {
+    const requestsPerItem = useMemo(() => {
         if (!tradeRequests) return {};
         return tradeRequests.reduce((acc, trade) => {
             if (trade.receiverItemId) {
@@ -273,3 +274,5 @@ function ProfileSkeleton() {
         </div>
     );
 }
+
+    
