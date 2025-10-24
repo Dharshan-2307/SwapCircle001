@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, updateProfile } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -42,6 +42,7 @@ export default function SignupPage() {
         profilePictureUrl: user.photoURL || "",
         swapHistory: [],
         rating: 0,
+        createdAt: serverTimestamp()
       });
 
       toast({ title: "Success", description: "Account created successfully." });
@@ -66,6 +67,7 @@ export default function SignupPage() {
         profilePictureUrl: user.photoURL || "",
         swapHistory: [],
         rating: 0,
+        createdAt: serverTimestamp()
       }, { merge: true });
 
       toast({ title: "Success", description: "Signed up with Google successfully." });

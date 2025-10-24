@@ -14,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertTriangle } from "lucide-react";
 import { UserProfile } from '@/lib/types';
 import { useParams } from "next/navigation";
+import { format } from 'date-fns';
 
 
 const mockReviewsData = [
@@ -65,6 +66,8 @@ export default function ProfilePage() {
     }
 
     const isOwnProfile = currentUser?.uid === userProfile.id;
+    
+    const joinedDate = userProfile?.createdAt ? format(userProfile.createdAt.toDate(), 'MMMM yyyy') : null;
 
     return (
         <div className="container mx-auto py-12 px-4 md:px-6">
@@ -85,7 +88,7 @@ export default function ProfilePage() {
                     <Card>
                         <CardContent className="p-6 space-y-4 text-sm">
                             {userProfile.location && <div className="flex items-center gap-2 text-muted-foreground"><MapPin className="w-4 h-4"/><span>{userProfile.location}</span></div>}
-                            <div className="flex items-center gap-2 text-muted-foreground"><CalendarDays className="w-4 h-4"/><span>Joined {new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span></div>
+                            {joinedDate && <div className="flex items-center gap-2 text-muted-foreground"><CalendarDays className="w-4 h-4"/><span>Joined {joinedDate}</span></div>}
                             <div className="flex items-center gap-2 text-muted-foreground"><Star className="w-4 h-4"/><span>{userProfile.rating?.toFixed(1) || 'N/A'} average rating ({mockReviewsData.length} reviews)</span></div>
                             <div className="flex items-center gap-2 text-muted-foreground"><Award className="w-4 h-4"/><span>{userProfile.swapHistory?.length || 0} successful swaps</span></div>
                             {userProfile.bio && <p className="pt-2 text-foreground">{userProfile.bio}</p>}

@@ -21,4 +21,5 @@ export type UserProfile = {
   profilePictureUrl?: string;
   swapHistory?: string[];
   rating?: number;
+  createdAt?: any; // Firestore Timestamp
 };
