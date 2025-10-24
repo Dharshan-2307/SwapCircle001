@@ -1,0 +1,51 @@
+/**
+ * @fileoverview Firestore Security Rules for SwapCircle application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles. Each user can only access their own profile data.
+ *
+ * Data Structure:
+ * User profiles are stored under `/users/{userId}`.
+ *
+ * Key Security Decisions:
+ * - Users can only read and write their own profile data.
+ * - Listing all users is disallowed.
+ *
+ * Denormalization for Authorization:
+ *  - Not needed, as user-specific data is stored under the `/users/{userId}` path, allowing path-based access control.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Controls access to user profile data.
+     * @path /users/{userId}
+     * @allow (create) - User with UID 'user_abc' can create their profile if userId == request.auth.uid and the id field matches.
+     * @allow (get, update, delete) - User with UID 'user_abc' can read, update, and delete their profile if userId == request.auth.uid.
+     * @deny (create) - User with UID 'user_xyz' cannot create a profile for userId 'user_abc'.
+     * @deny (get, update, delete) - User with UID 'user_xyz' cannot read, update, or delete the profile for userId 'user_abc'.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}

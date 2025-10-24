@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user profile in the SwapCircle application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "username": {
+          "type": "string",
+          "description": "User's displayed username."
+        },
+        "bio": {
+          "type": "string",
+          "description": "A short description or biography of the user."
+        },
+        "location": {
+          "type": "string",
+          "description": "User's general location (e.g., city, state)."
+        },
+        "profilePictureUrl": {
+          "type": "string",
+          "description": "URL of the user's profile picture.",
+          "format": "uri"
+        },
+        "swapHistory": {
+          "type": "array",
+          "description": "An array of past swaps of the user.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rating": {
+          "type": "number",
+          "description": "Average user rating."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "username"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile information. Access is restricted to the user themselves via `request.auth.uid == userId`.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, matching the Firebase Authentication UID."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore data structure is designed to support the SwapCircle application, focusing on secure user authentication, item management, trade requests, and user profiles. The key principle is Authorization Independence, achieved through denormalization to avoid `get()` calls in security rules. \n\nUser profiles are stored under `/users/{userId}`. This structure allows for secure and straightforward rules based on `request.auth.uid`. No denormalization is required here as access is limited to the user themselves.\n\nThis design prioritizes Structural Segregation, ensuring each collection has a homogeneous security posture. It leverages path-based ownership for user-specific data and avoids mixing data with differing access requirements within the same collection.\n\nThe structure supports the required QAPs by using structural segregation and path-based ownership. Listing user data is secure as rules can directly check if `request.auth.uid == userId`."
+  }
+}
