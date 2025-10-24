@@ -1,21 +1,23 @@
 /**
- * @fileOverview Firestore Security Rules for SwapCircle application.
+ * @fileoverview Firestore Security Rules for SwapCircle application.
  *
  * Core Philosophy:
  * This ruleset enforces a strict user-ownership model for user profiles and items.
- * Users can only read and write their own profile data and create, update, or delete their own items.
- * Reviews can only be created for other users and are stored as subcollections under each user.
+ * Users can only read and write their own profile data and manage their own items.
+ * Reviews are specific to a user, and can only be written to the user's `reviews` subcollection.
  *
  * Data Structure:
  * - /users/{userId}: Stores user profile information.
- * - /items/{itemId}: Stores item information with an ownerId field.
+ * - /items/{itemId}: Stores all items available for swap.
  * - /users/{userId}/reviews/{reviewId}: Stores reviews received by a user.
  *
  * Key Security Decisions:
- * - Users can only read their own user profile.
- * - Items are publicly listable, but only the owner can modify or delete them.
- * - Users can only create reviews for other users, and 'toUserId' must match the parent '{userId}' path.
- * - Data validation is minimal to allow for rapid prototyping.
+ * - Users can only read their own profile.
+ * - Users can only list their own reviews.
+ * - Items are publicly readable, but only the owner can modify or delete them. The `create` rule enforces that the item's `ownerId` matches the user's UID.
+ *
+ * Denormalization for Authorization:
+ * - The `Item` schema includes `ownerId` to allow direct ownership checks without additional reads.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -24,68 +26,70 @@ service cloud.firestore {
     /**
      * @description Controls access to user profile documents.
      * @path /users/{userId}
-     * @allow (get) User 'PLMVws3BueOY01OOoF9Lmwi1RF33' can read their own profile.
-     * @allow (create) User 'PLMVws3BueOY01OOoF9Lmwi1RF33' can create their own profile.
-     * @allow (update) User 'PLMVws3BueOY01OOoF9Lmwi1RF33' can update their own profile.
-     * @allow (delete) User 'PLMVws3BueOY01OOoF9Lmwi1RF33' can delete their own profile.
-     * @deny (get) User 'R8OaHye5udRkoqt3G3TKG4ap0D02' cannot read another user's profile.
+     * @allow (get) User with UID 'R8OaHye5udRkoqt3G3TKG4ap0D02' can read their own profile.
+     * @allow (create) User with UID 'testUID' can create their own profile.
+     * @allow (update) User with UID 'testUID' can update their own profile.
+     * @allow (delete) User with UID 'testUID' can delete their own profile.
+     * @deny (get) User with UID 'otherUID' cannot read user profile with ID 'testUID'.
+     * @deny (create) User with UID 'otherUID' cannot create user profile with ID 'testUID'.
+     * @deny (update) User with UID 'otherUID' cannot update user profile with ID 'testUID'.
+     * @deny (delete) User with UID 'otherUID' cannot delete user profile with ID 'testUID'.
      * @principle Enforces document ownership for user profiles.
      */
     match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
       allow get: if isOwner(userId);
       allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId) && resource.data.id == request.resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow delete: if isOwner(userId) && resource != null;
     }
 
     /**
      * @description Controls access to item documents.
      * @path /items/{itemId}
-     * @allow (get) Any user can read an item.
-     * @allow (list) Any user can list items.
-     * @allow (create) User 'PLMVws3BueOY01OOoF9Lmwi1RF33' can create an item with their ownerId.
-     * @allow (update) User 'PLMVws3BueOY01OOoF9Lmwi1RF33' can update their item if they are the owner.
-     * @allow (delete) User 'PLMVws3BueOY01OOoF9Lmwi1RF33' can delete their item if they are the owner.
-     * @deny (create) User 'PLMVws3BueOY01OOoF9Lmwi1RF33' cannot create an item with another user's ownerId.
-     * @principle Allows public reads with owner-only writes for items.
+     * @allow (get) Any user can read any item.
+     * @allow (list) Any user can list all items.
+     * @allow (create) User with UID 'testUID' can create an item with ownerId 'testUID'.
+     * @allow (update) User with UID 'testUID' can update an item with ownerId 'testUID'.
+     * @allow (delete) User with UID 'testUID' can delete an item with ownerId 'testUID'.
+     * @deny (create) User with UID 'otherUID' cannot create an item with ownerId 'testUID'.
+     * @deny (update) User with UID 'otherUID' cannot update an item with ownerId 'testUID'.
+     * @deny (delete) User with UID 'otherUID' cannot delete an item with ownerId 'testUID'.
+     * @principle Enforces ownership for item writes, allows public reads.
      */
     match /items/{itemId} {
+      function isOwner(ownerId) {
+        return request.auth.uid == ownerId;
+      }
       allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-      allow update: if isSignedIn() && isOwner(resource.data.ownerId) && resource != null;
-      allow delete: if isSignedIn() && isExistingOwner(resource.data.ownerId);
+      allow create: if isOwner(request.resource.data.ownerId);
+      allow update: if isOwner(resource.data.ownerId) && resource != null;
+      allow delete: if isOwner(resource.data.ownerId) && resource != null;
     }
 
     /**
-     * @description Controls access to reviews subcollection under a user.
+     * @description Controls access to review documents within a user's profile.
      * @path /users/{userId}/reviews/{reviewId}
-     * @allow (create) User 'PLMVws3BueOY01OOoF9Lmwi1RF33' can create a review for user 'userId'.
-     * @allow (get) User 'PLMVws3BueOY01OOoF9Lmwi1RF33' can get a review for user 'userId'.
-     * @allow (list) User 'userId' can list their own reviews.
-     * @deny (update) Reviews should not be updated after creation.
-     * @deny (delete) Reviews should not be deleted.
-     * @principle Restricts review creation to signed-in users and enforces data integrity.
+     * @allow (get) Not allowed.
+     * @allow (list) User can list reviews on their own profile.
+     * @allow (create) Any user can create a review for another user.
+     * @allow (update) Not allowed.
+     * @allow (delete) Not allowed.
+     * @deny (create) User cannot create a review for themselves.
+     * @principle Enforces that only the user themselves can list their own reviews, but any user can create a review for any other user.
      */
     match /users/{userId}/reviews/{reviewId} {
-      allow get: if true; // Reviews are visible to everyone.
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+      allow get: if false;
       allow list: if isOwner(userId);
-      allow create: if isSignedIn() && request.resource.data.toUserId == userId && request.auth.uid != userId;
+      allow create: if request.auth.uid != userId;
       allow update: if false;
       allow delete: if false;
     }
-  }
-
-  // Helper functions
-  function isSignedIn() {
-    return request.auth != null;
-  }
-
-  function isOwner(userId) {
-    return request.auth.uid == userId;
-  }
-
-  function isExistingOwner(userId) {
-    return isOwner(userId) && resource != null;
   }
 }
