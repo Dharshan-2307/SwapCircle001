@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -14,7 +13,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
   const heroImage = placeholderImages.placeholderImages.find(p => p.id === 'hero');
-  const popularItemImage = placeholderImages.placeholderImages.find(p => p.id === 'popular-item');
 
   const firestore = useFirestore();
   const featuredItemsQuery = useMemoFirebase(() => 
@@ -54,22 +52,6 @@ export default function Home() {
                 data-ai-hint={heroImage?.imageHint || "people swapping"}
                 priority
               />
-              {popularItemImage && (
-                <Card className="absolute -bottom-10 -right-10 w-48 hidden lg:block animate-in fade-in zoom-in-50 duration-500 shadow-xl">
-                  <CardContent className="p-3">
-                     <Image
-                      src={popularItemImage.imageUrl}
-                      alt={popularItemImage.description}
-                      width={200}
-                      height={150}
-                      className="rounded-md"
-                      data-ai-hint={popularItemImage.imageHint}
-                    />
-                    <p className="text-sm font-semibold mt-2">Vintage Camera</p>
-                    <p className="text-xs text-muted-foreground">Hot Swap!</p>
-                  </CardContent>
-                </Card>
-              )}
             </div>
           </div>
         </section>
