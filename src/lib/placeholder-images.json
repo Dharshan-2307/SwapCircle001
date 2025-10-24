@@ -1,3 +1,70 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero",
+      "description": "A diverse group of friends laughing and exchanging items like books and clothes outdoors.",
+      "imageUrl": "https://images.unsplash.com/photo-1691584166902-76934d9bd154?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cGVvcGxlJTIwc3dhcHBpbmd8ZW58MHx8fHwxNzYxMzI3ODE3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "people swapping"
+    },
+    {
+      "id": "popular-item",
+      "description": "A close-up of a stylish vintage film camera on a wooden table.",
+      "imageUrl": "https://images.unsplash.com/photo-1516961642265-531546e84af2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHx2aW50YWdlJTIwY2FtZXJhfGVufDB8fHx8MTc2MTMyMzcxN3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "vintage camera"
+    },
+    {
+      "id": "item1",
+      "description": "A bright blue bicycle leaning against a brick wall.",
+      "imageUrl": "https://images.unsplash.com/photo-1682274731187-9fa4515d4288?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxibHVlJTIwYmljeWNsZXxlbnwwfHx8fDE3NjEzMjc4MTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "blue bicycle"
+    },
+    {
+      "id": "item2",
+      "description": "A brown leather backpack with brass buckles.",
+      "imageUrl": "https://images.unsplash.com/photo-1617179918913-f4e099813fb5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxsZWF0aGVyJTIwYmFja3BhY2t8ZW58MHx8fHwxNzYxMzIyMzQyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "leather backpack"
+    },
+    {
+      "id": "item3",
+      "description": "An acoustic guitar resting on a stand in a sunlit room.",
+      "imageUrl": "https://images.unsplash.com/photo-1471478331149-c72f17e33c73?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxhY291c3RpYyUyMGd1aXRhcnxlbnwwfHx8fDE3NjEyNDcxNzh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "acoustic guitar"
+    },
+    {
+      "id": "item4",
+      "description": "A small, green potted succulent plant on a white background.",
+      "imageUrl": "https://images.unsplash.com/photo-1519336056116-bc0f1771dec8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwb3R0ZWQlMjBwbGFudHxlbnwwfHx8fDE3NjEzMjc4MTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "potted plant"
+    },
+    {
+      "id": "item5",
+      "description": "A stack of old hardcover books.",
+      "imageUrl": "https://images.unsplash.com/photo-1551632551-cd33c0566e05?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxzdGFjayUyMGJvb2tzfGVufDB8fHx8MTc2MTI4MDQzNHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "stack books"
+    },
+    {
+      "id": "item6",
+      "description": "A vibrant red ceramic teapot.",
+      "imageUrl": "https://images.unsplash.com/photo-1549840778-8f10a7c99a82?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxyZWQlMjB0ZWFwb3R8ZW58MHx8fHwxNzYxMzI3ODE3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "red teapot"
+    },
+    {
+      "id": "avatar1",
+      "description": "A smiling woman with curly hair.",
+      "imageUrl": "https://images.unsplash.com/photo-1580489944761-15a19d654956?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx3b21hbiUyMHNtaWxpbmd8ZW58MHx8fHwxNzYxMjQ2NTkwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "woman smiling"
+    },
+    {
+      "id": "avatar2",
+      "description": "A man wearing glasses and a beanie.",
+      "imageUrl": "https://images.unsplash.com/photo-1728830990237-452ade78f96e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8bWFuJTIwZ2xhc3Nlc3xlbnwwfHx8fDE3NjEyOTMxNjd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "man glasses"
+    },
+    {
+      "id": "auth-bg",
+      "description": "A beautifully arranged flat lay of various items like a camera, notebook, plant, and mug.",
+      "imageUrl": "https://images.unsplash.com/photo-1662623646616-16247b3f26b6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxpdGVtcyUyMGFycmFuZ2VkfGVufDB8fHx8MTc2MTMyNzgxN3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "items arranged"
+    }
+  ]
 }

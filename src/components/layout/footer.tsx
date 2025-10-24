@@ -1,0 +1,24 @@
+import Link from "next/link";
+import { Repeat } from "lucide-react";
+
+const Footer = () => {
+  return (
+    <footer className="bg-card border-t">
+      <div className="container mx-auto py-8 px-4 md:px-6">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-2">
+            <Repeat className="h-6 w-6 text-primary" />
+            <span className="font-semibold text-foreground">SwapCircle</span>
+          </div>
+          <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} SwapCircle. All rights reserved.</p>
+          <nav className="flex gap-4">
+            <Link href="#" className="text-sm text-muted-foreground hover:text-foreground">Terms of Service</Link>
+            <Link href="#" className="text-sm text-muted-foreground hover:text-foreground">Privacy Policy</Link>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  );
+};
+
+export default Footer;
