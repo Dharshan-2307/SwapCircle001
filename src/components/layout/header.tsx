@@ -2,13 +2,26 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Repeat } from 'lucide-react';
+import { Repeat, Menu, LogOut, User as UserIcon, LayoutDashboard, PlusCircle } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
+  SheetClose
 } from "@/components/ui/sheet";
-import { Menu } from 'lucide-react';
+import { useUser, useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { useRouter } from 'next/navigation';
+
 
 const Logo = () => (
   <Link href="/" className="flex items-center gap-2 text-xl font-bold">
@@ -19,11 +32,25 @@ const Logo = () => (
 
 
 const Header = () => {
-  const isLoggedIn = false; // Static for now, can be replaced with actual auth state
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/');
+  };
 
   const navLinks = [
     { href: '/items', label: 'Browse Items' },
+    { href: '/items/new', label: 'List Item' },
   ];
+
+  const getAvatarFallback = (name?: string | null) => {
+    if (!name) return 'U';
+    const initials = name.split(' ').map(n => n[0]).join('');
+    return initials.slice(0, 2).toUpperCase();
+  }
 
   return (
     <header className="bg-card shadow-sm sticky top-0 z-50">
@@ -40,9 +67,42 @@ const Header = () => {
         </div>
         
         <div className="hidden md:flex items-center gap-2">
-          {isLoggedIn ? (
-            // This section can be built out with user dropdown, etc.
-            <></>
+          {isUserLoading ? (
+             <div className="flex items-center gap-2">
+                <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
+                <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
+            </div>
+          ) : user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'User'} />
+                    <AvatarFallback>{getAvatarFallback(user.displayName)}</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end" forceMount>
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium leading-none">{user.displayName}</p>
+                    <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href={`/profile/${user.uid}`}><UserIcon className="mr-2" /> Profile</Link>
+                </DropdownMenuItem>
+                 <DropdownMenuItem asChild>
+                  <Link href="/items/new"><PlusCircle className="mr-2" /> List New Item</Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                  <LogOut className="mr-2" />
+                  Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <>
               <Button variant="ghost" asChild>
@@ -67,18 +127,37 @@ const Header = () => {
                 <Logo />
                 <nav className="flex flex-col gap-4">
                   {navLinks.map(link => (
-                    <Link key={link.href} href={link.href} className="text-lg font-medium text-muted-foreground hover:text-foreground">
-                      {link.label}
-                    </Link>
+                    <SheetClose asChild key={link.href}>
+                      <Link href={link.href} className="text-lg font-medium text-muted-foreground hover:text-foreground">
+                        {link.label}
+                      </Link>
+                    </SheetClose>
                   ))}
+                  {user && (
+                    <SheetClose asChild>
+                      <Link href={`/profile/${user.uid}`} className="text-lg font-medium text-muted-foreground hover:text-foreground">
+                        Profile
+                      </Link>
+                    </SheetClose>
+                  )}
                 </nav>
                 <div className="border-t pt-6 flex flex-col gap-2">
-                   <Button className="w-full" variant="ghost" asChild>
-                    <Link href="/login">Log In</Link>
-                  </Button>
-                  <Button className="w-full" asChild>
-                    <Link href="/signup">Sign Up</Link>
-                  </Button>
+                   {user ? (
+                      <Button className="w-full" onClick={handleLogout}>Log Out</Button>
+                   ) : (
+                    <>
+                      <SheetClose asChild>
+                        <Button className="w-full" variant="ghost" asChild>
+                          <Link href="/login">Log In</Link>
+                        </Button>
+                      </SheetClose>
+                      <SheetClose asChild>
+                        <Button className="w-full" asChild>
+                          <Link href="/signup">Sign Up</Link>
+                        </Button>
+                      </SheetClose>
+                    </>
+                   )}
                 </div>
               </div>
             </SheetContent>
