@@ -2,15 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-
-type Item = {
-  id: string;
-  name: string;
-  condition: string;
-  imageUrl: string;
-  imageHint: string;
-  category: string;
-}
+import { Item } from '@/lib/types';
 
 type ItemCardProps = {
   item: Item;

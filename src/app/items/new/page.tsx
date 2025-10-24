@@ -1,68 +1,196 @@
+'use client';
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { UploadCloud } from "lucide-react";
+import { useUser, useFirestore } from "@/firebase";
+import { useRouter } from "next/navigation";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { useToast } from "@/hooks/use-toast";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useMemo } from "react";
 
 const categories = ['Electronics', 'Sports', 'Music', 'Fashion', 'Home', 'Books', 'Other'];
 const conditions = ['New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
 
+const itemSchema = z.object({
+  name: z.string().min(3, "Item name must be at least 3 characters long."),
+  category: z.string({ required_error: "Please select a category." }),
+  condition: z.string({ required_error: "Please select a condition." }),
+  imageUrl: z.string().url("Please enter a valid image URL."),
+  description: z.string().min(10, "Description must be at least 10 characters long."),
+});
+
+type ItemFormValues = z.infer<typeof itemSchema>;
+
 export default function NewItemPage() {
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
+    const router = useRouter();
+    const { toast } = useToast();
+
+    const form = useForm<ItemFormValues>({
+        resolver: zodResolver(itemSchema),
+        defaultValues: {
+            name: "",
+            imageUrl: "",
+            description: "",
+        },
+    });
+
+    const itemsCollection = useMemo(() => collection(firestore, "items"), [firestore]);
+
+    if (isUserLoading) {
+        return <p>Loading...</p>
+    }
+
+    if (!user) {
+        router.push('/login?redirect=/items/new');
+        return null;
+    }
+    
+    const onSubmit = async (data: ItemFormValues) => {
+        if (!user) {
+            toast({ variant: "destructive", title: "Error", description: "You must be logged in to list an item." });
+            return;
+        }
+
+        try {
+            await addDocumentNonBlocking(itemsCollection, {
+                ...data,
+                ownerId: user.uid,
+                ownerUsername: user.displayName || user.email?.split('@')[0],
+                createdAt: serverTimestamp(),
+                imageHint: 'custom item'
+            });
+
+            toast({
+                title: "Success!",
+                description: "Your item has been listed.",
+            });
+            router.push("/items");
+
+        } catch (error) {
+            console.error("Error adding document: ", error);
+            toast({
+                variant: "destructive",
+                title: "Uh oh! Something went wrong.",
+                description: "There was a problem with your request.",
+            });
+        }
+    };
+
     return (
         <div className="container max-w-2xl mx-auto py-12 px-4 md:px-6">
             <div className="space-y-4 mb-8 text-center">
                 <h1 className="text-4xl font-bold tracking-tight">List a New Item</h1>
                 <p className="text-muted-foreground text-lg">Share something great with the community.</p>
             </div>
-            <form className="space-y-6">
-                <div className="space-y-2">
-                    <Label htmlFor="name">Item Name</Label>
-                    <Input id="name" placeholder="e.g., Vintage Polaroid Camera" />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                        <Label htmlFor="category">Category</Label>
-                        <Select>
-                            <SelectTrigger id="category">
-                                <SelectValue placeholder="Select a category" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Item Name</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="e.g., Vintage Polaroid Camera" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <FormField
+                            control={form.control}
+                            name="category"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Category</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl>
+                                            <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="condition"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Condition</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl>
+                                            <SelectTrigger><SelectValue placeholder="Select a condition" /></SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            {conditions.map(con => <SelectItem key={con} value={con}>{con}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
                     </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="condition">Condition</Label>
-                        <Select>
-                            <SelectTrigger id="condition">
-                                <SelectValue placeholder="Select a condition" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {conditions.map(con => <SelectItem key={con} value={con}>{con}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
+                     <FormField
+                        control={form.control}
+                        name="imageUrl"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Image URL</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="https://example.com/image.jpg" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <div className="space-y-2 hidden">
+                        <Label>Item Photos</Label>
+                        <div className="flex items-center justify-center w-full">
+                            <Label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-accent/50">
+                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                    <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
+                                    <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
+                                    <p className="text-xs text-muted-foreground">PNG, JPG, GIF up to 10MB</p>
+                                </div>
+                                <Input id="dropzone-file" type="file" className="hidden" multiple disabled />
+                            </Label>
+                        </div> 
                     </div>
-                </div>
-                <div className="space-y-2">
-                    <Label>Item Photos</Label>
-                    <div className="flex items-center justify-center w-full">
-                        <Label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-accent/50">
-                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
-                                <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
-                                <p className="text-xs text-muted-foreground">PNG, JPG, GIF up to 10MB</p>
-                            </div>
-                            <Input id="dropzone-file" type="file" className="hidden" multiple />
-                        </Label>
-                    </div> 
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea id="description" placeholder="Tell everyone about your item. What makes it special?" rows={5} />
-                </div>
-                <Button type="submit" size="lg" className="w-full">List My Item</Button>
-            </form>
+                     <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Description</FormLabel>
+                                <FormControl>
+                                     <Textarea placeholder="Tell everyone about your item. What makes it special?" rows={5} {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
+                        {form.formState.isSubmitting ? 'Listing Item...' : 'List My Item'}
+                    </Button>
+                </form>
+            </Form>
         </div>
     );
 }

@@ -49,6 +49,37 @@
         "email",
         "username"
       ]
+    },
+    "Item": {
+      "title": "Item",
+      "description": "Represents an item listed for swap.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the item." },
+        "category": { "type": "string", "description": "Category of the item." },
+        "condition": { "type": "string", "description": "Condition of the item." },
+        "description": { "type": "string", "description": "Detailed description of the item." },
+        "imageUrl": { "type": "string", "format": "uri", "description": "URL of the item's image." },
+        "imageHint": { "type": "string", "description": "Hint for AI image search." },
+        "ownerId": { "type": "string", "description": "The UID of the user who owns the item." },
+        "ownerUsername": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the item was listed." }
+      },
+      "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "A review of a user from another user after a swap.",
+      "type": "object",
+      "properties": {
+        "fromUserId": { "type": "string" },
+        "fromUsername": { "type": "string" },
+        "toUserId": { "type": "string" },
+        "rating": { "type": "number", "minimum": 1, "maximum": 5 },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUserId", "fromUsername", "toUserId", "rating", "comment", "createdAt"]
     }
   },
   "auth": {
@@ -59,24 +90,17 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profile information. Access is restricted to the user themselves via `request.auth.uid == userId`.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user, matching the Firebase Authentication UID."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "This Firestore data structure is designed to support the SwapCircle application, focusing on secure user authentication, item management, trade requests, and user profiles. The key principle is Authorization Independence, achieved through denormalization to avoid `get()` calls in security rules. \n\nUser profiles are stored under `/users/{userId}`. This structure allows for secure and straightforward rules based on `request.auth.uid`. No denormalization is required here as access is limited to the user themselves.\n\nThis design prioritizes Structural Segregation, ensuring each collection has a homogeneous security posture. It leverages path-based ownership for user-specific data and avoids mixing data with differing access requirements within the same collection.\n\nThe structure supports the required QAPs by using structural segregation and path-based ownership. Listing user data is secure as rules can directly check if `request.auth.uid == userId`."
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores user profile information."
+    },
+    "/items/{itemId}": {
+      "schema": { "$ref": "#/entities/Item" },
+      "description": "Stores all items available for swap."
+    },
+    "/users/{userId}/reviews/{reviewId}": {
+        "schema": { "$ref": "#/entities/Review" },
+        "description": "Stores reviews received by a user."
+    }
   }
 }

@@ -1,3 +1,5 @@
+'use client';
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import Image from "next/image";
@@ -5,18 +7,21 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import placeholderImages from '@/lib/placeholder-images.json';
 import ItemCard from "@/components/item-card";
-
-// Mock data
-const featuredItems = [
-  { id: '1', name: 'Vintage Polaroid Camera', category: 'Electronics', condition: 'Used - Good', imageUrl: 'https://picsum.photos/seed/item1/400/300', imageHint: 'vintage camera' },
-  { id: '2', name: 'Mountain Bike', category: 'Sports', condition: 'Used - Like New', imageUrl: 'https://picsum.photos/seed/item2/400/300', imageHint: 'blue bicycle' },
-  { id: '3', name: 'Acoustic Guitar', category: 'Music', condition: 'Used - Fair', imageUrl: 'https://picsum.photos/seed/item3/400/300', imageHint: 'acoustic guitar' },
-  { id: '4', name: 'Leather Backpack', category: 'Fashion', condition: 'New', imageUrl: 'https://picsum.photos/seed/item4/400/300', imageHint: 'leather backpack' },
-];
+import { useCollection, useFirestore } from "@/firebase";
+import { collection, limit, orderBy, query } from "firebase/firestore";
+import { useMemoFirebase } from "@/firebase/provider";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
   const heroImage = placeholderImages.placeholderImages.find(p => p.id === 'hero');
   const popularItemImage = placeholderImages.placeholderImages.find(p => p.id === 'popular-item');
+
+  const firestore = useFirestore();
+  const featuredItemsQuery = useMemoFirebase(() => 
+    query(collection(firestore, 'items'), orderBy('createdAt', 'desc'), limit(4)), 
+    [firestore]
+  );
+  const { data: featuredItems, isLoading } = useCollection(featuredItemsQuery);
 
   return (
       <main>
@@ -77,9 +82,22 @@ export default function Home() {
               <p className="text-muted-foreground md:text-xl/relaxed">Find your next treasure. New items are added every day.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
-              {featuredItems.map(item => (
-                <ItemCard key={item.id} item={item} />
-              ))}
+              {isLoading ? (
+                 Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="space-y-2">
+                    <Skeleton className="h-48 w-full" />
+                    <Skeleton className="h-6 w-3/4" />
+                    <div className="flex justify-between">
+                      <Skeleton className="h-5 w-20" />
+                      <Skeleton className="h-5 w-24" />
+                    </div>
+                  </div>
+                ))
+              ) : (
+                featuredItems && featuredItems.map(item => (
+                  <ItemCard key={item.id} item={item} />
+                ))
+              )}
             </div>
             <div className="text-center mt-12">
               <Button asChild variant="outline">
