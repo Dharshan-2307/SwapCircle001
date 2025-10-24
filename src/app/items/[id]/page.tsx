@@ -12,14 +12,16 @@ import { useDoc } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useFirestore, useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useParams } from 'next/navigation';
 
-export default function ItemDetailPage({ params }: { params: { id: string } }) {
+export default function ItemDetailPage() {
+    const params = useParams<{ id: string }>();
     const firestore = useFirestore();
 
     const itemRef = useMemoFirebase(() => {
-        if (!params.id) return null;
+        if (!params?.id) return null;
         return doc(firestore, "items", params.id);
-    }, [firestore, params.id]);
+    }, [firestore, params?.id]);
 
     const { data: item, isLoading: isItemLoading } = useDoc(itemRef);
 

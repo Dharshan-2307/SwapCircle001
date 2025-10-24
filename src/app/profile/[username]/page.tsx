@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertTriangle } from "lucide-react";
 import { UserProfile } from '@/lib/types';
+import { useParams } from "next/navigation";
 
 
 const mockReviewsData = [
@@ -21,26 +22,27 @@ const mockReviewsData = [
 ];
 
 
-export default function ProfilePage({ params }: { params: { username: string } }) {
+export default function ProfilePage() {
+    const params = useParams<{ username: string }>();
     const firestore = useFirestore();
     const { user: currentUser } = useUser();
     
     // The username in the URL is the user's UID
     const userProfileRef = useMemoFirebase(() => {
-        if (!params.username) return null;
+        if (!params?.username) return null;
         return doc(firestore, "users", params.username);
-    }, [firestore, params.username]);
+    }, [firestore, params?.username]);
 
     const { data: userProfile, isLoading } = useDoc<UserProfile>(userProfileRef);
 
     const userListingsQuery = useMemoFirebase(() => {
-        if (!params.username) return null;
+        if (!params?.username) return null;
         return query(
             collection(firestore, "items"),
             where("ownerId", "==", params.username),
             orderBy("createdAt", "desc")
         );
-    }, [firestore, params.username]);
+    }, [firestore, params?.username]);
 
     const { data: userListings, isLoading: listingsLoading } = useCollection(userListingsQuery);
 
