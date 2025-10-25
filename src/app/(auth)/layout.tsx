@@ -1,3 +1,4 @@
+'use client';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Repeat } from 'lucide-react';
@@ -14,13 +15,11 @@ export default function AuthLayout({
     <div className="w-full h-full lg:grid lg:min-h-[calc(100vh-12rem)] lg:grid-cols-2">
       <div className="flex items-center justify-center py-12">
         <div className="mx-auto grid w-[350px] gap-6">
-          <div className="grid gap-2 text-center">
-            <Link href="/" className="flex items-center justify-center gap-2 text-2xl font-bold mb-4">
-                <Repeat className="h-7 w-7 text-primary" />
-                <span className="text-foreground">SwapCircle</span>
-            </Link>
-            {children}
-          </div>
+          <Link href="/" className="flex items-center justify-center gap-2 text-2xl font-bold mb-4">
+              <Repeat className="h-7 w-7 text-primary" />
+              <span className="text-foreground">SwapCircle</span>
+          </Link>
+          {children}
         </div>
       </div>
       <div className="hidden bg-secondary/20 lg:block">
