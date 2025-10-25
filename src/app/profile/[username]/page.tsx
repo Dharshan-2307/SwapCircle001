@@ -7,8 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Star, Award, MapPin, CalendarDays, MessageCircle, AlertTriangle, GitPullRequest } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ItemCard from "@/components/item-card";
-import { useUser, useCollection, useFirestore, useDoc } from "@/firebase";
-import { doc, query, collection, where, orderBy } from "firebase/firestore";
+import { useUser, useCollection, useFirestore } from "@/firebase";
+import { doc, query, collection, where, orderBy, getDocs, limit } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -17,7 +17,7 @@ import { useParams, useRouter } from "next/navigation";
 import { format } from 'date-fns';
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const mockReviewsData = [
     { from: "Mike R.", rating: 5, comment: "Great swap! The guitar was exactly as described. Super friendly and easy to coordinate with.", avatar: "https://picsum.photos/seed/avatar2/100/100", imageHint: "man glasses"},
@@ -26,36 +26,60 @@ const mockReviewsData = [
 
 
 export default function ProfilePage() {
-    const params = useParams<{ username: string }>();
+    const params = useParams<{ username: string }>(); // This param can be username or UID
     const firestore = useFirestore();
     const { user: currentUser } = useUser();
     const router = useRouter();
-    
-    const userProfileRef = useMemoFirebase(() => {
-        if (!params?.username) return null;
-        return doc(firestore, "users", params.username);
-    }, [firestore, params?.username]);
 
-    const { data: userProfile, isLoading } = useDoc<UserProfile>(userProfileRef);
+    const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    
+    useEffect(() => {
+        const fetchUserProfile = async () => {
+            if (!params?.username || !firestore) return;
+            setIsLoading(true);
+            
+            let profile: UserProfile | null = null;
+
+            // Try fetching by UID first
+            const userDocRef = doc(firestore, "users", params.username);
+            const userDoc = await getDocs(query(collection(firestore, "users"), where("id", "==", params.username), limit(1)));
+
+            if (!userDoc.empty) {
+                profile = { id: userDoc.docs[0].id, ...userDoc.docs[0].data() } as UserProfile;
+            } else {
+                 // Fallback to querying by username
+                 const usersByUsername = await getDocs(query(collection(firestore, 'users'), where('username', '==', params.username), limit(1)));
+                 if (!usersByUsername.empty) {
+                    profile = { id: usersByUsername.docs[0].id, ...usersByUsername.docs[0].data() } as UserProfile;
+                 }
+            }
+
+            setUserProfile(profile);
+            setIsLoading(false);
+        };
+
+        fetchUserProfile();
+    }, [params?.username, firestore]);
 
     const userListingsQuery = useMemoFirebase(() => {
-        if (!params?.username) return null;
+        if (!userProfile) return null;
         return query(
             collection(firestore, "items"),
-            where("ownerId", "==", params.username),
+            where("ownerId", "==", userProfile.id),
             orderBy("createdAt", "desc")
         );
-    }, [firestore, params?.username]);
+    }, [firestore, userProfile]);
 
     const { data: userListings, isLoading: listingsLoading } = useCollection<Item>(userListingsQuery);
 
     const tradeRequestsQuery = useMemoFirebase(() => {
-        if (!params?.username) return null;
+        if (!userProfile) return null;
         return query(
             collection(firestore, "trades"),
-            where("receiverId", "==", params.username)
+            where("receiverId", "==", userProfile.id)
         );
-    }, [firestore, params.username]);
+    }, [firestore, userProfile]);
     
     const { data: tradeRequests, isLoading: tradesLoading } = useCollection<Trade>(tradeRequestsQuery);
 
