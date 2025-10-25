@@ -8,14 +8,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { UploadCloud } from "lucide-react";
 import { useUser, useFirestore, useStorage } from "@/firebase";
 import { useRouter } from "next/navigation";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { useMemo, useState } from "react";
-import { uploadImageAndGetURL } from "@/firebase/storage";
+import { useEffect, useMemo, useState } from "react";
+import { uploadImage } from "@/firebase/storage";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -50,19 +50,19 @@ export default function NewItemPage() {
         },
     });
 
-    const itemsCollection = useMemo(() => collection(firestore, "items"), [firestore]);
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            router.push('/login?redirect=/items/new');
+        }
+    }, [isUserLoading, user, router]);
 
-    if (isUserLoading) {
-        return <p>Loading...</p>
-    }
-
-    if (!user) {
-        router.push('/login?redirect=/items/new');
-        return null;
-    }
+    const itemsCollection = useMemo(() => {
+        if (!firestore) return null;
+        return collection(firestore, "items");
+    }, [firestore]);
     
     const onSubmit = async (data: ItemFormValues) => {
-        if (!user) {
+        if (!user || !itemsCollection) {
             toast({ variant: "destructive", title: "Error", description: "You must be logged in to list an item." });
             return;
         }
@@ -74,7 +74,7 @@ export default function NewItemPage() {
         });
         
         try {
-            const imageUrl = await uploadImage(selectedFile); // userId not needed
+            const imageUrl = await uploadImage(data.image);
 
             await addDoc(itemsCollection, {
                 name: data.name,
@@ -123,29 +123,28 @@ export default function NewItemPage() {
         if(file) processFile(file);
     }
     
-    const handleDragEnter = (e: React.DragEvent<HTMLFormElement>) => {
+    const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(true);
     };
 
-    const handleDragLeave = (e: React.DragEvent<HTMLFormElement>) => {
+    const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
         e.stopPropagation();
-        // Simple counter to handle tricky dragleave/dragenter events
         if (e.currentTarget.contains(e.relatedTarget as Node)) {
             return;
         }
         setIsDragging(false);
     };
 
-    const handleDragOver = (e: React.DragEvent<HTMLFormElement>) => {
+    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(true);
     };
 
-    const handleDrop = (e: React.DragEvent<HTMLFormElement>) => {
+    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(false);
@@ -156,9 +155,25 @@ export default function NewItemPage() {
         }
     };
 
+    if (isUserLoading || !user) {
+        return (
+             <div className="container max-w-2xl mx-auto py-12 px-4 md:px-6">
+                <div className="space-y-4 mb-8 text-center">
+                    <h1 className="text-4xl font-bold tracking-tight">List a New Item</h1>
+                    <p className="text-muted-foreground text-lg">Loading...</p>
+                </div>
+            </div>
+        )
+    }
 
     return (
-        <div className="container max-w-2xl mx-auto py-12 px-4 md:px-6">
+        <div 
+            className="container max-w-2xl mx-auto py-12 px-4 md:px-6"
+            onDragEnter={handleDragEnter}
+            onDragLeave={handleDragLeave}
+            onDragOver={handleDragOver}
+            onDrop={handleDrop}
+        >
             <div className="space-y-4 mb-8 text-center">
                 <h1 className="text-4xl font-bold tracking-tight">List a New Item</h1>
                 <p className="text-muted-foreground text-lg">Share something great with the community.</p>
@@ -167,10 +182,6 @@ export default function NewItemPage() {
                 <form 
                     onSubmit={form.handleSubmit(onSubmit)} 
                     className="space-y-6"
-                    onDragEnter={handleDragEnter}
-                    onDragLeave={handleDragLeave}
-                    onDragOver={handleDragOver}
-                    onDrop={handleDrop}
                 >
                     <FormField
                         control={form.control}
@@ -241,7 +252,7 @@ export default function NewItemPage() {
                                         >
                                             {imagePreview ? (
                                                 <div className="relative w-full h-full">
-                                                    <Image src={imagePreview} alt="Preview" layout="fill" objectFit="contain" className="rounded-lg" />
+                                                    <Image src={imagePreview} alt="Preview" fill objectFit="contain" className="rounded-lg" />
                                                 </div>
                                             ) : (
                                                 <div className="flex flex-col items-center justify-center pt-5 pb-6">
