@@ -18,6 +18,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useMemo, useState } from "react";
 import { uploadImageAndGetURL } from "@/firebase/storage";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 const categories = ['Electronics', 'Sports', 'Music', 'Fashion', 'Home', 'Books', 'Other'];
 const conditions = ['New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
@@ -39,6 +40,7 @@ export default function NewItemPage() {
     const router = useRouter();
     const { toast } = useToast();
     const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const [isDragging, setIsDragging] = useState(false);
 
     const form = useForm<ItemFormValues>({
         resolver: zodResolver(itemSchema),
@@ -95,11 +97,10 @@ export default function NewItemPage() {
             });
         }
     };
-
-    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
+    
+    const processFile = (file: File) => {
         if (file) {
-            form.setValue("image", file);
+            form.setValue("image", file, { shouldValidate: true });
             const reader = new FileReader();
             reader.onloadend = () => {
                 setImagePreview(reader.result as string);
@@ -107,6 +108,39 @@ export default function NewItemPage() {
             reader.readAsDataURL(file);
         }
     }
+
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if(file) processFile(file);
+    }
+    
+    const handleDragEnter = (e: React.DragEvent<HTMLLabelElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(true);
+    };
+
+    const handleDragLeave = (e: React.DragEvent<HTMLLabelElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(false);
+    };
+
+    const handleDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+    };
+
+    const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(false);
+
+        const file = e.dataTransfer.files?.[0];
+        if (file) {
+            processFile(file);
+        }
+    };
 
 
     return (
@@ -177,7 +211,16 @@ export default function NewItemPage() {
                                 <FormLabel>Item Photo</FormLabel>
                                 <FormControl>
                                      <div className="flex items-center justify-center w-full">
-                                        <Label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-accent/50">
+                                        <Label 
+                                            htmlFor="dropzone-file" 
+                                            className={cn("flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-accent/50 transition-colors", {
+                                                'border-primary bg-accent/50': isDragging
+                                            })}
+                                            onDragEnter={handleDragEnter}
+                                            onDragLeave={handleDragLeave}
+                                            onDragOver={handleDragOver}
+                                            onDrop={handleDrop}
+                                        >
                                             {imagePreview ? (
                                                 <div className="relative w-full h-full">
                                                     <Image src={imagePreview} alt="Preview" layout="fill" objectFit="contain" className="rounded-lg" />
