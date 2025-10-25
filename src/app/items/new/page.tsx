@@ -61,7 +61,7 @@ export default function NewItemPage() {
         return null;
     }
     
-    const onSubmit = (data: ItemFormValues) => {
+    const onSubmit = async (data: ItemFormValues) => {
         if (!user) {
             toast({ variant: "destructive", title: "Error", description: "You must be logged in to list an item." });
             return;
@@ -70,40 +70,41 @@ export default function NewItemPage() {
         setIsSubmitting(true);
         toast({
             title: "Listing your item...",
-            description: "This may take a moment. Your item will appear on the list shortly.",
+            description: "Please wait while we upload your image and save the details.",
         });
         
-        // This is a fire-and-forget operation from the user's perspective.
-        // The user is redirected immediately, and the upload/DB write happens in the background.
-        (async () => {
-            try {
-                const imageUrl = await uploadImageAndGetURL(storage, data.image, `items/${user.uid}/${Date.now()}_${data.image.name}`);
+        try {
+            const imageUrl = await uploadImageAndGetURL(storage, data.image, `items/${user.uid}/${Date.now()}_${data.image.name}`);
 
-                await addDoc(itemsCollection, {
-                    name: data.name,
-                    category: data.category,
-                    condition: data.condition,
-                    description: data.description,
-                    imageUrl,
-                    ownerId: user.uid,
-                    ownerUsername: user.displayName || user.email?.split('@')[0],
-                    createdAt: serverTimestamp(),
-                    imageHint: 'custom item'
-                });
-                
-                // We don't show a success toast here because the user has already navigated away.
-                // A more robust solution might involve background notifications.
-            } catch (error) {
-                console.error("Error adding document: ", error);
-                // We can't show a toast here reliably as the user has navigated away.
-                // Logging is the best we can do in this fire-and-forget scenario.
-            } finally {
-               // In the fire-and-forget model, we don't manage submitting state on this component
-               // as it has already been unmounted.
-            }
-        })();
+            await addDoc(itemsCollection, {
+                name: data.name,
+                category: data.category,
+                condition: data.condition,
+                description: data.description,
+                imageUrl,
+                ownerId: user.uid,
+                ownerUsername: user.displayName || user.email?.split('@')[0],
+                createdAt: serverTimestamp(),
+                imageHint: 'custom item'
+            });
+            
+            toast({
+                title: "Success!",
+                description: "Your item has been listed.",
+            });
 
-        router.push("/items");
+            router.push("/items");
+
+        } catch (error) {
+            console.error("Error adding document: ", error);
+            toast({
+                variant: "destructive",
+                title: "Uh oh! Something went wrong.",
+                description: "Could not list your item. Please try again.",
+            });
+        } finally {
+           setIsSubmitting(false);
+        }
     };
     
     const processFile = (file: File) => {
