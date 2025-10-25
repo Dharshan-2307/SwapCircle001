@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { UploadCloud } from "lucide-react";
-import { useUser, useFirestore } from "@/firebase";
+import { useUser, useFirestore, useStorage } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,7 +15,9 @@ import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { uploadImageAndGetURL } from "@/firebase/storage";
+import Image from "next/image";
 
 const categories = ['Electronics', 'Sports', 'Music', 'Fashion', 'Home', 'Books', 'Other'];
 const conditions = ['New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
@@ -24,7 +26,7 @@ const itemSchema = z.object({
   name: z.string().min(3, "Item name must be at least 3 characters long."),
   category: z.string({ required_error: "Please select a category." }),
   condition: z.string({ required_error: "Please select a condition." }),
-  imageUrl: z.string().url("Please enter a valid, public image URL (e.g., http://, https://)."),
+  image: z.instanceof(File, { message: "Please upload an image file." }).refine(file => file.size < 10 * 1024 * 1024, "Image must be less than 10MB."),
   description: z.string().min(10, "Description must be at least 10 characters long."),
 });
 
@@ -33,14 +35,15 @@ type ItemFormValues = z.infer<typeof itemSchema>;
 export default function NewItemPage() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
+    const storage = useStorage();
     const router = useRouter();
     const { toast } = useToast();
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
 
     const form = useForm<ItemFormValues>({
         resolver: zodResolver(itemSchema),
         defaultValues: {
             name: "",
-            imageUrl: "",
             description: "",
         },
     });
@@ -63,8 +66,14 @@ export default function NewItemPage() {
         }
 
         try {
+            const imageUrl = await uploadImageAndGetURL(storage, data.image, `items/${user.uid}/${Date.now()}_${data.image.name}`);
+
             await addDocumentNonBlocking(itemsCollection, {
-                ...data,
+                name: data.name,
+                category: data.category,
+                condition: data.condition,
+                description: data.description,
+                imageUrl,
                 ownerId: user.uid,
                 ownerUsername: user.displayName || user.email?.split('@')[0],
                 createdAt: serverTimestamp(),
@@ -86,6 +95,19 @@ export default function NewItemPage() {
             });
         }
     };
+
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            form.setValue("image", file);
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setImagePreview(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
 
     return (
         <div className="container max-w-2xl mx-auto py-12 px-4 md:px-6">
@@ -149,30 +171,32 @@ export default function NewItemPage() {
                     </div>
                      <FormField
                         control={form.control}
-                        name="imageUrl"
+                        name="image"
                         render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Image URL</FormLabel>
+                             <FormItem>
+                                <FormLabel>Item Photo</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="https://your-image-url.com/image.jpg" {...field} />
+                                     <div className="flex items-center justify-center w-full">
+                                        <Label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-accent/50">
+                                            {imagePreview ? (
+                                                <div className="relative w-full h-full">
+                                                    <Image src={imagePreview} alt="Preview" layout="fill" objectFit="contain" className="rounded-lg" />
+                                                </div>
+                                            ) : (
+                                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                                    <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
+                                                    <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
+                                                    <p className="text-xs text-muted-foreground">PNG, JPG, or GIF (max 10MB)</p>
+                                                </div>
+                                            )}
+                                            <Input id="dropzone-file" type="file" className="hidden" accept="image/png, image/jpeg, image/gif" onChange={handleImageChange} />
+                                        </Label>
+                                    </div> 
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
                     />
-                    <div className="space-y-2 hidden">
-                        <Label>Item Photos</Label>
-                        <div className="flex items-center justify-center w-full">
-                            <Label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-accent/50">
-                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                    <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
-                                    <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
-                                    <p className="text-xs text-muted-foreground">PNG, JPG, GIF up to 10MB</p>
-                                </div>
-                                <Input id="dropzone-file" type="file" className="hidden" multiple disabled />
-                            </Label>
-                        </div> 
-                    </div>
                      <FormField
                         control={form.control}
                         name="description"
