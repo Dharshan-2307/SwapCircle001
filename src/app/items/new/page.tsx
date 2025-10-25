@@ -24,7 +24,7 @@ const itemSchema = z.object({
   name: z.string().min(3, "Item name must be at least 3 characters long."),
   category: z.string({ required_error: "Please select a category." }),
   condition: z.string({ required_error: "Please select a condition." }),
-  imageUrl: z.string().url("Please enter a valid image URL."),
+  imageUrl: z.string().url("Please enter a valid, public image URL (e.g., http://, https://)."),
   description: z.string().min(10, "Description must be at least 10 characters long."),
 });
 
@@ -154,7 +154,7 @@ export default function NewItemPage() {
                             <FormItem>
                                 <FormLabel>Image URL</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="https://example.com/image.jpg" {...field} />
+                                    <Input placeholder="https://your-image-url.com/image.jpg" {...field} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
