@@ -114,24 +114,29 @@ export default function NewItemPage() {
         if(file) processFile(file);
     }
     
-    const handleDragEnter = (e: React.DragEvent<HTMLLabelElement>) => {
+    const handleDragEnter = (e: React.DragEvent<HTMLFormElement>) => {
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(true);
     };
 
-    const handleDragLeave = (e: React.DragEvent<HTMLLabelElement>) => {
+    const handleDragLeave = (e: React.DragEvent<HTMLFormElement>) => {
         e.preventDefault();
         e.stopPropagation();
+        // Simple counter to handle tricky dragleave/dragenter events
+        if (e.currentTarget.contains(e.relatedTarget as Node)) {
+            return;
+        }
         setIsDragging(false);
     };
 
-    const handleDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
+    const handleDragOver = (e: React.DragEvent<HTMLFormElement>) => {
         e.preventDefault();
         e.stopPropagation();
+        setIsDragging(true);
     };
 
-    const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+    const handleDrop = (e: React.DragEvent<HTMLFormElement>) => {
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(false);
@@ -150,7 +155,14 @@ export default function NewItemPage() {
                 <p className="text-muted-foreground text-lg">Share something great with the community.</p>
             </div>
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <form 
+                    onSubmit={form.handleSubmit(onSubmit)} 
+                    className="space-y-6"
+                    onDragEnter={handleDragEnter}
+                    onDragLeave={handleDragLeave}
+                    onDragOver={handleDragOver}
+                    onDrop={handleDrop}
+                >
                     <FormField
                         control={form.control}
                         name="name"
@@ -216,10 +228,6 @@ export default function NewItemPage() {
                                             className={cn("flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-accent/50 transition-colors", {
                                                 'border-primary bg-accent/50': isDragging
                                             })}
-                                            onDragEnter={handleDragEnter}
-                                            onDragLeave={handleDragLeave}
-                                            onDragOver={handleDragOver}
-                                            onDrop={handleDrop}
                                         >
                                             {imagePreview ? (
                                                 <div className="relative w-full h-full">
