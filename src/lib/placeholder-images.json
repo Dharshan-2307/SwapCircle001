@@ -19,12 +19,6 @@
       "imageHint": "blue bicycle"
     },
     {
-      "id": "item2",
-      "description": "A brown leather backpack with brass buckles.",
-      "imageUrl": "https://images.unsplash.com/photo-1617179918913-f4e099813fb5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxsZWF0aGVyJTIwYmFja3BhY2t8ZW58MHx8fHwxNzYxMzIyMzQyfDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "leather backpack"
-    },
-    {
       "id": "item3",
       "description": "An acoustic guitar resting on a stand in a sunlit room.",
       "imageUrl": "https://images.unsplash.com/photo-1471478331149-c72f17e33c73?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxhY291c3RpYyUyMGd1aXRhcnxlbnwwfHx8fDE3NjEyNDcxNzh8MA&ixlib=rb-4.1.0&q=80&w=1080",
