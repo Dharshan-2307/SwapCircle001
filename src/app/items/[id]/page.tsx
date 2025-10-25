@@ -8,35 +8,50 @@ import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 import Link from "next/link";
 import { MessageSquare, Star, Award, MapPin, ChevronRight, AlertTriangle } from "lucide-react";
-import { useDoc } from "@/firebase";
+import { useDoc, useUser } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useFirestore, useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import { Item, UserProfile } from "@/lib/types";
+import { useState } from "react";
+import RequestTradeDialog from "@/components/request-trade-dialog";
 
 export default function ItemDetailPage() {
     const params = useParams<{ id: string }>();
     const firestore = useFirestore();
+    const { user: currentUser } = useUser();
+    const router = useRouter();
+
+    const [isTradeDialogOpen, setIsTradeDialogOpen] = useState(false);
 
     const itemRef = useMemoFirebase(() => {
         if (!params?.id) return null;
         return doc(firestore, "items", params.id);
     }, [firestore, params?.id]);
 
-    const { data: item, isLoading: isItemLoading } = useDoc(itemRef);
+    const { data: item, isLoading: isItemLoading } = useDoc<Item>(itemRef);
 
     const userProfileRef = useMemoFirebase(() => {
         if (!item?.ownerId) return null;
         return doc(firestore, "users", item.ownerId);
     }, [firestore, item?.ownerId]);
 
-    const { data: owner, isLoading: isOwnerLoading } = useDoc(userProfileRef);
+    const { data: owner, isLoading: isOwnerLoading } = useDoc<UserProfile>(userProfileRef);
 
+    const handleTradeRequest = () => {
+        if (!currentUser) {
+            router.push(`/login?redirect=/items/${item?.id}`);
+            return;
+        }
+        setIsTradeDialogOpen(true);
+    }
+    
     if (isItemLoading || (item && isOwnerLoading)) {
         return <ItemDetailSkeleton />;
     }
 
-    if (!item) {
+    if (!item || !owner) {
         return (
             <div className="container mx-auto py-12 px-4 md:px-6 text-center">
                 <div className="flex justify-center items-center flex-col gap-4">
@@ -51,8 +66,11 @@ export default function ItemDetailPage() {
         )
     }
 
+    const isOwnItem = currentUser?.uid === item.ownerId;
+
     return (
         <div className="container mx-auto py-12 px-4 md:px-6">
+            {item && <RequestTradeDialog isOpen={isTradeDialogOpen} onOpenChange={setIsTradeDialogOpen} receiverItem={item} receiver={owner} />}
             <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
                 <div className="md:col-span-2">
                     <Card className="overflow-hidden shadow-lg">
@@ -107,10 +125,12 @@ export default function ItemDetailPage() {
                         </Card>
                     )}
 
-                    <div className="flex flex-col gap-3">
-                        <Button size="lg" className="w-full">Request a Trade</Button>
-                        <Button size="lg" variant="outline" className="w-full"><MessageSquare className="mr-2 h-5 w-5" /> Message {owner?.username}</Button>
-                    </div>
+                    {!isOwnItem && (
+                        <div className="flex flex-col gap-3">
+                            <Button size="lg" className="w-full" onClick={handleTradeRequest}>Request a Trade</Button>
+                            <Button size="lg" variant="outline" className="w-full" disabled><MessageSquare className="mr-2 h-5 w-5" /> Message {owner?.username}</Button>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

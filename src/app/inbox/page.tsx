@@ -1,0 +1,145 @@
+'use client';
+
+import { useUser, useFirestore, useCollection } from "@/firebase";
+import { collection, query, where, or, orderBy, doc, updateDoc } from "firebase/firestore";
+import { useMemoFirebase } from "@/firebase/provider";
+import { Trade } from "@/lib/types";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import TradeCard from "@/components/trade-card";
+import ConversationView from "@/components/conversation-view";
+
+export default function InboxPage() {
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
+    const router = useRouter();
+    const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+
+    const tradesQuery = useMemoFirebase(() => {
+        if (!user) return null;
+        return query(
+            collection(firestore, 'trades'),
+            or(
+                where('proposerId', '==', user.uid),
+                where('receiverId', '==', user.uid)
+            ),
+            orderBy('createdAt', 'desc')
+        );
+    }, [firestore, user]);
+
+    const { data: trades, isLoading: tradesLoading } = useCollection<Trade>(tradesQuery);
+
+    if (isUserLoading) {
+        return <InboxSkeleton />;
+    }
+
+    if (!user) {
+        router.push('/login?redirect=/inbox');
+        return null;
+    }
+
+    const incomingTrades = trades?.filter(t => t.receiverId === user.uid && t.status === 'pending');
+    const sentTrades = trades?.filter(t => t.proposerId === user.uid && t.status === 'pending');
+    const activeTrades = trades?.filter(t => t.status === 'accepted' || t.status === 'completed');
+
+    const handleTradeUpdate = async (tradeId: string, status: 'accepted' | 'rejected' | 'completed') => {
+        const tradeRef = doc(firestore, 'trades', tradeId);
+        try {
+            await updateDoc(tradeRef, { status, updatedAt: new Date() });
+            if(selectedTrade?.id === tradeId) {
+                setSelectedTrade(prev => prev ? {...prev, status} : null);
+            }
+        } catch (error) {
+            console.error("Error updating trade:", error);
+        }
+    }
+
+    return (
+        <div className="h-[calc(100vh-4rem)] flex">
+            <aside className="w-1/3 border-r overflow-y-auto">
+                <div className="p-4">
+                    <h1 className="text-2xl font-bold">Inbox</h1>
+                </div>
+                <Tabs defaultValue="incoming" className="w-full">
+                    <TabsList className="grid w-full grid-cols-3">
+                        <TabsTrigger value="incoming">Incoming</TabsTrigger>
+                        <TabsTrigger value="sent">Sent</TabsTrigger>
+                        <TabsTrigger value="active">Active</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="incoming">
+                        {tradesLoading ? <TradeListSkeleton /> : (
+                            incomingTrades?.length ? incomingTrades.map(trade => (
+                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTrade(trade)} isSelected={selectedTrade?.id === trade.id} />
+                            )) : <p className="p-4 text-muted-foreground">No incoming requests.</p>
+                        )}
+                    </TabsContent>
+                    <TabsContent value="sent">
+                        {tradesLoading ? <TradeListSkeleton /> : (
+                           sentTrades?.length ? sentTrades.map(trade => (
+                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTrade(trade)} isSelected={selectedTrade?.id === trade.id} />
+                            )) : <p className="p-4 text-muted-foreground">No sent requests.</p>
+                        )}
+                    </TabsContent>
+                    <TabsContent value="active">
+                         {tradesLoading ? <TradeListSkeleton /> : (
+                           activeTrades?.length ? activeTrades.map(trade => (
+                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTrade(trade)} isSelected={selectedTrade?.id === trade.id} />
+                            )) : <p className="p-4 text-muted-foreground">No active trades.</p>
+                        )}
+                    </TabsContent>
+                </Tabs>
+            </aside>
+            <main className="w-2/3 flex flex-col">
+                {selectedTrade ? (
+                    <ConversationView 
+                        trade={selectedTrade} 
+                        currentUserId={user.uid} 
+                        onTradeUpdate={handleTradeUpdate}
+                    />
+                ) : (
+                    <div className="flex-1 flex items-center justify-center text-muted-foreground">
+                        <p>Select a trade to view the conversation.</p>
+                    </div>
+                )}
+            </main>
+        </div>
+    );
+}
+
+
+function InboxSkeleton() {
+    return (
+        <div className="h-[calc(100vh-4rem)] flex animate-pulse">
+            <aside className="w-1/3 border-r p-4 space-y-4">
+                <Skeleton className="h-8 w-1/2" />
+                <div className="grid grid-cols-3 gap-2">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                </div>
+                <TradeListSkeleton />
+            </aside>
+            <main className="w-2/3 flex items-center justify-center">
+                 <p className="text-muted-foreground">Loading trades...</p>
+            </main>
+        </div>
+    );
+}
+
+function TradeListSkeleton() {
+    return (
+        <div className="space-y-2 p-2">
+            {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-4 p-2 rounded-lg">
+                    <Skeleton className="h-12 w-12 rounded-md" />
+                    <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}

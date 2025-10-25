@@ -39,4 +39,14 @@ export type Trade = {
   status: 'pending' | 'accepted' | 'rejected' | 'completed';
   createdAt: any; // Firestore Timestamp
   updatedAt: any; // Firestore Timestamp
+  proposerItem: Item;
+  receiverItem: Item;
 };
+
+export type Message = {
+    id?: string;
+    tradeId: string;
+    senderId: string;
+    text: string;
+    createdAt: any; // Firestore Timestamp
+}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Repeat, Menu, LogOut, User as UserIcon, LayoutDashboard, PlusCircle } from 'lucide-react';
+import { Repeat, Menu, LogOut, User as UserIcon, Inbox, PlusCircle } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -93,6 +93,9 @@ const Header = () => {
                 <DropdownMenuItem asChild>
                   <Link href={`/profile/${user.uid}`}><UserIcon className="mr-2" /> Profile</Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <Link href="/inbox"><Inbox className="mr-2" /> Inbox</Link>
+                </DropdownMenuItem>
                  <DropdownMenuItem asChild>
                   <Link href="/items/new"><PlusCircle className="mr-2" /> List New Item</Link>
                 </DropdownMenuItem>
@@ -134,11 +137,18 @@ const Header = () => {
                     </SheetClose>
                   ))}
                   {user && (
-                    <SheetClose asChild>
-                      <Link href={`/profile/${user.uid}`} className="text-lg font-medium text-muted-foreground hover:text-foreground">
-                        Profile
-                      </Link>
-                    </SheetClose>
+                     <>
+                        <SheetClose asChild>
+                            <Link href={`/profile/${user.uid}`} className="text-lg font-medium text-muted-foreground hover:text-foreground">
+                                Profile
+                            </Link>
+                        </SheetClose>
+                        <SheetClose asChild>
+                            <Link href="/inbox" className="text-lg font-medium text-muted-foreground hover:text-foreground">
+                                Inbox
+                            </Link>
+                        </SheetClose>
+                    </>
                   )}
                 </nav>
                 <div className="border-t pt-6 flex flex-col gap-2">

@@ -91,16 +91,30 @@
         "proposerItemId": { "type": "string", "description": "Item ID of the proposer's item." },
         "proposerItemName": { "type": "string" },
         "proposerItemImageUrl": { "type": "string" },
+        "proposerItem": { "$ref": "#/entities/Item" },
         "receiverId": { "type": "string", "description": "User ID of the person receiving the trade request." },
         "receiverUsername": { "type": "string" },
         "receiverItemId": { "type": "string", "description": "Item ID of the receiver's item being requested." },
         "receiverItemName": { "type": "string" },
         "receiverItemImageUrl": { "type": "string" },
+        "receiverItem": { "$ref": "#/entities/Item" },
         "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed"], "description": "The current status of the trade." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["proposerId", "proposerUsername", "proposerItemId", "receiverId", "receiverUsername", "receiverItemId", "status", "createdAt"]
+      "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt"]
+    },
+    "Message": {
+        "title": "Message",
+        "description": "A message within a trade conversation.",
+        "type": "object",
+        "properties": {
+            "tradeId": { "type": "string" },
+            "senderId": { "type": "string" },
+            "text": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["tradeId", "senderId", "text", "createdAt"]
     }
   },
   "auth": {
@@ -126,6 +140,10 @@
     "/trades/{tradeId}": {
       "schema": { "$ref": "#/entities/Trade" },
       "description": "Stores all trade requests and their statuses."
+    },
+    "/trades/{tradeId}/messages/{messageId}": {
+        "schema": { "$ref": "#/entities/Message" },
+        "description": "Stores messages for a specific trade."
     }
   }
 }
