@@ -70,7 +70,7 @@ export default function NewItemPage() {
         try {
             const imageUrl = await uploadImageAndGetURL(storage, data.image, `items/${user.uid}/${Date.now()}_${data.image.name}`);
 
-            await addDocumentNonBlocking(itemsCollection, {
+            addDocumentNonBlocking(itemsCollection, {
                 name: data.name,
                 category: data.category,
                 condition: data.condition,

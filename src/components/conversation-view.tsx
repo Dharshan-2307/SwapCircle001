@@ -36,10 +36,10 @@ export default function ConversationView({ trade, currentUserId, onTradeUpdate }
     const messagesCollection = useMemoFirebase(() => collection(firestore, 'trades', trade.id, 'messages'), [firestore, trade.id]);
 
 
-    const handleSendMessage = async () => {
+    const handleSendMessage = () => {
         if (!newMessage.trim()) return;
         
-        await addDocumentNonBlocking(messagesCollection, {
+        addDocumentNonBlocking(messagesCollection, {
             tradeId: trade.id,
             senderId: currentUserId,
             text: newMessage.trim(),

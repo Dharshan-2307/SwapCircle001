@@ -58,7 +58,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
 
     try {
         const tradesCollection = collection(firestore, "trades");
-        await addDocumentNonBlocking(tradesCollection, {
+        addDocumentNonBlocking(tradesCollection, {
             proposerId: user.uid,
             proposerUsername: user.displayName || user.email,
             proposerItemId: proposerItem.id,
