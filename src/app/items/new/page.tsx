@@ -13,7 +13,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useMemo, useState } from "react";
 import { uploadImageAndGetURL } from "@/firebase/storage";
@@ -41,7 +40,7 @@ export default function NewItemPage() {
     const { toast } = useToast();
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [isDragging, setIsDragging] = useState(false);
-     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const form = useForm<ItemFormValues>({
         resolver: zodResolver(itemSchema),
@@ -62,7 +61,7 @@ export default function NewItemPage() {
         return null;
     }
     
-    const onSubmit = (data: ItemFormValues) => {
+    const onSubmit = async (data: ItemFormValues) => {
         if (!user) {
             toast({ variant: "destructive", title: "Error", description: "You must be logged in to list an item." });
             return;
@@ -70,45 +69,37 @@ export default function NewItemPage() {
         
         setIsSubmitting(true);
 
-        // Optimistic UI: Redirect immediately and show success toast
-        toast({
-            title: "Success!",
-            description: "Your item is being listed.",
-        });
-        router.push("/items");
+        try {
+            const imageUrl = await uploadImageAndGetURL(storage, data.image, `items/${user.uid}/${Date.now()}_${data.image.name}`);
 
-        // Perform upload and database write in the background (fire and forget)
-        const processInBackground = async () => {
-            try {
-                const imageUrl = await uploadImageAndGetURL(storage, data.image, `items/${user.uid}/${Date.now()}_${data.image.name}`);
+            await addDoc(itemsCollection, {
+                name: data.name,
+                category: data.category,
+                condition: data.condition,
+                description: data.description,
+                imageUrl,
+                ownerId: user.uid,
+                ownerUsername: user.displayName || user.email?.split('@')[0],
+                createdAt: serverTimestamp(),
+                imageHint: 'custom item'
+            });
+            
+            toast({
+                title: "Success!",
+                description: "Your item has been listed.",
+            });
+            router.push("/items");
 
-                addDocumentNonBlocking(itemsCollection, {
-                    name: data.name,
-                    category: data.category,
-                    condition: data.condition,
-                    description: data.description,
-                    imageUrl,
-                    ownerId: user.uid,
-                    ownerUsername: user.displayName || user.email?.split('@')[0],
-                    createdAt: serverTimestamp(),
-                    imageHint: 'custom item'
-                });
-
-                // Optional: You could show another toast on completion,
-                // but it might be distracting since the user has already navigated away.
-                console.log("Item listed successfully in the background.");
-
-            } catch (error) {
-                console.error("Error adding document in background: ", error);
-                // Since the user has navigated away, a toast here might not be seen or could be confusing.
-                // Logging is a good alternative for debugging.
-            } finally {
-                // In a real app, you might want to manage this state globally
-                // but for now, we don't need to reset isSubmitting as we've already navigated.
-            }
-        };
-
-        processInBackground();
+        } catch (error) {
+            console.error("Error adding document: ", error);
+            toast({
+                variant: "destructive",
+                title: "Error",
+                description: "There was a problem listing your item. Please try again."
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     };
     
     const processFile = (file: File) => {
@@ -282,5 +273,3 @@ export default function NewItemPage() {
         </div>
     );
 }
-
-    
