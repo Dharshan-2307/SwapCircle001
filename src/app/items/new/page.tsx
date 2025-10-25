@@ -18,6 +18,7 @@ import { useMemo, useState } from "react";
 import { uploadImageAndGetURL } from "@/firebase/storage";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 const categories = ['Electronics', 'Sports', 'Music', 'Fashion', 'Home', 'Books', 'Other'];
 const conditions = ['New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
@@ -61,45 +62,48 @@ export default function NewItemPage() {
         return null;
     }
     
-    const onSubmit = async (data: ItemFormValues) => {
+    const onSubmit = (data: ItemFormValues) => {
         if (!user) {
             toast({ variant: "destructive", title: "Error", description: "You must be logged in to list an item." });
             return;
         }
         
+        // Immediately give feedback and navigate away
         setIsSubmitting(true);
+        toast({
+            title: "Listing your item...",
+            description: "We're uploading your item. It will appear on the list shortly.",
+        });
+        router.push("/items");
 
-        try {
-            const imageUrl = await uploadImageAndGetURL(storage, data.image, `items/${user.uid}/${Date.now()}_${data.image.name}`);
+        // Perform upload and DB write in the background (fire-and-forget)
+        const uploadAndSave = async () => {
+            try {
+                const imageUrl = await uploadImageAndGetURL(storage, data.image, `items/${user.uid}/${Date.now()}_${data.image.name}`);
 
-            await addDoc(itemsCollection, {
-                name: data.name,
-                category: data.category,
-                condition: data.condition,
-                description: data.description,
-                imageUrl,
-                ownerId: user.uid,
-                ownerUsername: user.displayName || user.email?.split('@')[0],
-                createdAt: serverTimestamp(),
-                imageHint: 'custom item'
-            });
-            
-            toast({
-                title: "Success!",
-                description: "Your item has been listed.",
-            });
-            router.push("/items");
+                await addDoc(itemsCollection, {
+                    name: data.name,
+                    category: data.category,
+                    condition: data.condition,
+                    description: data.description,
+                    imageUrl,
+                    ownerId: user.uid,
+                    ownerUsername: user.displayName || user.email?.split('@')[0],
+                    createdAt: serverTimestamp(),
+                    imageHint: 'custom item'
+                });
+                
+                // Optional: You could show another toast on success, but it might be on another page.
+                // For now, we assume the user sees the item appear in the list.
 
-        } catch (error) {
-            console.error("Error adding document: ", error);
-            toast({
-                variant: "destructive",
-                title: "Error",
-                description: "There was a problem listing your item. Please try again."
-            });
-        } finally {
-            setIsSubmitting(false);
-        }
+            } catch (error) {
+                console.error("Error adding document in background: ", error);
+                // Since we've already navigated away, showing a toast here might be confusing.
+                // A more robust solution might involve a global notification system.
+            }
+        };
+
+        uploadAndSave();
     };
     
     const processFile = (file: File) => {
@@ -266,10 +270,12 @@ export default function NewItemPage() {
                         )}
                     />
                     <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-                        {isSubmitting ? 'Listing Item...' : 'List My Item'}
+                        {isSubmitting ? 'Redirecting...' : 'List My Item'}
                     </Button>
                 </form>
             </Form>
         </div>
     );
 }
+
+    
