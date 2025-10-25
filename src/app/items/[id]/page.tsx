@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -7,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 import Link from "next/link";
-import { MessageSquare, Star, Award, MapPin, ChevronRight, AlertTriangle } from "lucide-react";
+import { MessageSquare, Star, Award, MapPin, ChevronRight, AlertTriangle, LogIn } from "lucide-react";
 import { useDoc, useUser } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useFirestore, useMemoFirebase } from "@/firebase/provider";
@@ -20,7 +21,7 @@ import RequestTradeDialog from "@/components/request-trade-dialog";
 export default function ItemDetailPage() {
     const params = useParams<{ id: string }>();
     const firestore = useFirestore();
-    const { user: currentUser } = useUser();
+    const { user: currentUser, isUserLoading: isCurrentUserLoading } = useUser();
     const router = useRouter();
 
     const [isTradeDialogOpen, setIsTradeDialogOpen] = useState(false);
@@ -47,7 +48,26 @@ export default function ItemDetailPage() {
         setIsTradeDialogOpen(true);
     }
     
-    if (isItemLoading || (item && isOwnerLoading)) {
+    if (isCurrentUserLoading || (item && isOwnerLoading)) {
+        return <ItemDetailSkeleton />;
+    }
+
+    if (!currentUser) {
+        return (
+            <div className="container mx-auto py-12 px-4 md:px-6 text-center">
+                <div className="flex justify-center items-center flex-col gap-4 max-w-md mx-auto">
+                    <LogIn className="h-12 w-12 text-muted-foreground" />
+                    <h1 className="text-2xl font-bold">Please Log In</h1>
+                    <p className="text-muted-foreground">You need to be logged in to view item details and make trade requests.</p>
+                    <Button asChild className="w-full">
+                        <Link href={`/login?redirect=/items/${params.id}`}>Log In to Continue</Link>
+                    </Button>
+                </div>
+            </div>
+        )
+    }
+
+    if (isItemLoading) {
         return <ItemDetailSkeleton />;
     }
 
