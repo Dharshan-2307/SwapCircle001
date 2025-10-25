@@ -74,7 +74,7 @@ export default function NewItemPage() {
         });
         
         try {
-            const imageUrl = await uploadImageAndGetURL(storage, data.image, `items/${user.uid}/${Date.now()}_${data.image.name}`);
+            const imageUrl = await uploadImage(selectedFile); // userId not needed
 
             await addDoc(itemsCollection, {
                 name: data.name,
