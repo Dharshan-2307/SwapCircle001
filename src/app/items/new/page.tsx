@@ -41,6 +41,7 @@ export default function NewItemPage() {
     const { toast } = useToast();
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [isDragging, setIsDragging] = useState(false);
+     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const form = useForm<ItemFormValues>({
         resolver: zodResolver(itemSchema),
@@ -61,41 +62,53 @@ export default function NewItemPage() {
         return null;
     }
     
-    const onSubmit = async (data: ItemFormValues) => {
+    const onSubmit = (data: ItemFormValues) => {
         if (!user) {
             toast({ variant: "destructive", title: "Error", description: "You must be logged in to list an item." });
             return;
         }
+        
+        setIsSubmitting(true);
 
-        try {
-            const imageUrl = await uploadImageAndGetURL(storage, data.image, `items/${user.uid}/${Date.now()}_${data.image.name}`);
+        // Optimistic UI: Redirect immediately and show success toast
+        toast({
+            title: "Success!",
+            description: "Your item is being listed.",
+        });
+        router.push("/items");
 
-            addDocumentNonBlocking(itemsCollection, {
-                name: data.name,
-                category: data.category,
-                condition: data.condition,
-                description: data.description,
-                imageUrl,
-                ownerId: user.uid,
-                ownerUsername: user.displayName || user.email?.split('@')[0],
-                createdAt: serverTimestamp(),
-                imageHint: 'custom item'
-            });
+        // Perform upload and database write in the background (fire and forget)
+        const processInBackground = async () => {
+            try {
+                const imageUrl = await uploadImageAndGetURL(storage, data.image, `items/${user.uid}/${Date.now()}_${data.image.name}`);
 
-            toast({
-                title: "Success!",
-                description: "Your item has been listed.",
-            });
-            router.push("/items");
+                addDocumentNonBlocking(itemsCollection, {
+                    name: data.name,
+                    category: data.category,
+                    condition: data.condition,
+                    description: data.description,
+                    imageUrl,
+                    ownerId: user.uid,
+                    ownerUsername: user.displayName || user.email?.split('@')[0],
+                    createdAt: serverTimestamp(),
+                    imageHint: 'custom item'
+                });
 
-        } catch (error) {
-            console.error("Error adding document: ", error);
-            toast({
-                variant: "destructive",
-                title: "Uh oh! Something went wrong.",
-                description: "There was a problem with your request.",
-            });
-        }
+                // Optional: You could show another toast on completion,
+                // but it might be distracting since the user has already navigated away.
+                console.log("Item listed successfully in the background.");
+
+            } catch (error) {
+                console.error("Error adding document in background: ", error);
+                // Since the user has navigated away, a toast here might not be seen or could be confusing.
+                // Logging is a good alternative for debugging.
+            } finally {
+                // In a real app, you might want to manage this state globally
+                // but for now, we don't need to reset isSubmitting as we've already navigated.
+            }
+        };
+
+        processInBackground();
     };
     
     const processFile = (file: File) => {
@@ -261,11 +274,13 @@ export default function NewItemPage() {
                             </FormItem>
                         )}
                     />
-                    <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
-                        {form.formState.isSubmitting ? 'Listing Item...' : 'List My Item'}
+                    <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                        {isSubmitting ? 'Listing Item...' : 'List My Item'}
                     </Button>
                 </form>
             </Form>
         </div>
     );
 }
+
+    
