@@ -23,7 +23,7 @@ import { PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Textarea } from "./ui/textarea";
-import { Label } from "./ui/label";
+import { Label } from "@/components/ui/label";
 
 type RequestTradeDialogProps = {
   isOpen: boolean;
@@ -46,42 +46,43 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
   }, [firestore, user]);
 
   const { data: userItems, isLoading } = useCollection<Item>(userItemsQuery);
+  const tradesCollection = useMemoFirebase(() => collection(firestore, 'trades'), [firestore]);
 
   const handleProposeTrade = async () => {
-    if (!user || !selectedItemId) return;
-    setIsSubmitting(true);
+    if (!user || !selectedItemId || !tradesCollection) return;
     
     const proposerItem = userItems?.find(item => item.id === selectedItemId);
 
     if (!proposerItem) {
         toast({ variant: "destructive", title: "Error", description: "Selected item not found." });
-        setIsSubmitting(false);
         return;
     }
+    
+    setIsSubmitting(true);
 
-    try {
-        const tradesCollection = collection(firestore, "trades");
-        const tradeDoc = {
-            proposerId: user.uid,
-            proposerUsername: user.displayName || user.email,
-            proposerItemId: proposerItem.id,
-            proposerItemName: proposerItem.name,
-            proposerItemImageUrl: proposerItem.imageUrl,
-            proposerItem,
-            receiverId: receiver.id,
-            receiverUsername: receiver.username,
-            receiverItemId: receiverItem.id,
-            receiverItemName: receiverItem.name,
-            receiverItemImageUrl: receiverItem.imageUrl,
-            receiverItem,
-            status: "pending",
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        };
+    const tradeDoc = {
+        proposerId: user.uid,
+        proposerUsername: user.displayName || user.email,
+        proposerItemId: proposerItem.id,
+        proposerItemName: proposerItem.name,
+        proposerItemImageUrl: proposerItem.imageUrl,
+        proposerItem,
+        receiverId: receiver.id,
+        receiverUsername: receiver.username,
+        receiverItemId: receiverItem.id,
+        receiverItemName: receiverItem.name,
+        receiverItemImageUrl: receiverItem.imageUrl,
+        receiverItem,
+        status: "pending",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    };
 
-        const newTradeRef = await addDoc(tradesCollection, tradeDoc);
+    // Use non-blocking update to get contextual errors
+    const newTradePromise = addDocumentNonBlocking(tradesCollection, tradeDoc);
 
-        if (message.trim()) {
+    newTradePromise.then(newTradeRef => {
+        if (newTradeRef && message.trim()) {
             const messagesCollection = collection(firestore, 'trades', newTradeRef.id, 'messages');
             addDocumentNonBlocking(messagesCollection, {
                 tradeId: newTradeRef.id,
@@ -91,15 +92,18 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
             });
         }
         
-        toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
-        onOpenChange(false);
-        router.push("/inbox");
-
-    } catch (error: any) {
-        toast({ variant: "destructive", title: "Error", description: `Could not send trade request: ${error.message}` });
-    } finally {
+        if (newTradeRef) {
+          toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
+          onOpenChange(false);
+          router.push("/inbox");
+        } else {
+           // The error is handled by the global listener, but we should stop the loading state
+           setIsSubmitting(false);
+        }
+    }).catch(() => {
+        // This catch is for any other potential errors, though the permission error is handled by addDocumentNonBlocking
         setIsSubmitting(false);
-    }
+    });
   };
 
 
