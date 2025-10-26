@@ -23,6 +23,7 @@ import { PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Textarea } from "./ui/textarea";
+import { Label } from "./ui/label";
 
 type RequestTradeDialogProps = {
   isOpen: boolean;
