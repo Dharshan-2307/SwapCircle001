@@ -1,172 +1,149 @@
 /**
- * @fileoverview Firestore Security Rules for SwapCircle application.
- *
- * Core Philosophy:
- * This ruleset enforces a user-centric security model where users own their profiles and items.
- * Trade access is controlled through explicit trade documents.
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a strict user-ownership model for most data, with public read access to item listings.
  *
  * Data Structure:
- * - /users/{userId}: User profiles, accessible only to the owning user.
- * - /items/{itemId}: Items available for swapping, publicly listable, owner-writeable.
- * - /users/{userId}/reviews/{reviewId}: Reviews received by a user, only the owner can list their own reviews.
- * - /trades/{tradeId}: Trade requests between users, access controlled based on participation.
- * - /trades/{tradeId}/messages/{messageId}: Messages within a trade conversation, access controlled by trade participation.
- * - /completed_trades/{tradeId}: Records of completed trades, no create/update/delete allowed.
+ * - /users/{userId}: Stores user profile information. Only the authenticated user can read/write their own profile.
+ * - /items/{itemId}: Stores item listing data.  Anyone can read all items, but only the owner can create/update/delete.
+ * - /users/{userId}/reviews/{reviewId}: Stores reviews received by a user. Only the reviewed user can read reviews about them.  Anyone can create a review.
+ * - /trades/{tradeId}: Stores trade requests.  Read/write access is restricted to the two users involved in the trade.
+ * - /trades/{tradeId}/messages/{messageId}: Stores messages for a specific trade. Read/write access is restricted to the two users involved in the trade.
+ * - /completed_trades/{tradeId}: Stores records of completed trades. No client write access is allowed.
  *
  * Key Security Decisions:
- * - Users can only read and write their own profile data.
- * - Items are publicly listable, but only the owner can modify them.
- * - Trade access is restricted to the proposer and receiver.
- * - Listing all users is disallowed for privacy reasons.
- * - Data schema is not strictly enforced in this prototype, but authorization-critical fields are validated.
+ * - User listing is disallowed.
+ * - Item listings are publicly readable.
+ * - Completed trades are not writable from the client.
  *
  * Denormalization for Authorization:
- * - Items store the `ownerId` to allow direct ownership checks without needing to query user profiles.
+ * - The `Item` entity requires an `ownerId` field to enforce ownership.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows users to read and write their own profile data.
+     * @description Checks if the request is made by an authenticated user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user's UID matches the provided userId.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the existing owner of the document.
+     */
+    function isExistingOwner(userId) {
+      return isSignedIn() && resource.data.keys().hasAll(['ownerId']) && isOwner(resource.data.ownerId);
+    }
+
+    /**
+     * @description Grants read access to any signed-in user.
+     */
+    function canRead() {
+        return isSignedIn();
+    }
+
+    /**
+     * @description Grants write access to the owner.
+     */
+    function canWriteOwner(resourceOwnerId) {
+        return isSignedIn() && request.auth.uid == resourceOwnerId;
+    }
+
+    /**
+     * @description
+     *  - Allows a user to read their own profile.
      * @path /users/{userId}
-     * @allow (create, update, get, delete) if request.auth.uid == userId
-     * @deny (create, update, get, delete) if request.auth.uid != userId
-     * @principle Enforces document ownership for writes.
+     * @allow (get) User with UID 'user123' requests their own profile data.
+     * @deny (get) User with UID 'user123' requests profile data for 'user456'.
+     * @principle Enforces document ownership for reads.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner() {
-        return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
       allow list: if false;
-
-      allow create: if isOwner(userId) && request.resource.data.id == request.auth.uid;
-      allow update: if isExistingOwner() && request.resource.data.id == request.auth.uid;
-      allow delete: if isExistingOwner();
+      allow create: if isOwner(userId) && request.auth.uid == userId;
+      allow update: if isExistingOwner(userId) && request.auth.uid == userId;
+      allow delete: if isExistingOwner(userId) && request.auth.uid == userId;
     }
 
     /**
-     * @description Allows anyone to read items, but only the owner can create, update, or delete them.
+     * @description
+     *  - Allows anyone to read item listings, but only the owner can create, update, or delete.
      * @path /items/{itemId}
-     * @allow (get, list) if true
-     * @allow (create) if request.auth.uid == request.resource.data.ownerId
-     * @allow (update, delete) if resource.data.ownerId == request.auth.uid
-     * @deny (create) if request.auth.uid != request.resource.data.ownerId
-     * @deny (update, delete) if resource.data.ownerId != request.auth.uid
-     * @principle Allows public reads with owner-only writes.
+     * @allow (get) Any user can read any item.
+     * @allow (create) User with UID 'user123' creates an item with ownerId 'user123'.
+     * @deny (create) User with UID 'user123' creates an item with ownerId 'user456'.
+     * @principle Enforces document ownership for writes, allows public reads.
      */
     match /items/{itemId} {
-      function isOwner(ownerId) {
-        return request.auth.uid == ownerId;
-      }
-
-      function isExistingOwner() {
-        return request.auth.uid == resource.data.ownerId && resource != null;
-      }
-
       allow get, list: if true;
-
-      allow create: if request.auth.uid == request.resource.data.ownerId;
-      allow update: if isExistingOwner();
-      allow delete: if isExistingOwner();
+      allow create: if isSignedIn() && request.resource.data.keys().hasAll(['ownerId']) && request.auth.uid == request.resource.data.ownerId;
+      allow update: if isExistingOwner(resource.data.ownerId);
+      allow delete: if isExistingOwner(resource.data.ownerId);
     }
 
     /**
-     * @description Allows a user to list reviews they have received.
+     * @description
+     *  - Allows a user to read reviews about themselves, and any user to create a review.
      * @path /users/{userId}/reviews/{reviewId}
-     * @allow (get, list) if request.auth.uid == userId
-     * @deny (get, list) if request.auth.uid != userId
+     * @allow (get) User with UID 'user123' requests reviews about themselves.
+     * @deny (get) User with UID 'user123' requests reviews about 'user456'.
+     * @principle Enforces document ownership for reads.
      */
     match /users/{userId}/reviews/{reviewId} {
-       function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if isOwner(userId);
+      allow create: if isSignedIn();
+      allow update, delete: if false;
     }
 
     /**
-     * @description Allows either the proposer or receiver to read a trade.
+     * @description
+     *  - Restricts trade access to the two users involved in the trade.
      * @path /trades/{tradeId}
-     * @allow (get) if resource.data.proposerId == request.auth.uid || resource.data.receiverId == request.auth.uid
-     * @allow (create) if request.resource.data.proposerId == request.auth.uid
-     * @allow (update) if resource.data.proposerId == request.auth.uid || resource.data.receiverId == request.auth.uid
+     * @allow (get) User with UID 'user123' or 'user456' requests a trade where they are proposer or receiver.
+     * @deny (get) User with UID 'user789' requests a trade between 'user123' and 'user456'.
+     * @principle Restricts access to collaborators.
      */
     match /trades/{tradeId} {
-      function isParticipant() {
-        return request.auth.uid == resource.data.proposerId || request.auth.uid == resource.data.receiverId;
-      }
-
-      function isProposer() {
-          return request.auth.uid == request.resource.data.proposerId;
-      }
-
-      function isExistingParticipant() {
-        return (request.auth.uid == resource.data.proposerId || request.auth.uid == resource.data.receiverId) && resource != null;
-      }
-       function isNewProposer() {
-          return request.auth.uid == request.resource.data.proposerId;
-      }
-
-      allow get: if isParticipant();
-      allow list: if false;
-
-      allow create: if isNewProposer();
-      allow update: if isExistingParticipant();
+      allow get, list: if isSignedIn() && (resource.data.proposerId == request.auth.uid) || (resource.data.receiverId == request.auth.uid);
+      allow create: if isSignedIn() && (request.resource.data.proposerId == request.auth.uid) || (request.resource.data.receiverId == request.auth.uid);
+      allow update: if isSignedIn() && ((resource.data.proposerId == request.auth.uid || resource.data.receiverId == request.auth.uid));
       allow delete: if false;
     }
 
     /**
-     * @description Allows either the sender to create a message in a trade, allows participants to read messages in trade.
+     * @description
+     *  - Restricts message access to the two users involved in the trade.
      * @path /trades/{tradeId}/messages/{messageId}
-     * @allow (get, list) if get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId == request.auth.uid || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId == request.auth.uid
-     * @allow (create) if request.resource.data.senderId == request.auth.uid
+     * @allow (get) User with UID 'user123' or 'user456' requests a message in a trade where they are proposer or receiver.
+     * @deny (get) User with UID 'user789' requests a message in a trade between 'user123' and 'user456'.
+     * @principle Restricts access to collaborators.
      */
     match /trades/{tradeId}/messages/{messageId} {
-      function isTradeParticipant(tradeId) {
-          return get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId == request.auth.uid
-              || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId == request.auth.uid;
-      }
-       function isValidTradeId(tradeId) {
-        return tradeId == parent_path().last();
-      }
-      function parent_path() {
-            return path(request.path).removeSegments(1);
-      }
-
-      allow get, list: if isTradeParticipant(tradeId);
-      allow create: if request.auth.uid == request.resource.data.senderId && isTradeParticipant(tradeId);
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if isSignedIn() && (get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId == request.auth.uid
+                      || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid && (get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId == request.auth.uid
+                      || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId == request.auth.uid);
+      allow update, delete: if false;
     }
 
     /**
-     * @description Allows reading of completed trades but prevents modifications.
+     * @description
+     *  - Only the server can manage completed trades.
      * @path /completed_trades/{tradeId}
-     * @allow (get, list) if true;
-     * @deny (create, update, delete)
+     * @deny (create) Any client attempting to create a completed trade.
+     * @principle Server-only writes.
      */
     match /completed_trades/{tradeId} {
-      allow get, list: if true;
-
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list: if false;
+      allow create, update, delete: if false;
     }
   }
 }
