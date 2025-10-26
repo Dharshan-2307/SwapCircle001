@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, updateProfile } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, serverTimestamp } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 export default function SignupPage() {
   const [name, setName] = useState('');
@@ -33,7 +34,8 @@ export default function SignupPage() {
 
       await updateProfile(user, { displayName: name });
       
-      await setDoc(doc(firestore, "users", user.uid), {
+      const userDocRef = doc(firestore, "users", user.uid);
+      const userData = {
         id: user.uid,
         username: name.toLowerCase().replace(/\s+/g, ''),
         email: user.email,
@@ -43,7 +45,9 @@ export default function SignupPage() {
         swapHistory: [],
         rating: 0,
         createdAt: serverTimestamp()
-      });
+      };
+      
+      setDocumentNonBlocking(userDocRef, userData, { merge: false });
 
       toast({ title: "Success", description: "Account created successfully." });
       router.push('/');
@@ -58,7 +62,8 @@ export default function SignupPage() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
-      await setDoc(doc(firestore, "users", user.uid), {
+      const userDocRef = doc(firestore, "users", user.uid);
+      const userData = {
         id: user.uid,
         username: user.displayName?.toLowerCase().replace(/\s+/g, '') || user.email?.split('@')[0],
         email: user.email,
@@ -68,11 +73,14 @@ export default function SignupPage() {
         swapHistory: [],
         rating: 0,
         createdAt: serverTimestamp()
-      }, { merge: true });
+      };
+      
+      setDocumentNonBlocking(userDocRef, userData, { merge: true });
 
       toast({ title: "Success", description: "Signed up with Google successfully." });
       router.push('/');
-    } catch (error: any) {
+    } catch (error: any)
+      {
       setError(error.message);
     }
   };
