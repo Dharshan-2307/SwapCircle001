@@ -1,7 +1,7 @@
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
-import { collection, query, where, or, orderBy, doc, updateDoc } from "firebase/firestore";
+import { collection, query, where, or, orderBy, doc, writeBatch } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Trade } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,12 +10,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import TradeCard from "@/components/trade-card";
 import ConversationView from "@/components/conversation-view";
+import { useToast } from "@/hooks/use-toast";
 
 export default function InboxPage() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
     const router = useRouter();
     const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+    const { toast } = useToast();
 
     const tradesQuery = useMemoFirebase(() => {
         if (!user) return null;
@@ -44,15 +46,35 @@ export default function InboxPage() {
     const sentTrades = trades?.filter(t => t.proposerId === user.uid && t.status === 'pending');
     const activeTrades = trades?.filter(t => t.status === 'accepted' || t.status === 'completed');
 
-    const handleTradeUpdate = async (tradeId: string, status: 'accepted' | 'rejected' | 'completed') => {
-        const tradeRef = doc(firestore, 'trades', tradeId);
+    const handleTradeUpdate = async (trade: Trade, status: 'accepted' | 'rejected' | 'completed') => {
+        const batch = writeBatch(firestore);
+        const tradeRef = doc(firestore, 'trades', trade.id);
+
         try {
-            await updateDoc(tradeRef, { status, updatedAt: new Date() });
-            if(selectedTrade?.id === tradeId) {
+            batch.update(tradeRef, { status, updatedAt: new Date() });
+
+            if (status === 'accepted') {
+                const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+                const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+                batch.update(proposerItemRef, { status: 'traded' });
+                batch.update(receiverItemRef, { status: 'traded' });
+            }
+
+            await batch.commit();
+
+            if(selectedTrade?.id === trade.id) {
                 setSelectedTrade(prev => prev ? {...prev, status} : null);
             }
+            
+            if (status === 'accepted') {
+                 toast({ title: "🎉 Trade Accepted!", description: "Both items have been marked as Traded. You can now chat to arrange the exchange." });
+            } else if (status === 'rejected') {
+                 toast({ title: "❌ Trade Declined" });
+            }
+
         } catch (error) {
             console.error("Error updating trade:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not update the trade.' });
         }
     }
 

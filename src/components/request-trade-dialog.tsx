@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 import { PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { Textarea } from "./ui/textarea";
 
 type RequestTradeDialogProps = {
   isOpen: boolean;
@@ -35,11 +36,12 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
   const firestore = useFirestore();
   const router = useRouter();
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const userItemsQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return query(collection(firestore, "items"), where("ownerId", "==", user.uid));
+    return query(collection(firestore, "items"), where("ownerId", "==", user.uid), where("status", "==", "available"));
   }, [firestore, user]);
 
   const { data: userItems, isLoading } = useCollection<Item>(userItemsQuery);
@@ -58,7 +60,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
 
     try {
         const tradesCollection = collection(firestore, "trades");
-        addDocumentNonBlocking(tradesCollection, {
+        const tradeDoc = {
             proposerId: user.uid,
             proposerUsername: user.displayName || user.email,
             proposerItemId: proposerItem.id,
@@ -74,8 +76,21 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
             status: "pending",
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-        });
-        toast({ title: "Success!", description: "Your trade request has been sent." });
+        };
+
+        const newTradeRef = await addDoc(tradesCollection, tradeDoc);
+
+        if (message.trim()) {
+            const messagesCollection = collection(firestore, 'trades', newTradeRef.id, 'messages');
+            addDocumentNonBlocking(messagesCollection, {
+                tradeId: newTradeRef.id,
+                senderId: user.uid,
+                text: message.trim(),
+                createdAt: serverTimestamp(),
+            });
+        }
+        
+        toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
         onOpenChange(false);
         router.push("/inbox");
 
@@ -89,43 +104,57 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Request a Trade</DialogTitle>
+          <DialogTitle>Request Trade with {receiver.username}</DialogTitle>
           <DialogDescription>
-            Choose one of your items to offer in exchange for{" "}
-            <span className="font-semibold text-foreground">{receiverItem.name}</span>.
+            You are requesting to trade for <span className="font-semibold text-foreground">{receiverItem.name}</span>.
           </DialogDescription>
         </DialogHeader>
         
-        <div className="max-h-[50vh] overflow-y-auto p-1 -mx-1">
-          {isLoading && <p>Loading your items...</p>}
-          {!isLoading && userItems && userItems.length > 0 ? (
-             <div className="grid grid-cols-2 gap-4">
-                {userItems.map(item => (
-                    <Card 
-                        key={item.id} 
-                        onClick={() => setSelectedItemId(item.id)}
-                        className={cn(
-                            "cursor-pointer transition-all",
-                            selectedItemId === item.id ? "ring-2 ring-primary ring-offset-2" : "ring-0"
-                        )}
-                    >
-                        <CardContent className="p-2">
-                           <Image src={item.imageUrl} alt={item.name} width={200} height={150} className="w-full h-24 object-cover rounded-md" />
-                           <p className="text-sm font-medium truncate mt-2">{item.name}</p>
-                        </CardContent>
-                    </Card>
-                ))}
-             </div>
-          ) : (
-            <div className="text-center py-8">
-                <p className="text-muted-foreground mb-4">You have no items to trade.</p>
-                <Button asChild>
-                    <Link href="/items/new"><PlusCircle className="mr-2"/> List a New Item</Link>
-                </Button>
+        <div className="space-y-4">
+            <div>
+                <Label>Select one of your items to offer in exchange:</Label>
+                <div className="max-h-[40vh] overflow-y-auto p-1 -mx-1 mt-2">
+                {isLoading && <p>Loading your items...</p>}
+                {!isLoading && userItems && userItems.length > 0 ? (
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        {userItems.map(item => (
+                            <Card 
+                                key={item.id} 
+                                onClick={() => setSelectedItemId(item.id)}
+                                className={cn(
+                                    "cursor-pointer transition-all",
+                                    selectedItemId === item.id ? "ring-2 ring-primary ring-offset-2" : "ring-0"
+                                )}
+                            >
+                                <CardContent className="p-2">
+                                <Image src={item.imageUrl} alt={item.name} width={200} height={150} className="w-full h-24 object-cover rounded-md" />
+                                <p className="text-sm font-medium truncate mt-2">{item.name}</p>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="text-center py-8">
+                        <p className="text-muted-foreground mb-4">You have no available items to trade.</p>
+                        <Button asChild>
+                            <Link href="/items/new"><PlusCircle className="mr-2"/> List a New Item</Link>
+                        </Button>
+                    </div>
+                )}
+                </div>
             </div>
-          )}
+            <div>
+                <Label htmlFor="message">Add an optional message:</Label>
+                <Textarea 
+                    id="message" 
+                    placeholder={`Hi ${receiver.username}, I'd like to propose a trade...`}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    className="mt-2"
+                />
+            </div>
         </div>
 
         <DialogFooter>
@@ -134,7 +163,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
                 onClick={handleProposeTrade} 
                 disabled={!selectedItemId || isSubmitting}
             >
-                {isSubmitting ? 'Sending Request...' : 'Propose Trade'}
+                {isSubmitting ? 'Sending Request...' : 'Send Trade Request'}
             </Button>
         </DialogFooter>
       </DialogContent>

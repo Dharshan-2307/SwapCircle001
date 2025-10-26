@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { UploadCloud } from "lucide-react";
-import { useUser, useFirestore, useStorage } from "@/firebase";
+import { useUser, useFirestore } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -35,7 +35,6 @@ type ItemFormValues = z.infer<typeof itemSchema>;
 export default function NewItemPage() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
-    const storage = useStorage();
     const router = useRouter();
     const { toast } = useToast();
     const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -85,7 +84,8 @@ export default function NewItemPage() {
                 ownerId: user.uid,
                 ownerUsername: user.displayName || user.email?.split('@')[0],
                 createdAt: serverTimestamp(),
-                imageHint: 'custom item'
+                imageHint: 'custom item',
+                status: 'available'
             });
             
             toast({
@@ -155,7 +155,7 @@ export default function NewItemPage() {
         }
     };
 
-    if (isUserLoading || !user) {
+    if (isUserLoading || (!user && !isUserLoading)) {
         return (
              <div className="container max-w-2xl mx-auto py-12 px-4 md:px-6">
                 <div className="space-y-4 mb-8 text-center">

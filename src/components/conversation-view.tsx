@@ -17,7 +17,7 @@ import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 type ConversationViewProps = {
     trade: Trade;
     currentUserId: string;
-    onTradeUpdate: (tradeId: string, status: 'accepted' | 'rejected' | 'completed') => void;
+    onTradeUpdate: (trade: Trade, status: 'accepted' | 'rejected' | 'completed') => void;
 };
 
 export default function ConversationView({ trade, currentUserId, onTradeUpdate }: ConversationViewProps) {
@@ -75,17 +75,17 @@ export default function ConversationView({ trade, currentUserId, onTradeUpdate }
                 </Card>
                 {trade.status === 'pending' && isReceiver && (
                     <div className="flex gap-2 mt-4">
-                        <Button className="flex-1" onClick={() => onTradeUpdate(trade.id, 'accepted')}>Accept Trade</Button>
-                        <Button variant="destructive" className="flex-1" onClick={() => onTradeUpdate(trade.id, 'rejected')}>Reject Trade</Button>
+                        <Button className="flex-1" onClick={() => onTradeUpdate(trade, 'accepted')}>✅ Accept Trade</Button>
+                        <Button variant="destructive" className="flex-1" onClick={() => onTradeUpdate(trade, 'rejected')}>❌ Reject</Button>
                     </div>
                 )}
                  {trade.status === 'accepted' && (
                     <div className="flex gap-2 mt-4">
-                        <Button className="flex-1" variant="secondary" disabled>Trade Accepted! Decide how to exchange.</Button>
-                        <Button onClick={() => onTradeUpdate(trade.id, 'completed')}>Mark as Completed</Button>
+                        <Button className="flex-1" variant="secondary" disabled>🎉 Trade Accepted! Arrange the exchange.</Button>
+                        <Button onClick={() => onTradeUpdate(trade, 'completed')}>Mark as Completed</Button>
                     </div>
                  )}
-                 {trade.status === 'rejected' && <Button className="w-full mt-4" variant="destructive" disabled>Trade Rejected</Button>}
+                 {trade.status === 'rejected' && <Button className="w-full mt-4" variant="destructive" disabled>❌ Trade Rejected</Button>}
                  {trade.status === 'completed' && <Button className="w-full mt-4" variant="secondary" disabled>Trade Completed</Button>}
             </header>
 

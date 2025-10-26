@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 import placeholderImages from '@/lib/placeholder-images.json';
 import ItemCard from "@/components/item-card";
 import { useCollection, useFirestore } from "@/firebase";
-import { collection, limit, orderBy, query } from "firebase/firestore";
+import { collection, limit, orderBy, query, where } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -16,7 +16,7 @@ export default function Home() {
 
   const firestore = useFirestore();
   const featuredItemsQuery = useMemoFirebase(() => 
-    query(collection(firestore, 'items'), orderBy('createdAt', 'desc'), limit(4)), 
+    query(collection(firestore, 'items'), where('status', '==', 'available'), orderBy('createdAt', 'desc'), limit(4)), 
     [firestore]
   );
   const { data: featuredItems, isLoading } = useCollection(featuredItemsQuery);

@@ -63,9 +63,10 @@
         "imageHint": { "type": "string", "description": "Hint for AI image search." },
         "ownerId": { "type": "string", "description": "The UID of the user who owns the item." },
         "ownerUsername": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the item was listed." }
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the item was listed." },
+        "status": { "type": "string", "enum": ["available", "traded"], "description": "The current status of the item." }
       },
-      "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt"]
+      "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt", "status"]
     },
     "Review": {
       "title": "Review",
@@ -115,6 +116,20 @@
             "createdAt": { "type": "string", "format": "date-time" }
         },
         "required": ["tradeId", "senderId", "text", "createdAt"]
+    },
+    "CompletedTrade": {
+      "title": "CompletedTrade",
+      "description": "A record of a completed trade.",
+      "type": "object",
+      "properties": {
+        "tradeId": { "type": "string" },
+        "userA_id": { "type": "string" },
+        "userB_id": { "type": "string" },
+        "itemA_id": { "type": "string" },
+        "itemB_id": { "type": "string" },
+        "trade_date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tradeId", "userA_id", "userB_id", "itemA_id", "itemB_id", "trade_date"]
     }
   },
   "auth": {
@@ -144,6 +159,10 @@
     "/trades/{tradeId}/messages/{messageId}": {
         "schema": { "$ref": "#/entities/Message" },
         "description": "Stores messages for a specific trade."
+    },
+    "/completed_trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/CompletedTrade" },
+      "description": "Stores a history of completed trades."
     }
   }
 }

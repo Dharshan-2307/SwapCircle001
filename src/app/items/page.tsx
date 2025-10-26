@@ -23,19 +23,19 @@ export default function ItemsPage() {
   const itemsQuery = useMemoFirebase(() => {
     const baseQuery = collection(firestore, 'items');
     
-    let conditions = [];
+    let queryConstraints = [where('status', '==', 'available')];
 
     if (category !== 'All') {
-      conditions.push(where('category', '==', category));
+      queryConstraints.push(where('category', '==', category));
     }
     if (condition !== 'All') {
-      conditions.push(where('condition', '==', condition));
+      queryConstraints.push(where('condition', '==', condition));
     }
     // Simple text search would require more advanced indexing (e.g., Algolia/Elasticsearch)
     // For now, we will filter client-side after fetching.
     // Location filter will also be client-side for simplicity without complex geo-queries.
 
-    return query(baseQuery, ...conditions, orderBy('createdAt', 'desc'));
+    return query(baseQuery, ...queryConstraints, orderBy('createdAt', 'desc'));
   }, [firestore, category, condition]);
 
   const { data: items, isLoading } = useCollection(itemsQuery);

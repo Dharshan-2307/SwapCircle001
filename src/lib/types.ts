@@ -10,6 +10,7 @@ export type Item = {
   ownerUsername: string;
   createdAt: any; // Firestore Timestamp
   location?: string;
+  status: 'available' | 'traded';
 };
 
 export type UserProfile = {
@@ -41,6 +42,7 @@ export type Trade = {
   updatedAt: any; // Firestore Timestamp
   proposerItem: Item;
   receiverItem: Item;
+  message?: string;
 };
 
 export type Message = {
