@@ -10,16 +10,23 @@ import { useCollection, useFirestore } from "@/firebase";
 import { collection, limit, orderBy, query, where } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMemo } from "react";
 
 export default function Home() {
   const heroImage = placeholderImages.placeholderImages.find(p => p.id === 'hero');
 
   const firestore = useFirestore();
   const featuredItemsQuery = useMemoFirebase(() => 
-    query(collection(firestore, 'items'), where('status', '==', 'available'), orderBy('createdAt', 'desc'), limit(4)), 
+    query(collection(firestore, 'items'), where('status', '==', 'available'), limit(4)), 
     [firestore]
   );
-  const { data: featuredItems, isLoading } = useCollection(featuredItemsQuery);
+  const { data: items, isLoading } = useCollection(featuredItemsQuery);
+
+  const featuredItems = useMemo(() => {
+    if (!items) return [];
+    // Sort by createdAt descending on the client
+    return [...items].sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
+  }, [items]);
 
   return (
       <main>

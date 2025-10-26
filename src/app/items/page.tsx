@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Search } from 'lucide-react';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMemoFirebase } from '@/firebase/provider';
 
@@ -31,22 +31,24 @@ export default function ItemsPage() {
     if (condition !== 'All') {
       queryConstraints.push(where('condition', '==', condition));
     }
-    // Simple text search would require more advanced indexing (e.g., Algolia/Elasticsearch)
-    // For now, we will filter client-side after fetching.
-    // Location filter will also be client-side for simplicity without complex geo-queries.
-
-    return query(baseQuery, ...queryConstraints, orderBy('createdAt', 'desc'));
+    
+    // orderBy('createdAt') is removed to avoid needing a composite index
+    return query(baseQuery, ...queryConstraints);
   }, [firestore, category, condition]);
 
   const { data: items, isLoading } = useCollection(itemsQuery);
   
-  const filteredItems = items?.filter(item => {
-    const searchMatch = searchTerm ? item.name.toLowerCase().includes(searchTerm.toLowerCase()) : true;
-    // Location filtering would ideally query against structured location data. 
-    // Here we assume location on the item might be added in the future.
-    const locationMatch = location ? (item.location || '').toLowerCase().includes(location.toLowerCase()) : true;
-    return searchMatch && locationMatch;
-  });
+  const filteredItems = useMemo(() => {
+    if (!items) return [];
+    
+    const sortedItems = [...items].sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
+
+    return sortedItems.filter(item => {
+      const searchMatch = searchTerm ? item.name.toLowerCase().includes(searchTerm.toLowerCase()) : true;
+      const locationMatch = location ? (item.location || '').toLowerCase().includes(location.toLowerCase()) : true;
+      return searchMatch && locationMatch;
+    });
+  }, [items, searchTerm, location]);
 
 
   return (
