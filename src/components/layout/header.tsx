@@ -137,7 +137,7 @@ const Header = () => {
                 <Logo />
                 <nav className="flex flex-col gap-4">
                   {navLinks.map(link => (
-                    <SheetClose asChild key={link.href}>
+                    <SheetClose asChild key={`mobile-${link.href}-${link.label}`}>
                       <Link href={link.href} className="text-lg font-medium text-muted-foreground hover:text-foreground">
                         {link.label}
                       </Link>
