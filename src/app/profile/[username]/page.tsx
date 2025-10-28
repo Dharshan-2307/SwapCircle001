@@ -41,14 +41,13 @@ export default function ProfilePage() {
             
             let profile: UserProfile | null = null;
 
-            // Try fetching by UID first
-            const userDocRef = doc(firestore, "users", params.username);
-            const userDoc = await getDocs(query(collection(firestore, "users"), where("id", "==", params.username), limit(1)));
+            // Try fetching by UID first, as it's more reliable
+            const usersByUID = await getDocs(query(collection(firestore, "users"), where("id", "==", params.username), limit(1)));
 
-            if (!userDoc.empty) {
-                profile = { id: userDoc.docs[0].id, ...userDoc.docs[0].data() } as UserProfile;
+            if (!usersByUID.empty) {
+                profile = { id: usersByUID.docs[0].id, ...usersByUID.docs[0].data() } as UserProfile;
             } else {
-                 // Fallback to querying by username
+                 // Fallback to querying by username if UID fetch fails
                  const usersByUsername = await getDocs(query(collection(firestore, 'users'), where('username', '==', params.username), limit(1)));
                  if (!usersByUsername.empty) {
                     profile = { id: usersByUsername.docs[0].id, ...usersByUsername.docs[0].data() } as UserProfile;
@@ -77,7 +76,8 @@ export default function ProfilePage() {
         if (!userProfile) return null;
         return query(
             collection(firestore, "trades"),
-            where("receiverId", "==", userProfile.id)
+            where("receiverId", "==", userProfile.id),
+            where("status", "==", "pending")
         );
     }, [firestore, userProfile]);
     
@@ -129,7 +129,6 @@ export default function ProfilePage() {
                             </Avatar>
                             <h1 className="text-2xl font-bold">{userProfile.username}</h1>
                             <p className="text-muted-foreground">@{userProfile.username}</p>
-                            {!isOwnProfile && <Button variant="outline" className="mt-4"><MessageCircle className="mr-2 h-4 w-4"/> Message</Button>}
                             {isOwnProfile && (
                                 <Button variant="outline" className="mt-4" onClick={() => router.push('/profile/edit')}>
                                     Edit Profile
@@ -162,7 +161,7 @@ export default function ProfilePage() {
                                 <Card>
                                     <CardHeader>
                                         <CardTitle>Your Listed Items</CardTitle>
-                                        <CardDescription>Manage your items and view trade requests.</CardDescription>
+                                        <CardDescription>Manage your items and view incoming trade requests.</CardDescription>
                                     </CardHeader>
                                     <CardContent className="space-y-4">
                                         {listingsLoading || tradesLoading ? (
@@ -178,22 +177,29 @@ export default function ProfilePage() {
                                                             <Image src={item.imageUrl} alt={item.name} width={64} height={64} className="rounded-md object-cover" />
                                                             <div>
                                                                 <Link href={`/items/${item.id}`} className="font-semibold hover:underline">{item.name}</Link>
-                                                                <p className="text-sm text-muted-foreground">{item.category}</p>
+                                                                <p className="text-sm text-muted-foreground">{item.category} &middot; {item.status}</p>
                                                             </div>
                                                         </div>
                                                         <div className="flex items-center gap-4">
                                                             <div className="flex items-center gap-2 text-muted-foreground">
-                                                                <GitPullRequest className="h-5 w-5" />
+                                                                <GitPullRequest className="h-5 w-5 text-primary" />
                                                                 <span className="font-semibold text-foreground">{requestsPerItem[item.id] || 0}</span>
                                                                 <span>Requests</span>
                                                             </div>
-                                                            <Button variant="outline" size="sm">Manage</Button>
+                                                            <Button asChild variant="outline" size="sm">
+                                                                <Link href="/inbox">Manage</Link>
+                                                            </Button>
                                                         </div>
                                                     </CardContent>
                                                 </Card>
                                             ))
                                         ) : (
-                                            <p className="text-muted-foreground text-center py-8">You haven't listed any items yet.</p>
+                                            <div className="text-center py-8">
+                                                <p className="text-muted-foreground mb-4">You haven't listed any items yet.</p>
+                                                <Button asChild>
+                                                    <Link href="/items/new">List Your First Item</Link>
+                                                </Button>
+                                            </div>
                                         )}
                                     </CardContent>
                                 </Card>
