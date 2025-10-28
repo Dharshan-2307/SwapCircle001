@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, PlusSquare, Search, ArrowRightLeft, MessageSquare } from "lucide-react";
 import placeholderImages from '@/lib/placeholder-images.json';
 import ItemCard from "@/components/item-card";
 import { useCollection, useFirestore } from "@/firebase";
@@ -11,6 +11,7 @@ import { collection, limit, orderBy, query, where } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMemo } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function Home() {
   const heroImage = placeholderImages.placeholderImages.find(p => p.id === 'hero');
@@ -63,8 +64,64 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Featured Items Section */}
+        {/* How It Works Section */}
         <section className="py-24 bg-background">
+            <div className="container mx-auto px-4 md:px-6">
+                <div className="space-y-4 text-center mb-12">
+                    <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl">How It Works</h2>
+                    <p className="text-muted-foreground md:text-xl/relaxed">Swapping made simple in four easy steps.</p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <Card className="text-center">
+                        <CardHeader>
+                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                <PlusSquare className="h-6 w-6" />
+                            </div>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            <CardTitle>1. List Your Item</CardTitle>
+                            <p className="text-muted-foreground">Take a photo, add a description, and post something you're ready to part with.</p>
+                        </CardContent>
+                    </Card>
+                     <Card className="text-center">
+                        <CardHeader>
+                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                <Search className="h-6 w-6" />
+                            </div>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            <CardTitle>2. Browse & Discover</CardTitle>
+                            <p className="text-muted-foreground">Explore a wide variety of items listed by others in the community.</p>
+                        </CardContent>
+                    </Card>
+                     <Card className="text-center">
+                        <CardHeader>
+                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                <ArrowRightLeft className="h-6 w-6" />
+                            </div>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            <CardTitle>3. Propose a Trade</CardTitle>
+                            <p className="text-muted-foreground">Found something you like? Offer one of your items in exchange.</p>
+                        </CardContent>
+                    </Card>
+                     <Card className="text-center">
+                        <CardHeader>
+                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                <MessageSquare className="h-6 w-6" />
+                            </div>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            <CardTitle>4. Chat & Swap</CardTitle>
+                            <p className="text-muted-foreground">If they accept, chat to arrange a safe and easy in-person exchange.</p>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        </section>
+
+        {/* Featured Items Section */}
+        <section className="py-24 bg-card">
           <div className="container mx-auto px-4 md:px-6">
             <div className="space-y-4 text-center">
               <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl">Recently Listed Items</h2>
