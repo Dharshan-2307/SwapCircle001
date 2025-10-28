@@ -148,7 +148,6 @@ export default function ItemDetailPage() {
                     {!isOwnItem && (
                         <div className="flex flex-col gap-3">
                             <Button size="lg" className="w-full" onClick={handleTradeRequest}>Request a Trade</Button>
-                            <Button size="lg" variant="outline" className="w-full" disabled><MessageSquare className="mr-2 h-5 w-5" /> Message {owner?.username}</Button>
                         </div>
                     )}
                 </div>
