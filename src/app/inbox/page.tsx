@@ -7,7 +7,7 @@ import { Trade } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import TradeCard from "@/components/trade-card";
 import ConversationView from "@/components/conversation-view";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +18,12 @@ export default function InboxPage() {
     const router = useRouter();
     const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
     const { toast } = useToast();
+
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            router.push('/login?redirect=/inbox');
+        }
+    }, [isUserLoading, user, router]);
 
     const tradesQuery = useMemoFirebase(() => {
         if (!user) return null;
@@ -33,13 +39,8 @@ export default function InboxPage() {
 
     const { data: trades, isLoading: tradesLoading } = useCollection<Trade>(tradesQuery);
 
-    if (isUserLoading) {
+    if (isUserLoading || !user) {
         return <InboxSkeleton />;
-    }
-
-    if (!user) {
-        router.push('/login?redirect=/inbox');
-        return null;
     }
 
     const incomingTrades = trades?.filter(t => t.receiverId === user.uid && t.status === 'pending');
