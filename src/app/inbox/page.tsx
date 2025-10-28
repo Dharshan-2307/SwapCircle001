@@ -7,7 +7,7 @@ import { Trade } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import TradeCard from "@/components/trade-card";
 import ConversationView from "@/components/conversation-view";
 import { useToast } from "@/hooks/use-toast";
@@ -25,19 +25,35 @@ export default function InboxPage() {
         }
     }, [isUserLoading, user, router]);
 
-    const tradesQuery = useMemoFirebase(() => {
+    const proposedTradesQuery = useMemoFirebase(() => {
         if (!user) return null;
         return query(
             collection(firestore, 'trades'),
-            or(
-                where('proposerId', '==', user.uid),
-                where('receiverId', '==', user.uid)
-            ),
-            orderBy('createdAt', 'desc')
+            where('proposerId', '==', user.uid)
         );
     }, [firestore, user]);
 
-    const { data: trades, isLoading: tradesLoading } = useCollection<Trade>(tradesQuery);
+    const receivedTradesQuery = useMemoFirebase(() => {
+        if (!user) return null;
+        return query(
+            collection(firestore, 'trades'),
+            where('receiverId', '==', user.uid)
+        );
+    }, [firestore, user]);
+
+    const { data: proposedTrades, isLoading: proposedTradesLoading } = useCollection<Trade>(proposedTradesQuery);
+    const { data: receivedTrades, isLoading: receivedTradesLoading } = useCollection<Trade>(receivedTradesQuery);
+
+    const trades = useMemo(() => {
+        if (!proposedTrades || !receivedTrades) return null;
+        const allTrades = [...proposedTrades, ...receivedTrades];
+        // Deduplicate trades in case a user trades with themselves (edge case)
+        const uniqueTrades = Array.from(new Map(allTrades.map(t => [t.id, t])).values());
+        // Sort by creation date descending
+        return uniqueTrades.sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
+    }, [proposedTrades, receivedTrades]);
+    
+    const tradesLoading = proposedTradesLoading || receivedTradesLoading;
 
     if (isUserLoading || !user) {
         return <InboxSkeleton />;
