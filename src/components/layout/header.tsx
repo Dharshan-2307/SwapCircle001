@@ -44,10 +44,10 @@ const Header = () => {
   };
 
   const navLinks = [
+    { href: '/', label: 'Home' },
     { href: '/items', label: 'Browse Items' },
     { href: '/items/new', label: 'List Item' },
     { href: '/#faq', label: 'FAQ' },
-    { href: '/#contact', label: 'Contact Us' },
   ];
 
   const getAvatarFallback = (name?: string | null) => {
@@ -63,7 +63,7 @@ const Header = () => {
           <Logo />
           <nav className="hidden md:flex items-center gap-4">
             {navLinks.map(link => (
-              <Link key={link.href} href={link.href} className="text-sm font-medium text-muted-foreground hover:text-foreground">
+              <Link key={`${link.href}-${link.label}`} href={link.href} className="text-sm font-medium text-muted-foreground hover:text-foreground">
                 {link.label}
               </Link>
             ))}
