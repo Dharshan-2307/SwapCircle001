@@ -73,13 +73,13 @@ export default function ProfilePage() {
     const { data: userListings, isLoading: listingsLoading } = useCollection<Item>(userListingsQuery);
 
     const tradeRequestsQuery = useMemoFirebase(() => {
-        if (!userProfile) return null;
+        if (!userProfile || !currentUser || userProfile.id !== currentUser.uid) return null;
         return query(
             collection(firestore, "trades"),
             where("receiverId", "==", userProfile.id),
             where("status", "==", "pending")
         );
-    }, [firestore, userProfile]);
+    }, [firestore, userProfile, currentUser]);
     
     const { data: tradeRequests, isLoading: tradesLoading } = useCollection<Trade>(tradeRequestsQuery);
 
