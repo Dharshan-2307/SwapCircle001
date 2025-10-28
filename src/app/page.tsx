@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, PlusSquare, Search, ArrowRightLeft, MessageSquare } from "lucide-react";
+import { ArrowRight, PlusSquare, Search, ArrowRightLeft, MessageSquare, Mail } from "lucide-react";
 import placeholderImages from '@/lib/placeholder-images.json';
 import ItemCard from "@/components/item-card";
 import { useCollection, useFirestore } from "@/firebase";
@@ -149,6 +149,22 @@ export default function Home() {
               <Button asChild variant="outline">
                 <Link href="/items">View All Items</Link>
               </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* Contact Us Section */}
+        <section id="contact" className="py-24 bg-secondary/20">
+          <div className="container mx-auto px-4 md:px-6">
+            <div className="space-y-4 text-center max-w-2xl mx-auto">
+              <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl">Contact Us</h2>
+              <p className="text-muted-foreground md:text-xl/relaxed">Have questions or feedback? We'd love to hear from you. Reach out to our team.</p>
+              <div className="flex items-center justify-center gap-2 pt-4">
+                <Mail className="h-5 w-5 text-primary" />
+                <a href="mailto:swapcircle@gmail.com" className="text-lg font-medium text-primary hover:underline">
+                  swapcircle@gmail.com
+                </a>
+              </div>
             </div>
           </div>
         </section>

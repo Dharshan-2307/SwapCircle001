@@ -46,6 +46,7 @@ const Header = () => {
   const navLinks = [
     { href: '/items', label: 'Browse Items' },
     { href: '/items/new', label: 'List Item' },
+    { href: '/#contact', label: 'Contact Us' },
   ];
 
   const getAvatarFallback = (name?: string | null) => {
