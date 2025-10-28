@@ -17,10 +17,11 @@ import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 type ConversationViewProps = {
     trade: Trade;
     currentUserId: string;
-    onTradeUpdate: (trade: Trade, status: 'accepted' | 'rejected' | 'completed') => void;
+    onAccept: (trade: Trade) => void;
+    onReject: (trade: Trade) => void;
 };
 
-export default function ConversationView({ trade, currentUserId, onTradeUpdate }: ConversationViewProps) {
+export default function ConversationView({ trade, currentUserId, onAccept, onReject }: ConversationViewProps) {
     const firestore = useFirestore();
     const [newMessage, setNewMessage] = useState("");
 
@@ -75,14 +76,13 @@ export default function ConversationView({ trade, currentUserId, onTradeUpdate }
                 </Card>
                 {trade.status === 'pending' && isReceiver && (
                     <div className="flex gap-2 mt-4">
-                        <Button className="flex-1" onClick={() => onTradeUpdate(trade, 'accepted')}>✅ Accept Trade</Button>
-                        <Button variant="destructive" className="flex-1" onClick={() => onTradeUpdate(trade, 'rejected')}>❌ Reject</Button>
+                        <Button className="flex-1" onClick={() => onAccept(trade)}>✅ Accept Trade</Button>
+                        <Button variant="destructive" className="flex-1" onClick={() => onReject(trade)}>❌ Reject</Button>
                     </div>
                 )}
                  {trade.status === 'accepted' && (
                     <div className="flex gap-2 mt-4">
                         <Button className="flex-1" variant="secondary" disabled>🎉 Trade Accepted! Arrange the exchange.</Button>
-                        <Button onClick={() => onTradeUpdate(trade, 'completed')}>Mark as Completed</Button>
                     </div>
                  )}
                  {trade.status === 'rejected' && <Button className="w-full mt-4" variant="destructive" disabled>❌ Trade Rejected</Button>}

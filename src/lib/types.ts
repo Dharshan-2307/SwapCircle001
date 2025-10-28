@@ -45,6 +45,10 @@ export type Trade = {
   message?: string;
 };
 
+export type TradeHistory = Trade & {
+    movedAt: any; // Firestore Timestamp
+}
+
 export type Message = {
     id?: string;
     tradeId: string;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
-import { collection, query, where, doc, writeBatch, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, doc, writeBatch, serverTimestamp, getDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Trade } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -49,48 +49,71 @@ export default function InboxPage() {
     const trades = useMemo(() => {
         if (!proposedTrades || !receivedTrades) return null;
         const allTrades = [...proposedTrades, ...receivedTrades];
-        // Deduplicate trades in case a user trades with themselves (edge case)
         const uniqueTrades = Array.from(new Map(allTrades.map(t => [t.id, t])).values());
-        // Sort by creation date descending
         return uniqueTrades.sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
     }, [proposedTrades, receivedTrades]);
     
     const tradesLoading = proposedTradesLoading || receivedTradesLoading;
 
     useEffect(() => {
-        // If there are trades but no selected trade, select the first one.
         if (trades && trades.length > 0 && !selectedTrade) {
             setSelectedTrade(trades[0]);
         }
-        // If the selected trade is no longer in the list, clear it.
         if (selectedTrade && trades && !trades.find(t => t.id === selectedTrade.id)) {
             setSelectedTrade(trades.length > 0 ? trades[0] : null);
         }
     }, [trades, selectedTrade]);
 
-    const handleTradeUpdate = (trade: Trade, status: 'accepted' | 'rejected' | 'completed') => {
+    const handleAccept = async (trade: Trade) => {
+        if (!firestore) return;
         const batch = writeBatch(firestore);
         const tradeRef = doc(firestore, 'trades', trade.id);
-        const updateData = { status, updatedAt: serverTimestamp() };
+        const historyTradeRef = doc(firestore, 'tradeHistory', trade.id);
 
+        try {
+            const tradeSnap = await getDoc(tradeRef);
+            if (!tradeSnap.exists()) {
+                toast({ variant: "destructive", title: "Error", description: "This trade no longer exists." });
+                return;
+            }
+            const tradeData = tradeSnap.data();
+
+            const historyData = {
+                ...tradeData,
+                status: 'accepted',
+                updatedAt: serverTimestamp(),
+                movedAt: serverTimestamp()
+            };
+
+            batch.set(historyTradeRef, historyData);
+            batch.delete(tradeRef);
+
+            await batch.commit();
+            toast({ title: "Trade moved to history ✅" });
+            setSelectedTrade(null); // Clear selection as it's moved
+
+        } catch (error) {
+            const permissionError = new FirestorePermissionError({
+                path: tradeRef.path,
+                operation: 'delete',
+                requestResourceData: {},
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        }
+    };
+
+    const handleReject = async (trade: Trade) => {
+        if (!firestore) return;
+        const batch = writeBatch(firestore);
+        const tradeRef = doc(firestore, 'trades', trade.id);
+        const updateData = { status: 'rejected', updatedAt: serverTimestamp() };
+        
         batch.update(tradeRef, updateData);
 
-        if (status === 'accepted') {
-            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-            batch.update(proposerItemRef, { status: 'traded' });
-            batch.update(receiverItemRef, { status: 'traded' });
-        }
-        
         batch.commit().then(() => {
+            toast({ title: "Trade rejected ❌" });
             if(selectedTrade?.id === trade.id) {
-                setSelectedTrade(prev => prev ? {...prev, status} : null);
-            }
-            
-            if (status === 'accepted') {
-                 toast({ title: "🎉 Trade Accepted!", description: "Both items have been marked as Traded. You can now chat to arrange the exchange." });
-            } else if (status === 'rejected') {
-                 toast({ title: "❌ Trade Declined" });
+                setSelectedTrade(prev => prev ? {...prev, status: 'rejected'} : null);
             }
         }).catch(error => {
             const permissionError = new FirestorePermissionError({
@@ -100,7 +123,7 @@ export default function InboxPage() {
             });
             errorEmitter.emit('permission-error', permissionError);
         });
-    }
+    };
     
     if (isUserLoading || !user) {
         return <InboxSkeleton />;
@@ -108,7 +131,7 @@ export default function InboxPage() {
 
     const incomingTrades = trades?.filter(t => t.receiverId === user.uid && t.status === 'pending');
     const sentTrades = trades?.filter(t => t.proposerId === user.uid && t.status === 'pending');
-    const activeTrades = trades?.filter(t => t.status === 'accepted' || t.status === 'completed');
+    const activeTrades = trades?.filter(t => t.status === 'accepted' || t.status === 'completed' || t.status === 'rejected');
 
     return (
         <div className="h-[calc(100vh-4rem)] flex">
@@ -150,7 +173,8 @@ export default function InboxPage() {
                     <ConversationView 
                         trade={selectedTrade} 
                         currentUserId={user.uid} 
-                        onTradeUpdate={handleTradeUpdate}
+                        onAccept={handleAccept}
+                        onReject={handleReject}
                     />
                 ) : (
                     <div className="flex-1 flex items-center justify-center text-muted-foreground">

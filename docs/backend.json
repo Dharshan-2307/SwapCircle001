@@ -105,6 +105,28 @@
       },
       "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt"]
     },
+     "TradeHistory": {
+      "title": "TradeHistory",
+      "description": "Represents a historical record of a trade that was accepted and moved from the active trades collection.",
+      "type": "object",
+      "properties": {
+        "proposerId": { "type": "string" },
+        "proposerUsername": { "type": "string" },
+        "proposerItemId": { "type": "string" },
+        "proposerItemName": { "type": "string" },
+        "proposerItemImageUrl": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "receiverUsername": { "type": "string" },
+        "receiverItemId": { "type": "string" },
+        "receiverItemName": { "type": "string" },
+        "receiverItemImageUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["accepted", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "movedAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the trade was moved to history." }
+      },
+      "required": ["proposerId", "proposerUsername", "proposerItemId", "receiverId", "receiverUsername", "receiverItemId", "status", "createdAt", "updatedAt", "movedAt"]
+    },
     "Message": {
         "title": "Message",
         "description": "A message within a trade conversation.",
@@ -155,6 +177,10 @@
     "/trades/{tradeId}": {
       "schema": { "$ref": "#/entities/Trade" },
       "description": "Stores all trade requests and their statuses."
+    },
+    "/tradeHistory/{tradeId}": {
+        "schema": { "$ref": "#/entities/TradeHistory" },
+        "description": "Stores historical records of accepted trades."
     },
     "/trades/{tradeId}/messages/{messageId}": {
         "schema": { "$ref": "#/entities/Message" },
