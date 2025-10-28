@@ -57,13 +57,16 @@ export default function InboxPage() {
     
     const tradesLoading = proposedTradesLoading || receivedTradesLoading;
 
-    if (isUserLoading || !user) {
-        return <InboxSkeleton />;
-    }
-
-    const incomingTrades = trades?.filter(t => t.receiverId === user.uid && t.status === 'pending');
-    const sentTrades = trades?.filter(t => t.proposerId === user.uid && t.status === 'pending');
-    const activeTrades = trades?.filter(t => t.status === 'accepted' || t.status === 'completed');
+    useEffect(() => {
+        // If there are trades but no selected trade, select the first one.
+        if (trades && trades.length > 0 && !selectedTrade) {
+            setSelectedTrade(trades[0]);
+        }
+        // If the selected trade is no longer in the list, clear it.
+        if (selectedTrade && trades && !trades.find(t => t.id === selectedTrade.id)) {
+            setSelectedTrade(trades.length > 0 ? trades[0] : null);
+        }
+    }, [trades, selectedTrade]);
 
     const handleTradeUpdate = (trade: Trade, status: 'accepted' | 'rejected' | 'completed') => {
         const batch = writeBatch(firestore);
@@ -98,6 +101,14 @@ export default function InboxPage() {
             errorEmitter.emit('permission-error', permissionError);
         });
     }
+    
+    if (isUserLoading || !user) {
+        return <InboxSkeleton />;
+    }
+
+    const incomingTrades = trades?.filter(t => t.receiverId === user.uid && t.status === 'pending');
+    const sentTrades = trades?.filter(t => t.proposerId === user.uid && t.status === 'pending');
+    const activeTrades = trades?.filter(t => t.status === 'accepted' || t.status === 'completed');
 
     return (
         <div className="h-[calc(100vh-4rem)] flex">
