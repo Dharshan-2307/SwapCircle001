@@ -1,74 +1,71 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper function to check if the user is part of a trade
+  
+    // Function to check if a user is a participant in a specific trade
     function isTradeParticipant(tradeId) {
       let trade = get(/databases/$(database)/documents/trades/$(tradeId)).data;
       return request.auth.uid == trade.proposerId || request.auth.uid == trade.receiverId;
     }
 
-    // Users can only read and update their own profiles
     match /users/{userId} {
-      allow read: if true;
-      allow write: if request.auth.uid == userId;
+      // Users can only read and write to their own profile
+      allow read, update: if request.auth.uid == userId;
+      // Any authenticated user can create their own profile document
+      allow create: if request.auth.uid == userId;
     }
 
-    // Items can be read by anyone, but only created/updated/deleted by the owner.
     match /items/{itemId} {
+      // Anyone can read items
       allow read: if true;
-      allow create, delete: if request.auth.uid == request.resource.data.ownerId;
+      // An authenticated user can create an item and must be the owner
+      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
+      // An item can be updated only by its owner
       allow update: if request.auth.uid == resource.data.ownerId;
     }
 
-    // Trades
     match /trades/{tradeId} {
-      // Users can only query for trades they are involved in.
-      allow list: if request.auth != null && (
-        (request.query.where.get('proposerId') == request.auth.uid) ||
-        (request.query.where.get('receiverId') == request.auth.uid)
-      );
+      // Users can query for trades they are involved in
+      allow list: if request.auth != null && (request.query.where.get('proposerId') == request.auth.uid || request.query.where.get('receiverId') == request.auth.uid);
       
-      // A user can create any trade.
+      // Allow a user to get, update, or delete a trade if they are a participant.
+      // This uses a direct get() call to ensure the check is reliable for all operations.
+      allow get, update, delete: if request.auth != null && (get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId == request.auth.uid || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId == request.auth.uid);
+
+      // Any authenticated user can create a trade
       allow create: if request.auth != null;
 
-      // Only trade participants can get, update, or delete a trade.
-      allow get, update, delete: if request.auth != null && isTradeParticipant(tradeId);
-
-      // Messages subcollection
+      // Rules for the messages subcollection
       match /messages/{messageId} {
-        // Only trade participants can read or create messages.
-        allow read, create: if request.auth != null && isTradeParticipant(tradeId);
+        // A user can read/write messages if they are a participant of the parent trade
+        allow read, create: if isTradeParticipant(tradeId);
       }
     }
 
-    // Trade History
     match /tradeHistory/{tradeId} {
-      // Only participants of the original trade can create the history record.
-      allow create: if request.auth != null && (
-        request.resource.data.proposerId == request.auth.uid ||
-        request.resource.data.receiverId == request.auth.uid
-      );
+      // Allow creation if the user was part of the original trade.
+      // The request.resource.data contains the data for the new document.
+      allow create: if request.auth != null && (request.resource.data.proposerId == request.auth.uid || request.resource.data.receiverId == request.auth.uid);
       
-      // History is read-only for participants.
-      allow read: if request.auth != null && (
-        resource.data.proposerId == request.auth.uid ||
-        resource.data.receiverId == request.auth.uid
-      );
-
-      // History should not be updated or deleted.
+      // Only participants can read the trade history document
+      allow read: if request.auth != null && (resource.data.proposerId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      
+      // History is immutable
       allow update, delete: if false;
     }
 
-    // Other collections can be defined here
     match /users/{userId}/reviews/{reviewId} {
-      allow read: if true;
-      allow create: if request.auth.uid == request.resource.data.fromUserId;
+        // Anyone can read reviews
+        allow read: if true;
+        // Only authenticated users who are not the subject of the review can create one
+        allow create: if request.auth != null && request.auth.uid != userId;
     }
-    
+
     match /completed_trades/{tradeId} {
-      allow read, write: if request.auth != null;
+        // Define rules for completed trades if necessary
+        allow read, write: if false; // Example: lock down by default
     }
   }
 }
