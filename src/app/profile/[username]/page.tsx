@@ -4,7 +4,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Star, Award, MapPin, CalendarDays, MessageCircle, AlertTriangle, GitPullRequest } from "lucide-react";
+import { Star, Award, MapPin, CalendarDays, MessageCircle, AlertTriangle, GitPullRequest, ArrowRightLeft } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ItemCard from "@/components/item-card";
 import { useUser, useCollection, useFirestore } from "@/firebase";
@@ -12,7 +12,7 @@ import { doc, query, collection, where, orderBy, getDocs, limit } from "firebase
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { UserProfile, Item, Trade } from '@/lib/types';
+import { UserProfile, Item, Trade, TradeHistory } from '@/lib/types';
 import { useParams, useRouter } from "next/navigation";
 import { format } from 'date-fns';
 import Image from "next/image";
@@ -71,6 +71,37 @@ export default function ProfilePage() {
     }, [firestore, userProfile]);
 
     const { data: userListings, isLoading: listingsLoading } = useCollection<Item>(userListingsQuery);
+
+    const tradeHistoryQueryProposer = useMemoFirebase(() => {
+        if (!userProfile) return null;
+        return query(
+            collection(firestore, "tradeHistory"),
+            where("proposerId", "==", userProfile.id),
+            orderBy("movedAt", "desc")
+        );
+    }, [firestore, userProfile]);
+
+    const tradeHistoryQueryReceiver = useMemoFirebase(() => {
+        if (!userProfile) return null;
+        return query(
+            collection(firestore, "tradeHistory"),
+            where("receiverId", "==", userProfile.id),
+            orderBy("movedAt", "desc")
+        );
+    }, [firestore, userProfile]);
+
+    const { data: historyAsProposer, isLoading: historyLoading1 } = useCollection<TradeHistory>(tradeHistoryQueryProposer);
+    const { data: historyAsReceiver, isLoading: historyLoading2 } = useCollection<TradeHistory>(tradeHistoryQueryReceiver);
+    
+    const tradeHistory = useMemo(() => {
+        if (!historyAsProposer || !historyAsReceiver) return null;
+        const combined = [...historyAsProposer, ...historyAsReceiver];
+        const unique = Array.from(new Map(combined.map(t => [t.id, t])).values());
+        return unique.sort((a, b) => b.movedAt.toDate() - a.movedAt.toDate());
+    }, [historyAsProposer, historyAsReceiver]);
+
+    const historyLoading = historyLoading1 || historyLoading2;
+
 
     const tradeRequestsQuery = useMemoFirebase(() => {
         if (!userProfile || !currentUser || userProfile.id !== currentUser.uid) return null;
@@ -150,9 +181,10 @@ export default function ProfilePage() {
                 {/* Right Content - Tabs */}
                 <div className="md:col-span-2">
                     <Tabs defaultValue={isOwnProfile ? "dashboard" : "listings"} className="w-full">
-                        <TabsList className={`grid w-full ${isOwnProfile ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                            {isOwnProfile && <TabsTrigger value="dashboard">My Dashboard</TabsTrigger>}
+                        <TabsList className={`grid w-full ${isOwnProfile ? 'grid-cols-4' : 'grid-cols-3'}`}>
+                            {isOwnProfile && <TabsTrigger value="dashboard">Dashboard</TabsTrigger>}
                             <TabsTrigger value="listings">Listings ({listingsLoading ? '...' : userListings?.length || 0})</TabsTrigger>
+                             <TabsTrigger value="history">Trade History ({historyLoading ? '...' : tradeHistory?.length || 0})</TabsTrigger>
                             <TabsTrigger value="reviews">Reviews ({mockReviewsData.length})</TabsTrigger>
                         </TabsList>
 
@@ -220,6 +252,49 @@ export default function ProfilePage() {
                             )}
                         </TabsContent>
 
+                        <TabsContent value="history" className="mt-6 space-y-4">
+                             {historyLoading ? (
+                                <>
+                                    <TradeHistorySkeleton />
+                                    <TradeHistorySkeleton />
+                                </>
+                             ) : tradeHistory && tradeHistory.length > 0 ? (
+                                tradeHistory.map(trade => (
+                                    <Card key={trade.id}>
+                                        <CardContent className="p-4">
+                                            <div className="flex justify-between items-center mb-2">
+                                                <div className="text-sm text-muted-foreground">
+                                                    Trade with <Link href={`/profile/${trade.proposerId === currentUser?.uid ? trade.receiverUsername : trade.proposerUsername}`} className="font-semibold text-primary hover:underline">{trade.proposerId === currentUser?.uid ? trade.receiverUsername : trade.proposerUsername}</Link>
+                                                </div>
+                                                <div className="text-sm text-muted-foreground">{format(trade.movedAt.toDate(), 'PP')}</div>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-4">
+                                                <div className="flex-1 flex items-center gap-3 bg-muted/50 p-3 rounded-md">
+                                                    <Image src={trade.proposerItemImageUrl} alt={trade.proposerItemName} width={48} height={48} className="rounded-md object-cover" />
+                                                    <div>
+                                                        <p className="text-xs text-muted-foreground">You gave</p>
+                                                        <p className="font-semibold text-sm">{trade.proposerItemName}</p>
+                                                    </div>
+                                                </div>
+                                                <ArrowRightLeft className="w-5 h-5 text-muted-foreground shrink-0" />
+                                                <div className="flex-1 flex items-center gap-3 bg-muted/50 p-3 rounded-md">
+                                                     <Image src={trade.receiverItemImageUrl} alt={trade.receiverItemName} width={48} height={48} className="rounded-md object-cover" />
+                                                    <div>
+                                                        <p className="text-xs text-muted-foreground">You received</p>
+                                                        <p className="font-semibold text-sm">{trade.receiverItemName}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                ))
+                             ) : (
+                                <div className="text-center py-8">
+                                    <p className="text-muted-foreground">No completed trades yet.</p>
+                                </div>
+                             )}
+                        </TabsContent>
+
                         <TabsContent value="reviews" className="mt-6 space-y-6">
                             {mockReviewsData.map((review, i) => (
                                 <Card key={i}>
@@ -250,6 +325,36 @@ export default function ProfilePage() {
             </div>
         </div>
     );
+}
+
+function TradeHistorySkeleton() {
+    return (
+        <Card>
+            <CardContent className="p-4 space-y-3">
+                 <div className="flex justify-between items-center">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-4 w-24" />
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                    <div className="flex-1 flex items-center gap-3">
+                        <Skeleton className="h-12 w-12 rounded-md" />
+                        <div className="space-y-2">
+                             <Skeleton className="h-3 w-16" />
+                             <Skeleton className="h-4 w-28" />
+                        </div>
+                    </div>
+                     <Skeleton className="h-5 w-5 rounded-full" />
+                     <div className="flex-1 flex items-center gap-3">
+                        <Skeleton className="h-12 w-12 rounded-md" />
+                        <div className="space-y-2">
+                             <Skeleton className="h-3 w-16" />
+                             <Skeleton className="h-4 w-28" />
+                        </div>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    )
 }
 
 function ListedItemSkeleton() {
