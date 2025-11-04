@@ -1,8 +1,10 @@
+
 export type Item = {
   id: string;
   name: string;
   condition: string;
   imageUrl: string;
+  thumbnailUrl?: string;
   imageHint: string;
   category: string;
   description: string;
@@ -45,9 +47,27 @@ export type Trade = {
   message?: string;
 };
 
-export type TradeHistory = Trade & {
+export type TradeHistory = {
+    id: string;
+    proposerId: string;
+    proposerUsername: string;
+    proposerItemId: string;
+    proposerItemName: string;
+    proposerItemImageUrl: string;
+    receiverId: string;
+    receiverUsername: string;
+    receiverItemId: string;
+    receiverItemName: string;
+    receiverItemImageUrl: string;
+    status: 'pending' | 'accepted' | 'rejected' | 'completed';
+    createdAt: any; // Firestore Timestamp
+    updatedAt: any; // Firestore Timestamp
+    proposerItem: Item;
+    receiverItem: Item;
+    message?: string;
     movedAt: any; // Firestore Timestamp
 }
+
 
 export type Message = {
     id?: string;

@@ -73,14 +73,15 @@ export default function NewItemPage() {
         });
         
         try {
-            const imageUrl = await uploadImage(data.image);
+            const { url, thumbUrl } = await uploadImage(data.image);
 
             await addDoc(itemsCollection, {
                 name: data.name,
                 category: data.category,
                 condition: data.condition,
                 description: data.description,
-                imageUrl,
+                imageUrl: url,
+                thumbnailUrl: thumbUrl,
                 ownerId: user.uid,
                 ownerUsername: user.displayName || user.email?.split('@')[0],
                 createdAt: serverTimestamp(),

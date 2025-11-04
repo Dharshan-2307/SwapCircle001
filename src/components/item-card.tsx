@@ -17,7 +17,7 @@ const ItemCard = ({ item }: ItemCardProps) => {
         <CardContent className="p-0">
           <div className="relative">
             <Image
-              src={item.imageUrl}
+              src={item.thumbnailUrl || item.imageUrl}
               alt={item.name}
               width={400}
               height={300}
