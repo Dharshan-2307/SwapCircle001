@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -22,11 +23,14 @@ import { cn } from "@/lib/utils";
 const categories = ['Electronics', 'Sports', 'Music', 'Fashion', 'Home', 'Books', 'Other'];
 const conditions = ['New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+
 const itemSchema = z.object({
   name: z.string().min(3, "Item name must be at least 3 characters long."),
   category: z.string({ required_error: "Please select a category." }),
   condition: z.string({ required_error: "Please select a condition." }),
-  image: z.instanceof(File, { message: "Please upload an image file." }).refine(file => file.size < 10 * 1024 * 1024, "Image must be less than 10MB."),
+  image: z.instanceof(File, { message: "Please upload an image file." })
+           .refine(file => file.size < MAX_FILE_SIZE, `Image must be less than ${MAX_FILE_SIZE / 1024 / 1024}MB.`),
   description: z.string().min(10, "Description must be at least 10 characters long."),
 });
 
@@ -188,105 +192,107 @@ export default function NewItemPage() {
                     onSubmit={form.handleSubmit(onSubmit)} 
                     className="space-y-6"
                 >
-                    <FormField
-                        control={form.control}
-                        name="name"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Item Name</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="e.g., Vintage Polaroid Camera" {...field} disabled={isSubmitting} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
+                    <fieldset disabled={isSubmitting} className="space-y-6">
+                        <FormField
+                            control={form.control}
+                            name="name"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Item Name</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="e.g., Vintage Polaroid Camera" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <FormField
+                                control={form.control}
+                                name="category"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Category</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="condition"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Condition</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger><SelectValue placeholder="Select a condition" /></SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {conditions.map(con => <SelectItem key={con} value={con}>{con}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
                         <FormField
                             control={form.control}
-                            name="category"
+                            name="image"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Category</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
-                                        <FormControl>
-                                            <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
+                                    <FormLabel>Item Photo</FormLabel>
+                                    <FormControl>
+                                        <div className="flex items-center justify-center w-full">
+                                            <Label 
+                                                htmlFor="dropzone-file" 
+                                                className={cn("flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-accent/50 transition-colors", {
+                                                    'border-primary bg-accent/50': isDragging,
+                                                    'cursor-not-allowed opacity-50': isSubmitting,
+                                                })}
+                                            >
+                                                {imagePreview ? (
+                                                    <div className="relative w-full h-full">
+                                                        <Image src={imagePreview} alt="Preview" layout="fill" objectFit="contain" className="rounded-lg" />
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                                        <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
+                                                        <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
+                                                        <p className="text-xs text-muted-foreground">PNG, JPG, or GIF (MAX. 10MB)</p>
+                                                    </div>
+                                                )}
+                                                <Input id="dropzone-file" type="file" className="hidden" accept="image/png, image/jpeg, image/gif" onChange={handleImageChange} disabled={isSubmitting} />
+                                            </Label>
+                                        </div> 
+                                    </FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )}
                         />
                         <FormField
                             control={form.control}
-                            name="condition"
+                            name="description"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Condition</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
-                                        <FormControl>
-                                            <SelectTrigger><SelectValue placeholder="Select a condition" /></SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            {conditions.map(con => <SelectItem key={con} value={con}>{con}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
+                                    <FormLabel>Description</FormLabel>
+                                    <FormControl>
+                                        <Textarea placeholder="Tell everyone about your item. What makes it special?" rows={5} {...field} />
+                                    </FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )}
                         />
-                    </div>
-                     <FormField
-                        control={form.control}
-                        name="image"
-                        render={({ field }) => (
-                             <FormItem>
-                                <FormLabel>Item Photo</FormLabel>
-                                <FormControl>
-                                     <div className="flex items-center justify-center w-full">
-                                        <Label 
-                                            htmlFor="dropzone-file" 
-                                            className={cn("flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-accent/50 transition-colors", {
-                                                'border-primary bg-accent/50': isDragging,
-                                                'cursor-not-allowed opacity-50': isSubmitting,
-                                            })}
-                                        >
-                                            {imagePreview ? (
-                                                <div className="relative w-full h-full">
-                                                    <Image src={imagePreview} alt="Preview" fill objectFit="contain" className="rounded-lg" />
-                                                </div>
-                                            ) : (
-                                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                                    <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
-                                                    <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
-                                                    <p className="text-xs text-muted-foreground">PNG, JPG, or GIF (max 10MB)</p>
-                                                </div>
-                                            )}
-                                            <Input id="dropzone-file" type="file" className="hidden" accept="image/png, image/jpeg, image/gif" onChange={handleImageChange} disabled={isSubmitting} />
-                                        </Label>
-                                    </div> 
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                     <FormField
-                        control={form.control}
-                        name="description"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Description</FormLabel>
-                                <FormControl>
-                                     <Textarea placeholder="Tell everyone about your item. What makes it special?" rows={5} {...field} disabled={isSubmitting}/>
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
+                    </fieldset>
                     <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
                         {isSubmitting ? 'Listing Item...' : 'List My Item'}
                     </Button>
@@ -295,3 +301,5 @@ export default function NewItemPage() {
         </div>
     );
 }
+
+    
