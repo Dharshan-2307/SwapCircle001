@@ -4,12 +4,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
   
-    // Function to check if a user is a participant in a specific trade
-    function isTradeParticipant(tradeId) {
-      let trade = get(/databases/$(database)/documents/trades/$(tradeId)).data;
-      return request.auth.uid == trade.proposerId || request.auth.uid == trade.receiverId;
-    }
-
     match /users/{userId} {
       // Users can only read and write to their own profile
       allow read, update: if request.auth.uid == userId;
@@ -39,8 +33,8 @@ service cloud.firestore {
 
       // Rules for the messages subcollection
       match /messages/{messageId} {
-        // A user can read/write messages if they are a participant of the parent trade
-        allow read, create: if isTradeParticipant(tradeId);
+        // A user can read/write messages if they are a participant of the parent trade by checking the trade doc directly
+        allow read, create: if request.auth != null && (get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId == request.auth.uid || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId == request.auth.uid);
       }
     }
 
