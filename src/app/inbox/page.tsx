@@ -48,7 +48,7 @@ export default function InboxPage() {
         if (!user) return null;
         return query(
             collection(firestore, "tradeHistory"),
-            where("proposerId", "==", user.id)
+            where("proposerId", "==", user.uid)
         );
     }, [firestore, user]);
 
@@ -56,7 +56,7 @@ export default function InboxPage() {
         if (!user) return null;
         return query(
             collection(firestore, "tradeHistory"),
-            where("receiverId", "==", user.id)
+            where("receiverId", "==", user.uid)
         );
     }, [firestore, user]);
 
