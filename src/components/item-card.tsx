@@ -9,6 +9,8 @@ type ItemCardProps = {
 };
 
 const ItemCard = ({ item }: ItemCardProps) => {
+  const blurDataURL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mOM+P/9HwAE/gJ/wG0eRgAAAABJRU5ErkJggg==';
+
   return (
     <Link href={`/items/${item.id}`} className="block">
       <Card className="overflow-hidden group transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
@@ -21,6 +23,8 @@ const ItemCard = ({ item }: ItemCardProps) => {
               height={300}
               className="object-cover w-full h-48 group-hover:scale-105 transition-transform duration-300"
               data-ai-hint={item.imageHint}
+              placeholder="blur"
+              blurDataURL={blurDataURL}
             />
           </div>
           <div className="p-4 space-y-2">
