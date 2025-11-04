@@ -10,6 +10,9 @@ type ItemCardProps = {
 
 const ItemCard = ({ item }: ItemCardProps) => {
   const blurDataURL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mOM+P/9HwAE/gJ/wG0eRgAAAABJRU5ErkJggg==';
+  
+  // Prioritize the thumbnail URL for faster loading on list pages.
+  const imageUrl = item.thumbnailUrl || item.imageUrl;
 
   return (
     <Link href={`/items/${item.id}`} className="block">
@@ -17,7 +20,7 @@ const ItemCard = ({ item }: ItemCardProps) => {
         <CardContent className="p-0">
           <div className="relative">
             <Image
-              src={item.thumbnailUrl || item.imageUrl}
+              src={imageUrl}
               alt={item.name}
               width={400}
               height={300}
