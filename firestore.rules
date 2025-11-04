@@ -21,13 +21,13 @@ service cloud.firestore {
     }
 
     match /trades/{tradeId} {
-      // Users can query for trades they are involved in
-      allow list: if request.auth != null && (request.query.where.get('proposerId') == request.auth.uid || request.query.where.get('receiverId') == request.auth.uid);
-      
-      // Allow a user to get, update, or delete a trade if they are a participant.
-      // This uses a direct get() call to ensure the check is reliable for all operations.
-      allow get, update, delete: if request.auth != null && (get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId == request.auth.uid || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId == request.auth.uid);
+      // Users can read a trade if they are a participant. This covers both `get` and `list` (queries).
+      // For queries, the client MUST include a where clause filtering by proposerId or receiverId.
+      allow read: if request.auth.uid == resource.data.proposerId || request.auth.uid == resource.data.receiverId;
 
+      // Users can update or delete a trade if they are a participant.
+      allow update, delete: if get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId == request.auth.uid || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId == request.auth.uid;
+      
       // Any authenticated user can create a trade
       allow create: if request.auth != null;
 
