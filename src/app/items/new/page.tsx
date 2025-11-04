@@ -73,8 +73,10 @@ export default function NewItemPage() {
         });
         
         try {
+            // Step 1: Upload the image and get the URLs.
             const { url, thumbUrl } = await uploadImage(data.image);
 
+            // Step 2: Add the document to Firestore with the image URLs.
             await addDoc(itemsCollection, {
                 name: data.name,
                 category: data.category,
@@ -89,6 +91,7 @@ export default function NewItemPage() {
                 status: 'available'
             });
             
+            // Step 3: Show success and redirect only after both steps complete.
             toast({
                 title: "Success!",
                 description: "Your item has been listed.",
@@ -96,14 +99,15 @@ export default function NewItemPage() {
 
             router.push("/items");
 
-        } catch (error) {
+        } catch (error: any) {
             console.error("Error adding document: ", error);
             toast({
                 variant: "destructive",
                 title: "Uh oh! Something went wrong.",
-                description: "Could not list your item. Please try again.",
+                description: error.message || "Could not list your item. Please try again.",
             });
         } finally {
+           // Re-enable the form regardless of success or failure.
            setIsSubmitting(false);
         }
     };
