@@ -5,23 +5,21 @@ service cloud.firestore {
   match /databases/{database}/documents {
   
     match /users/{userId} {
-      // Users can only read and write to their own profile
       allow read, update: if request.auth.uid == userId;
-      // Any authenticated user can create their own profile document
       allow create: if request.auth.uid == userId;
     }
 
     match /items/{itemId} {
-      // Anyone can read items
       allow read: if true;
-      // An authenticated user can create an item and must be the owner
       allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
-      // An item can be updated only by its owner
-      allow update: if request.auth.uid == resource.data.ownerId;
+      // Allow update by owner, or by a trade participant if status is changing to 'traded'
+      allow update: if (request.auth.uid == resource.data.ownerId) || 
+                       (request.resource.data.status == 'traded' && exists(/databases/$(database)/documents/trades/{tradeId}) && 
+                       (get(/databases/$(database)/documents/trades/{tradeId}).data.proposerId == request.auth.uid || get(/databases/$(database)/documents/trades/{tradeId}).data.receiverId == request.auth.uid));
     }
 
     match /trades/{tradeId} {
-      // Users can read a trade if they are a participant. This covers both `get` and `list` (queries).
+      // A user can read a trade if they are a participant. This covers both `get` and `list` (queries).
       // For queries, the client MUST include a where clause filtering by proposerId or receiverId.
       allow read: if request.auth.uid == resource.data.proposerId || request.auth.uid == resource.data.receiverId;
 
@@ -33,14 +31,13 @@ service cloud.firestore {
 
       // Rules for the messages subcollection
       match /messages/{messageId} {
-        // A user can read/write messages if they are a participant of the parent trade by checking the trade doc directly
+        // A user can read/write messages if they are a participant of the parent trade
         allow read, create: if request.auth != null && (get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId == request.auth.uid || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId == request.auth.uid);
       }
     }
 
     match /tradeHistory/{tradeId} {
       // Allow creation if the user was part of the original trade.
-      // The request.resource.data contains the data for the new document.
       allow create: if request.auth != null && (request.resource.data.proposerId == request.auth.uid || request.resource.data.receiverId == request.auth.uid);
       
       // Only participants can read the trade history document
@@ -51,15 +48,12 @@ service cloud.firestore {
     }
 
     match /users/{userId}/reviews/{reviewId} {
-        // Anyone can read reviews
         allow read: if true;
-        // Only authenticated users who are not the subject of the review can create one
         allow create: if request.auth != null && request.auth.uid != userId;
     }
 
     match /completed_trades/{tradeId} {
-        // Define rules for completed trades if necessary
-        allow read, write: if false; // Example: lock down by default
+        allow read, write: if false; 
     }
   }
 }
