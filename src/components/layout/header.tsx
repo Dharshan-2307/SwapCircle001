@@ -11,7 +11,7 @@ import {
   SheetTrigger,
   SheetClose
 } from "@/components/ui/sheet";
-import { useUser, useAuth } from '@/firebase';
+import { useUser, useAuth, useFirestore, useCollection } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import {
   DropdownMenu,
@@ -24,6 +24,9 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { collection, query, where } from 'firebase/firestore';
+import { useMemoFirebase } from '@/firebase/provider';
+import { Trade } from '@/lib/types';
 
 
 const Logo = () => (
@@ -37,12 +40,26 @@ const Logo = () => (
 const Header = () => {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const [hasMounted, setHasMounted] = useState(false);
 
   useEffect(() => {
     setHasMounted(true);
   }, []);
+
+  const pendingTradesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+      collection(firestore, 'trades'),
+      where('receiverId', '==', user.uid),
+      where('status', '==', 'pending')
+    );
+  }, [firestore, user]);
+
+  const { data: pendingTrades } = useCollection<Trade>(pendingTradesQuery);
+
+  const hasNotifications = pendingTrades && pendingTrades.length > 0;
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -91,8 +108,9 @@ const Header = () => {
                   <span className="text-xs font-medium">My Items</span>
                 </Link>
               </Button>
-              <Button variant="ghost" asChild className="h-auto px-2 py-1">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1 relative">
                 <Link href="/inbox" title="Inbox" className="flex flex-col items-center gap-0.5">
+                  {hasNotifications && <span className="absolute top-0 right-0 block h-2 w-2 rounded-full bg-red-500" />}
                   <Inbox className="h-5 w-5" />
                   <span className="text-xs font-medium">Inbox</span>
                 </Link>
@@ -118,7 +136,10 @@ const Header = () => {
                     <Link href={`/profile/${user.uid}`}><UserIcon className="mr-2" /> Profile</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                      <Link href="/inbox"><Inbox className="mr-2" /> Inbox</Link>
+                      <Link href="/inbox" className="relative">
+                        {hasNotifications && <span className="absolute left-[-4px] top-[10px] block h-1.5 w-1.5 rounded-full bg-red-500" />}
+                        <Inbox className="mr-2" /> Inbox
+                      </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                       <Link href="/my-items"><Package className="mr-2" /> My Items</Link>
@@ -183,7 +204,8 @@ const Header = () => {
                             </Link>
                         </SheetClose>
                         <SheetClose asChild>
-                            <Link href="/inbox" className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                            <Link href="/inbox" className="relative flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                                {hasNotifications && <span className="absolute left-[-4px] top-1/2 -translate-y-1/2 block h-2 w-2 rounded-full bg-red-500" />}
                                 <Inbox className="h-5 w-5" />
                                 Inbox
                             </Link>
