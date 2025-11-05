@@ -10,11 +10,14 @@ service cloud.firestore {
     }
 
     match /items/{itemId} {
-      // Allow any user to read any item.
+      // Allow single document reads by anyone
       allow get: if true;
       
-      // Allow users to list only their own items, or all available items.
-      allow list: if (request.query.where.ownerId == request.auth.uid) || (request.query.where.status == 'available');
+      // Allow a user to list items if:
+      // 1. The query is for 'available' items (for public browsing)
+      // OR
+      // 2. The user is querying for their own items.
+      allow list: if (request.query.where.status == 'available') || (request.query.where.ownerId == request.auth.uid);
 
       // Allow authenticated users to create items, ensuring they set themselves as the owner.
       allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
