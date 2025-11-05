@@ -32,6 +32,9 @@ const itemSchema = z.object({
   image: z.instanceof(File, { message: "Please upload an image file." })
            .refine(file => file.size < MAX_FILE_SIZE, `Image must be less than ${MAX_FILE_SIZE / 1024 / 1024}MB.`),
   description: z.string().min(10, "Description must be at least 10 characters long."),
+  district: z.string().min(2, "District must be at least 2 characters long."),
+  state: z.string().min(2, "State must be at least 2 characters long."),
+  pincode: z.string().regex(/^\d{6}$/, "Pin code must be 6 digits."),
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
@@ -50,6 +53,9 @@ export default function NewItemPage() {
         defaultValues: {
             name: "",
             description: "",
+            district: "",
+            state: "",
+            pincode: "",
         },
     });
 
@@ -86,6 +92,9 @@ export default function NewItemPage() {
                 category: data.category,
                 condition: data.condition,
                 description: data.description,
+                district: data.district,
+                state: data.state,
+                pincode: data.pincode,
                 imageUrl: url,
                 thumbnailUrl: thumbUrl,
                 ownerId: user.uid,
@@ -292,6 +301,47 @@ export default function NewItemPage() {
                                 </FormItem>
                             )}
                         />
+                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <FormField
+                                control={form.control}
+                                name="district"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>District</FormLabel>
+                                        <FormControl>
+                                            <Input placeholder="e.g., Manhattan" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                             <FormField
+                                control={form.control}
+                                name="state"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>State</FormLabel>
+                                        <FormControl>
+                                            <Input placeholder="e.g., New York" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                             <FormField
+                                control={form.control}
+                                name="pincode"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Pin Code</FormLabel>
+                                        <FormControl>
+                                            <Input placeholder="e.g., 10001" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
                     </fieldset>
                     <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
                         {isSubmitting ? 'Listing Item...' : 'List My Item'}

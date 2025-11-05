@@ -32,7 +32,11 @@ export default function ItemsPage() {
 
     return items.filter(item => {
       const searchMatch = searchTerm ? item.name.toLowerCase().includes(searchTerm.toLowerCase()) : true;
-      const locationMatch = location ? (item.owner.location || '').toLowerCase().includes(location.toLowerCase()) : true;
+      const locationMatch = location ? 
+          ((item.district || '').toLowerCase().includes(location.toLowerCase()) || 
+           (item.state || '').toLowerCase().includes(location.toLowerCase()) ||
+           (item.pincode || '').toLowerCase().includes(location.toLowerCase())) 
+          : true;
       const categoryMatch = category !== 'All' ? item.category === category : true;
       const conditionMatch = condition !== 'All' ? item.condition === condition : true;
       const statusMatch = item.status === 'available';
@@ -78,8 +82,8 @@ export default function ItemsPage() {
           </SelectContent>
         </Select>
         <Input 
-          placeholder="Location (e.g. City)" 
-          className="w-full md:w-[180px]" 
+          placeholder="Location (District, State, Pincode)" 
+          className="w-full md:w-[220px]" 
           value={location}
           onChange={(e) => setLocation(e.target.value)}
         />

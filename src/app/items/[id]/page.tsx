@@ -100,6 +100,8 @@ export default function ItemDetailPage() {
     }
 
     const isOwnItem = currentUser?.uid === item.ownerId;
+    const itemLocation = [item.district, item.state, item.pincode].filter(Boolean).join(', ');
+
 
     return (
         <div className="container mx-auto py-12 px-4 md:px-6">
@@ -128,9 +130,10 @@ export default function ItemDetailPage() {
                 <div className="space-y-6">
                     <div className="space-y-2">
                         <h1 className="text-3xl font-bold tracking-tight">{item.name}</h1>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 flex-wrap">
                             <Badge variant="secondary">{item.category}</Badge>
                             <Badge variant="outline">{item.condition}</Badge>
+                            {itemLocation && <Badge variant="outline" className="flex items-center gap-1"><MapPin className="h-3 w-3"/>{itemLocation}</Badge>}
                         </div>
                     </div>
                     <p className="text-muted-foreground text-base">{item.description}</p>
@@ -153,9 +156,6 @@ export default function ItemDetailPage() {
                                             <span className="mx-1">·</span>
                                             <Award className="w-4 h-4" />
                                             <span>{owner.swapHistory?.length || 0} swaps</span>
-                                        </div>
-                                        <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
-                                            {owner.location && <> <MapPin className="w-4 h-4" /> <span>{owner.location}</span> </>}
                                         </div>
                                     </div>
                                     <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform"/>
