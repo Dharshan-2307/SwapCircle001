@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Repeat, Menu, LogOut, User as UserIcon, Inbox, PlusCircle, Package } from 'lucide-react';
+import { Repeat, Menu, LogOut, User as UserIcon, Inbox, PlusCircle, Package, Search, HelpCircle, Home } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -50,10 +50,10 @@ const Header = () => {
   };
 
   const navLinks = [
-    { href: '/', label: 'Home' },
-    { href: '/items', label: 'Browse Items' },
-    { href: '/items/new', label: 'List Item' },
-    { href: '/#faq', label: 'FAQ' },
+    { href: '/', label: 'Home', icon: Home },
+    { href: '/items', label: 'Browse', icon: Search },
+    { href: '/items/new', label: 'List Item', icon: PlusCircle },
+    { href: '/#faq', label: 'FAQ', icon: HelpCircle },
   ];
 
   const getAvatarFallback = (name?: string | null) => {
@@ -69,7 +69,8 @@ const Header = () => {
           <Logo />
           <nav className="hidden md:flex items-center gap-4">
             {navLinks.map(link => (
-              <Link key={`${link.href}-${link.label}`} href={link.href} className="text-sm font-medium text-muted-foreground hover:text-foreground">
+              <Link key={`${link.href}-${link.label}`} href={link.href} className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+                <link.icon className="h-4 w-4" />
                 {link.label}
               </Link>
             ))}
@@ -161,7 +162,8 @@ const Header = () => {
                 <nav className="flex flex-col gap-4">
                   {navLinks.map(link => (
                     <SheetClose asChild key={`mobile-${link.href}-${link.label}`}>
-                      <Link href={link.href} className="text-lg font-medium text-muted-foreground hover:text-foreground">
+                      <Link href={link.href} className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                        <link.icon className="h-5 w-5" />
                         {link.label}
                       </Link>
                     </SheetClose>
@@ -169,17 +171,20 @@ const Header = () => {
                   {user && (
                      <>
                         <SheetClose asChild>
-                            <Link href={`/profile/${user.uid}`} className="text-lg font-medium text-muted-foreground hover:text-foreground">
+                            <Link href={`/profile/${user.uid}`} className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                                <UserIcon className="h-5 w-5" />
                                 Profile
                             </Link>
                         </SheetClose>
                         <SheetClose asChild>
-                            <Link href="/my-items" className="text-lg font-medium text-muted-foreground hover:text-foreground">
+                            <Link href="/my-items" className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                                <Package className="h-5 w-5" />
                                 My Items
                             </Link>
                         </SheetClose>
                         <SheetClose asChild>
-                            <Link href="/inbox" className="text-lg font-medium text-muted-foreground hover:text-foreground">
+                            <Link href="/inbox" className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                                <Inbox className="h-5 w-5" />
                                 Inbox
                             </Link>
                         </SheetClose>
