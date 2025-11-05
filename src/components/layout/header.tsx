@@ -77,7 +77,7 @@ const Header = () => {
                 <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
             </div>
           ) : user ? (
-            <>
+            <div className="flex items-center gap-4">
               <Button variant="ghost" size="icon" asChild>
                 <Link href="/inbox">
                   <Inbox className="h-5 w-5" />
@@ -117,16 +117,16 @@ const Header = () => {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            </>
+            </div>
           ) : (
-            <>
+            <div className="flex items-center gap-4">
               <Button variant="ghost" asChild>
                 <Link href="/login">Log In</Link>
               </Button>
               <Button asChild>
                 <Link href="/signup">Sign Up</Link>
               </Button>
-            </>
+            </div>
           )}
         </div>
 
