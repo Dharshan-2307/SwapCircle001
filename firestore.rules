@@ -3,8 +3,47 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+    // PUBLIC: Anyone can read items.
+    // SECURE: Only the owner can create, update, or delete their own items.
+    match /items/{itemId} {
+      allow read: if true; // Allows both 'get' and 'list' by anyone
+      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if request.auth.uid == resource.data.ownerId;
+    }
+
+    // Allow users to manage their own profile
+    match /users/{userId} {
+      allow read: if true;
+      allow update: if request.auth.uid == userId;
+      allow create: if request.auth.uid == userId;
+    }
+
+    // Allow users to read and write trades they are a part of
+    match /trades/{tradeId} {
+      allow read, create: if request.auth != null;
+      allow update: if request.auth.uid == resource.data.proposerId || request.auth.uid == resource.data.receiverId;
+    }
+
+    // Allow users to read and write messages in trades they are a part of
+    match /trades/{tradeId}/messages/{messageId} {
+        allow read, create: if request.auth != null && (request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId || request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId);
+    }
+
+    // Allow users to read their own trade history
+    match /tradeHistory/{tradeId} {
+        allow read: if request.auth.uid == resource.data.proposerId || request.auth.uid == resource.data.receiverId;
+        allow create: if request.auth != null;
+    }
+
+    // Allow users to read reviews
+    match /users/{userId}/reviews/{reviewId} {
+        allow read: if true;
+        allow create: if request.auth != null;
+    }
+    
+    // Lock down completed trades - can be adjusted if history needs to be public
+    match /completed_trades/{tradeId} {
+        allow read, write: if false;
     }
   }
 }
