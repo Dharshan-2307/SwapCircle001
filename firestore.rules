@@ -29,9 +29,10 @@ service cloud.firestore {
         allow read, create: if request.auth != null && (request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId || request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId);
     }
 
-    // Allow users to read their own trade history
+    // Allow users to read their own trade history securely
     match /tradeHistory/{tradeId} {
-        allow read: if request.auth.uid == resource.data.proposerId || request.auth.uid == resource.data.receiverId;
+        allow get: if request.auth.uid == resource.data.proposerId || request.auth.uid == resource.data.receiverId;
+        allow list: if request.auth.uid == request.query.where.proposerId || request.auth.uid == request.query.where.receiverId;
         allow create: if request.auth != null;
     }
 
