@@ -108,7 +108,7 @@ const Header = () => {
                   <span className="text-xs font-medium">My Items</span>
                 </Link>
               </Button>
-              <Button variant="ghost" asChild className="h-auto px-2 py-1 relative">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1 relative mr-2">
                 <Link href="/inbox" title="Inbox" className="flex flex-col items-center gap-0.5">
                   {hasNotifications && <span className="absolute top-0 right-0 block h-2 w-2 rounded-full bg-red-500" />}
                   <Inbox className="h-5 w-5" />
