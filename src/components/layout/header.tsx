@@ -84,16 +84,16 @@ const Header = () => {
             </div>
           ) : user ? (
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" asChild>
-                <Link href="/my-items" title="My Items">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1">
+                <Link href="/my-items" title="My Items" className="flex flex-col items-center gap-0.5">
                   <Package className="h-5 w-5" />
-                  <span className="sr-only">My Items</span>
+                  <span className="text-xs font-medium">My Items</span>
                 </Link>
               </Button>
-              <Button variant="ghost" size="icon" asChild>
-                <Link href="/inbox" title="Inbox">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1">
+                <Link href="/inbox" title="Inbox" className="flex flex-col items-center gap-0.5">
                   <Inbox className="h-5 w-5" />
-                  <span className="sr-only">Inbox</span>
+                  <span className="text-xs font-medium">Inbox</span>
                 </Link>
               </Button>
               <DropdownMenu>
