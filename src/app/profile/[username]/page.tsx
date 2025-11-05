@@ -50,6 +50,13 @@ export default function ProfilePage() {
     useEffect(() => {
         const fetchUserProfile = async () => {
             if (!params?.username || !firestore) return;
+            
+            // If the current user is trying to access a profile that isn't their own, redirect.
+            if(currentUser && currentUser.uid !== params.username) {
+                 router.push('/items');
+                 return;
+            }
+
             setIsLoading(true);
             
             let profile: UserProfile | null = null;
@@ -72,7 +79,7 @@ export default function ProfilePage() {
         };
 
         fetchUserProfile();
-    }, [params?.username, firestore]);
+    }, [params?.username, firestore, currentUser, router]);
 
     const userListingsQuery = useMemoFirebase(() => {
         if (!userProfile) return null;
@@ -304,7 +311,7 @@ export default function ProfilePage() {
                                         <CardContent className="p-4">
                                             <div className="flex justify-between items-center mb-2">
                                                 <div className="text-sm text-muted-foreground">
-                                                    Trade with <Link href={`/profile/${trade.proposerId === currentUser?.uid ? trade.receiverUsername : trade.proposerUsername}`} className="font-semibold text-primary hover:underline">{trade.proposerId === currentUser?.uid ? trade.receiverUsername : trade.proposerUsername}</Link>
+                                                    Trade with <a href="#" onClick={(e) => {e.preventDefault(); alert("You cannot view other users' profiles.")}} className="font-semibold text-primary hover:underline">{trade.proposerId === currentUser?.uid ? trade.receiverUsername : trade.proposerUsername}</a>
                                                 </div>
                                                 <div className="text-sm text-muted-foreground">{format(trade.movedAt.toDate(), 'PP')}</div>
                                             </div>
@@ -417,7 +424,7 @@ function ListedItemSkeleton() {
     );
 }
 
-function ProfileSkeleton() {
+function ProfilePageSkeleton() {
     return (
         <div className="container mx-auto py-12 px-4 md:px-6">
             <div className="grid md:grid-cols-3 gap-8 animate-pulse">
@@ -449,5 +456,3 @@ function ProfileSkeleton() {
         </div>
     );
 }
-
-    
