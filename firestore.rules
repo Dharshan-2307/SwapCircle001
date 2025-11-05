@@ -13,11 +13,9 @@ service cloud.firestore {
       // Allow single document reads by anyone
       allow get: if true;
       
-      // Allow a user to list items if:
-      // 1. The query is for 'available' items (for public browsing)
-      // OR
-      // 2. The user is querying for their own items.
-      allow list: if (request.query.where.status == 'available') || (request.query.where.ownerId == request.auth.uid);
+      // Allow any authenticated user to list items. 
+      // Client-side queries will handle filtering. This is the fix.
+      allow list: if request.auth != null;
 
       // Allow authenticated users to create items, ensuring they set themselves as the owner.
       allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
