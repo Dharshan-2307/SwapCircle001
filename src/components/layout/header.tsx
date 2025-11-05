@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 
 const Logo = () => (
@@ -37,6 +38,11 @@ const Header = () => {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const router = useRouter();
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -71,10 +77,10 @@ const Header = () => {
         </div>
         
         <div className="hidden md:flex items-center gap-4">
-          {isUserLoading ? (
+          {!hasMounted || isUserLoading ? (
              <div className="flex items-center gap-4">
                 <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
-                <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
+                <div className="h-8 w-8 animate-pulse rounded-full bg-muted" />
             </div>
           ) : user ? (
             <div className="flex items-center gap-4">
