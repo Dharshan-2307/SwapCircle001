@@ -18,21 +18,24 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Item } from "@/lib/types";
 
 export default function Home() {
   const heroImage = placeholderImages.placeholderImages.find(p => p.id === 'hero');
 
   const firestore = useFirestore();
   const featuredItemsQuery = useMemoFirebase(() => 
-    query(collection(firestore, 'items'), where('status', '==', 'available'), limit(4)), 
+    query(collection(firestore, 'items'), limit(4)), 
     [firestore]
   );
-  const { data: items, isLoading } = useCollection(featuredItemsQuery);
+  const { data: items, isLoading } = useCollection<Item>(featuredItemsQuery);
 
   const featuredItems = useMemo(() => {
     if (!items) return [];
-    // Sort by createdAt descending on the client
-    return [...items].sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
+    // Filter for available items and sort by createdAt descending on the client
+    return items
+      .filter(item => item.status === 'available')
+      .sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
   }, [items]);
   
   const faqs = [

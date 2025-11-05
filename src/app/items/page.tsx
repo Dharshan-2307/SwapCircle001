@@ -5,10 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search } from 'lucide-react';
 import { useCollection, useFirestore } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query } from 'firebase/firestore';
 import { useMemo, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMemoFirebase } from '@/firebase/provider';
+import { Item } from '@/lib/types';
 
 const categories = ['All', 'Electronics', 'Sports', 'Music', 'Fashion', 'Home', 'Books', 'Other'];
 const conditions = ['All', 'New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
@@ -21,34 +22,25 @@ export default function ItemsPage() {
   const [location, setLocation] = useState('');
 
   const itemsQuery = useMemoFirebase(() => {
-    const baseQuery = collection(firestore, 'items');
-    
-    let queryConstraints = [where('status', '==', 'available')];
+    return query(collection(firestore, 'items'));
+  }, [firestore]);
 
-    if (category !== 'All') {
-      queryConstraints.push(where('category', '==', category));
-    }
-    if (condition !== 'All') {
-      queryConstraints.push(where('condition', '==', condition));
-    }
-    
-    // orderBy('createdAt') is removed to avoid needing a composite index
-    return query(baseQuery, ...queryConstraints);
-  }, [firestore, category, condition]);
-
-  const { data: items, isLoading } = useCollection(itemsQuery);
+  const { data: items, isLoading } = useCollection<Item>(itemsQuery);
   
   const filteredItems = useMemo(() => {
     if (!items) return [];
-    
-    const sortedItems = [...items].sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
 
-    return sortedItems.filter(item => {
+    return items.filter(item => {
       const searchMatch = searchTerm ? item.name.toLowerCase().includes(searchTerm.toLowerCase()) : true;
-      const locationMatch = location ? (item.location || '').toLowerCase().includes(location.toLowerCase()) : true;
-      return searchMatch && locationMatch;
-    });
-  }, [items, searchTerm, location]);
+      const locationMatch = location ? (item.owner.location || '').toLowerCase().includes(location.toLowerCase()) : true;
+      const categoryMatch = category !== 'All' ? item.category === category : true;
+      const conditionMatch = condition !== 'All' ? item.condition === condition : true;
+      const statusMatch = item.status === 'available';
+
+      return searchMatch && locationMatch && categoryMatch && conditionMatch && statusMatch;
+    }).sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
+
+  }, [items, searchTerm, location, category, condition]);
 
 
   return (

@@ -1,4 +1,5 @@
 
+
 export type Item = {
   id: string;
   name: string;
@@ -11,7 +12,9 @@ export type Item = {
   ownerId: string;
   ownerUsername: string;
   createdAt: any; // Firestore Timestamp
-  location?: string;
+  owner: {
+    location?: string;
+  }
   status: 'available' | 'traded';
 };
 
@@ -64,7 +67,7 @@ export type TradeHistory = {
     updatedAt: any; // Firestore Timestamp
     proposerItem: Item;
     receiverItem: Item;
-    message?: string;
+message?: string;
     movedAt: any; // Firestore Timestamp
 }
 
