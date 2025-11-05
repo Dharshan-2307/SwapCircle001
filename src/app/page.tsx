@@ -70,6 +70,7 @@ export default function Home() {
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter text-foreground">
                 Give Your Things a Second Life
               </h1>
+              <p className="text-xl text-muted-foreground">Trade, treasure, and transform your clutter.</p>
               <p className="max-w-xl mx-auto md:mx-0 text-lg text-muted-foreground">
                 Join a community of swappers and trade things you don't need for something you do. It's sustainable, fun, and free.
               </p>
