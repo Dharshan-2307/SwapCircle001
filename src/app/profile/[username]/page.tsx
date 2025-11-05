@@ -4,11 +4,11 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Star, Award, MapPin, CalendarDays, MessageCircle, AlertTriangle, GitPullRequest, ArrowRightLeft } from "lucide-react";
+import { Star, Award, MapPin, CalendarDays, AlertTriangle, GitPullRequest, ArrowRightLeft, Edit, Trash2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ItemCard from "@/components/item-card";
-import { useUser, useCollection, useFirestore } from "@/firebase";
-import { doc, query, collection, where, orderBy, getDocs, limit } from "firebase/firestore";
+import { useUser, useCollection, useFirestore, deleteDocumentNonBlocking } from "@/firebase";
+import { doc, query, collection, where, orderBy, getDocs, limit, deleteDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -18,6 +18,19 @@ import { format } from 'date-fns';
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { toast } from "@/hooks/use-toast";
+
 
 const mockReviewsData = [
     { from: "Mike R.", rating: 5, comment: "Great swap! The guitar was exactly as described. Super friendly and easy to coordinate with.", avatar: "https://picsum.photos/seed/avatar2/100/100", imageHint: "man glasses"},
@@ -124,6 +137,15 @@ export default function ProfilePage() {
         }, {} as Record<string, number>);
     }, [tradeRequests]);
 
+    const handleRemoveItem = (itemId: string) => {
+      const itemRef = doc(firestore, 'items', itemId);
+      deleteDocumentNonBlocking(itemRef);
+      toast({
+        title: "Item Removed",
+        description: "Your item has been successfully removed.",
+      });
+    };
+
 
     if (isLoading) {
         return <ProfileSkeleton />
@@ -205,22 +227,40 @@ export default function ProfilePage() {
                                             userListings.map(item => (
                                                 <Card key={item.id}>
                                                     <CardContent className="flex items-center justify-between p-4">
-                                                        <div className="flex items-center gap-4">
+                                                        <div className="flex items-center gap-4 flex-grow min-w-0">
                                                             <Image src={item.imageUrl} alt={item.name} width={64} height={64} className="rounded-md object-cover" />
-                                                            <div>
-                                                                <Link href={`/items/${item.id}`} className="font-semibold hover:underline">{item.name}</Link>
+                                                            <div className="min-w-0">
+                                                                <Link href={`/items/${item.id}`} className="font-semibold hover:underline truncate block">{item.name}</Link>
                                                                 <p className="text-sm text-muted-foreground">{item.category} &middot; {item.status}</p>
                                                             </div>
                                                         </div>
-                                                        <div className="flex items-center gap-4">
-                                                            <div className="flex items-center gap-2 text-muted-foreground">
-                                                                <GitPullRequest className="h-5 w-5 text-primary" />
+                                                        <div className="flex items-center gap-4 shrink-0 ml-4">
+                                                             <Link href="/inbox" className="flex items-center gap-2 text-muted-foreground hover:text-primary">
+                                                                <GitPullRequest className="h-5 w-5" />
                                                                 <span className="font-semibold text-foreground">{requestsPerItem[item.id] || 0}</span>
-                                                                <span>Requests</span>
-                                                            </div>
-                                                            <Button asChild variant="outline" size="sm">
-                                                                <Link href="/inbox">Manage</Link>
-                                                            </Button>
+                                                            </Link>
+                                                            <AlertDialog>
+                                                              <AlertDialogTrigger asChild>
+                                                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10">
+                                                                  <Trash2 className="h-4 w-4" />
+                                                                </Button>
+                                                              </AlertDialogTrigger>
+                                                              <AlertDialogContent>
+                                                                <AlertDialogHeader>
+                                                                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                                                  <AlertDialogDescription>
+                                                                    This action cannot be undone. This will permanently delete your item
+                                                                    and remove your data from our servers.
+                                                                  </AlertDialogDescription>
+                                                                </AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                  <AlertDialogAction onClick={() => handleRemoveItem(item.id)} className="bg-destructive hover:bg-destructive/90">
+                                                                    Delete
+                                                                  </AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                              </AlertDialogContent>
+                                                            </AlertDialog>
                                                         </div>
                                                     </CardContent>
                                                 </Card>
