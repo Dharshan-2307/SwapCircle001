@@ -23,10 +23,11 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { collection, query, where } from 'firebase/firestore';
 import { useMemoFirebase } from '@/firebase/provider';
 import { Trade } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
 
 
 const Logo = () => (
@@ -42,7 +43,9 @@ const Header = () => {
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+  const { toast } = useToast();
   const [hasMounted, setHasMounted] = useState(false);
+  const previousTradesRef = useRef<Trade[]>([]);
 
   useEffect(() => {
     setHasMounted(true);
@@ -58,6 +61,28 @@ const Header = () => {
   }, [firestore, user]);
 
   const { data: pendingTrades } = useCollection<Trade>(pendingTradesQuery);
+
+  useEffect(() => {
+    if (hasMounted && pendingTrades) {
+      if (pendingTrades.length > previousTradesRef.current.length) {
+        const newTrade = pendingTrades.find(p => !previousTradesRef.current.some(pt => pt.id === p.id));
+        if (newTrade) {
+          toast({
+            title: "New Trade Request!  Trade, treasure, and transform your clutter.",
+            description: `${newTrade.proposerUsername} wants to trade for your ${newTrade.receiverItemName}.`,
+            action: (
+              <Button asChild variant="secondary" size="sm">
+                <Link href="/inbox">View</Link>
+              </Button>
+            ),
+          });
+        }
+      }
+      previousTradesRef.current = pendingTrades;
+    } else if (pendingTrades) {
+      previousTradesRef.current = pendingTrades;
+    }
+  }, [pendingTrades, hasMounted, toast]);
 
   const hasNotifications = pendingTrades && pendingTrades.length > 0;
 
@@ -241,3 +266,5 @@ const Header = () => {
 };
 
 export default Header;
+
+    
