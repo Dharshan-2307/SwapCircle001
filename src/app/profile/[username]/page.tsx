@@ -4,11 +4,11 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Star, Award, MapPin, CalendarDays, AlertTriangle, GitPullRequest, ArrowRightLeft, Edit, Trash2 } from "lucide-react";
+import { Star, Award, MapPin, CalendarDays, AlertTriangle, GitPullRequest, ArrowRightLeft, Edit, Trash2, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ItemCard from "@/components/item-card";
-import { useUser, useCollection, useFirestore, deleteDocumentNonBlocking } from "@/firebase";
-import { doc, query, collection, where, orderBy, getDocs, limit, deleteDoc } from "firebase/firestore";
+import { useUser, useCollection, useFirestore, deleteDocumentNonBlocking, useAuth } from "@/firebase";
+import { doc, query, collection, where, orderBy, getDocs, limit, deleteDoc, updateDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -17,7 +17,7 @@ import { useParams, useRouter } from "next/navigation";
 import { format } from 'date-fns';
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,13 +30,20 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/hooks/use-toast";
+import { uploadImage } from "@/firebase/storage";
+import { updateProfile as updateAuthProfile } from "firebase/auth";
+import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+
 
 export default function ProfilePage() {
     const params = useParams<{ username: string }>(); // This param can be username or UID
     const firestore = useFirestore();
-    const { user: currentUser } = useUser();
+    const { user: currentUser, isUserLoading: isAuthLoading } = useUser();
+    const auth = useAuth();
     const router = useRouter();
-
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    
+    const [isUploading, setIsUploading] = useState(false);
     const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     
@@ -45,7 +52,7 @@ export default function ProfilePage() {
             if (!params?.username || !firestore) return;
             
             // If the current user is trying to access a profile that isn't their own, redirect.
-            if(currentUser && currentUser.uid !== params.username) {
+            if(currentUser && currentUser.uid !== params.username && !isAuthLoading) {
                  router.push('/items');
                  return;
             }
@@ -71,8 +78,10 @@ export default function ProfilePage() {
             setIsLoading(false);
         };
 
-        fetchUserProfile();
-    }, [params?.username, firestore, currentUser, router]);
+        if(!isAuthLoading){
+            fetchUserProfile();
+        }
+    }, [params?.username, firestore, currentUser, router, isAuthLoading]);
 
     const userListingsQuery = useMemoFirebase(() => {
         if (!userProfile) return null;
@@ -156,8 +165,50 @@ export default function ProfilePage() {
       });
     };
 
+    const handleEditProfileClick = () => {
+        fileInputRef.current?.click();
+    };
 
-    if (isLoading) {
+    const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file || !currentUser) return;
+
+        setIsUploading(true);
+        toast({ title: 'Uploading photo...', description: 'Please wait.' });
+
+        try {
+            const { url } = await uploadImage(file);
+            
+            // Update Firestore
+            const userDocRef = doc(firestore, 'users', currentUser.uid);
+            await updateDoc(userDocRef, { profilePictureUrl: url });
+
+            // Update Firebase Auth profile
+            await updateAuthProfile(currentUser, { photoURL: url });
+
+            // Update local state to reflect change immediately
+            setUserProfile(prev => prev ? { ...prev, profilePictureUrl: url } : null);
+            
+            toast({ title: 'Success!', description: 'Your profile picture has been updated.' });
+
+        } catch (error: any) {
+            console.error('Error uploading profile picture:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Upload failed',
+                description: error.message || 'Could not upload your profile picture.',
+            });
+        } finally {
+            setIsUploading(false);
+            // Reset file input
+            if(fileInputRef.current) {
+                fileInputRef.current.value = '';
+            }
+        }
+    };
+
+
+    if (isLoading || isAuthLoading) {
         return <ProfilePageSkeleton />
     }
 
@@ -193,9 +244,28 @@ export default function ProfilePage() {
                             <h1 className="text-2xl font-bold">{userProfile.username}</h1>
                             <p className="text-muted-foreground">@{userProfile.username}</p>
                             {isOwnProfile && (
-                                <Button variant="outline" className="mt-4" onClick={() => alert('Edit profile functionality coming soon!')}>
-                                    Edit Profile
-                                </Button>
+                                <>
+                                    <Button variant="outline" className="mt-4" onClick={handleEditProfileClick} disabled={isUploading}>
+                                        {isUploading ? (
+                                            <>
+                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                Uploading...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                                            </>
+                                        )}
+                                    </Button>
+                                    <input
+                                        type="file"
+                                        ref={fileInputRef}
+                                        onChange={handleFileChange}
+                                        className="hidden"
+                                        accept="image/png, image/jpeg"
+                                        disabled={isUploading}
+                                    />
+                                </>
                             )}
                         </CardContent>
                     </Card>
@@ -346,6 +416,7 @@ export default function ProfilePage() {
                              ) : (
                                 <div className="text-center py-8">
                                     <p className="text-muted-foreground">No completed trades yet.</p>
+
                                 </div>
                              )}
                         </TabsContent>
@@ -487,5 +558,7 @@ function ProfilePageSkeleton() {
         </div>
     );
 }
+
+    
 
     
