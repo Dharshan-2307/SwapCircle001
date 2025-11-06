@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Trade, Message, UserProfile } from "@/lib/types";
@@ -174,3 +175,5 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         </>
     );
 }
+
+    

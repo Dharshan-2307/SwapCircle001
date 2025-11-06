@@ -193,7 +193,7 @@ export default function ProfilePage() {
                             <h1 className="text-2xl font-bold">{userProfile.username}</h1>
                             <p className="text-muted-foreground">@{userProfile.username}</p>
                             {isOwnProfile && (
-                                <Button variant="outline" className="mt-4" onClick={() => router.push('/profile/edit')}>
+                                <Button variant="outline" className="mt-4" onClick={() => alert('Edit profile functionality coming soon!')}>
                                     Edit Profile
                                 </Button>
                             )}
@@ -487,3 +487,5 @@ function ProfilePageSkeleton() {
         </div>
     );
 }
+
+    
