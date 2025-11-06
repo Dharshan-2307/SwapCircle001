@@ -12,7 +12,7 @@ import { doc, query, collection, where, orderBy, getDocs, limit, deleteDoc } fro
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { UserProfile, Item, Trade, TradeHistory } from '@/lib/types';
+import { UserProfile, Item, Trade, TradeHistory, Review } from '@/lib/types';
 import { useParams, useRouter } from "next/navigation";
 import { format } from 'date-fns';
 import Image from "next/image";
@@ -30,13 +30,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/hooks/use-toast";
-
-
-const mockReviewsData = [
-    { from: "Mike R.", rating: 5, comment: "Great swap! The guitar was exactly as described. Super friendly and easy to coordinate with.", avatar: "https://picsum.photos/seed/avatar2/100/100", imageHint: "man glasses"},
-    { from: "Chen W.", rating: 5, comment: "Jane is a wonderful person to trade with. Very communicative and kind. Highly recommended!", avatar: "https://picsum.photos/seed/101/100/100", imageHint: "person smiling"}
-];
-
 
 export default function ProfilePage() {
     const params = useParams<{ username: string }>(); // This param can be username or UID
@@ -122,6 +115,16 @@ export default function ProfilePage() {
 
     const historyLoading = historyLoading1 || historyLoading2;
 
+    const reviewsQuery = useMemoFirebase(() => {
+        if (!userProfile) return null;
+        return query(
+            collection(firestore, `users/${userProfile.id}/reviews`),
+            orderBy("createdAt", "desc")
+        );
+    }, [firestore, userProfile]);
+
+    const { data: reviews, isLoading: reviewsLoading } = useCollection<Review>(reviewsQuery);
+
 
     const tradeRequestsQuery = useMemoFirebase(() => {
         if (!userProfile || !currentUser || userProfile.id !== currentUser.uid) return null;
@@ -155,7 +158,7 @@ export default function ProfilePage() {
 
 
     if (isLoading) {
-        return <ProfileSkeleton />
+        return <ProfilePageSkeleton />
     }
 
     if (!userProfile) {
@@ -200,7 +203,12 @@ export default function ProfilePage() {
                         <CardContent className="p-6 space-y-4 text-sm">
                             {userProfile.location && <div className="flex items-center gap-2 text-muted-foreground"><MapPin className="w-4 h-4"/><span>{userProfile.location}</span></div>}
                             <div className="flex items-center gap-2 text-muted-foreground"><CalendarDays className="w-4 h-4"/><span>Joined {joinedDate}</span></div>
-                            <div className="flex items-center gap-2 text-muted-foreground"><Star className="w-4 h-4"/><span>{userProfile.rating?.toFixed(1) || 'N/A'} average rating ({mockReviewsData.length} reviews)</span></div>
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                                <Star className="w-4 h-4"/>
+                                <span>
+                                    {userProfile.rating?.toFixed(1) || 'N/A'} average rating ({userProfile.reviewCount || 0} reviews)
+                                </span>
+                            </div>
                             <div className="flex items-center gap-2 text-muted-foreground"><Award className="w-4 h-4"/><span>{userProfile.swapHistory?.length || 0} successful swaps</span></div>
                             {userProfile.bio && <p className="pt-2 text-foreground">{userProfile.bio}</p>}
                         </CardContent>
@@ -214,7 +222,7 @@ export default function ProfilePage() {
                             {isOwnProfile && <TabsTrigger value="dashboard">Dashboard</TabsTrigger>}
                             <TabsTrigger value="listings">Listings ({listingsLoading ? '...' : userListings?.length || 0})</TabsTrigger>
                              <TabsTrigger value="history">Trade History ({historyLoading ? '...' : tradeHistory?.length || 0})</TabsTrigger>
-                            <TabsTrigger value="reviews">Reviews ({mockReviewsData.length})</TabsTrigger>
+                            <TabsTrigger value="reviews">Reviews ({reviewsLoading ? '...' : reviews?.length || 0})</TabsTrigger>
                         </TabsList>
 
                         {isOwnProfile && (
@@ -343,34 +351,57 @@ export default function ProfilePage() {
                         </TabsContent>
 
                         <TabsContent value="reviews" className="mt-6 space-y-6">
-                            {mockReviewsData.map((review, i) => (
-                                <Card key={i}>
-                                    <CardContent className="p-6">
-                                        <div className="flex items-start gap-4">
-                                            <Avatar>
-                                                <AvatarImage src={review.avatar} data-ai-hint={review.imageHint} />
-                                                <AvatarFallback>{review.from.charAt(0)}</AvatarFallback>
-                                            </Avatar>
-                                            <div className="flex-grow">
-                                                <div className="flex justify-between items-center">
-                                                    <p className="font-semibold">{review.from}</p>
-                                                    <div className="flex items-center gap-1">
-                                                        {[...Array(review.rating)].map((_,j) => <Star key={j} className="w-4 h-4 text-yellow-500 fill-current" />)}
-                                                        {[...Array(5 - review.rating)].map((_,j) => <Star key={j} className="w-4 h-4 text-muted-foreground/30" />)}
+                            {reviewsLoading ? (
+                                Array.from({ length: 2 }).map((_, i) => <ReviewSkeleton key={i} />)
+                            ) : reviews && reviews.length > 0 ? (
+                                reviews.map((review) => (
+                                    <Card key={review.id}>
+                                        <CardContent className="p-6">
+                                            <div className="flex items-start gap-4">
+                                                <Avatar>
+                                                    {/* In a real app, you'd fetch the reviewer's avatar */}
+                                                    <AvatarFallback>{review.fromUsername.charAt(0)}</AvatarFallback>
+                                                </Avatar>
+                                                <div className="flex-grow">
+                                                    <div className="flex justify-between items-center">
+                                                        <p className="font-semibold">{review.fromUsername}</p>
+                                                        <div className="flex items-center gap-1">
+                                                            {[...Array(review.rating)].map((_,j) => <Star key={j} className="w-4 h-4 text-yellow-500 fill-current" />)}
+                                                            {[...Array(5 - review.rating)].map((_,j) => <Star key={j} className="w-4 h-4 text-muted-foreground/30" />)}
+                                                        </div>
                                                     </div>
+                                                    <p className="text-muted-foreground mt-1">{review.comment}</p>
                                                 </div>
-                                                <p className="text-muted-foreground mt-1">{review.comment}</p>
                                             </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            ))}
-                              {mockReviewsData.length === 0 && <p className="text-muted-foreground col-span-full text-center py-8">This user has no reviews yet.</p>}
+                                        </CardContent>
+                                    </Card>
+                                ))
+                            ) : (
+                               <p className="text-muted-foreground col-span-full text-center py-8">This user has no reviews yet.</p>
+                            )}
                         </TabsContent>
                     </Tabs>
                 </div>
             </div>
         </div>
+    );
+}
+
+function ReviewSkeleton() {
+    return (
+        <Card>
+            <CardContent className="p-6 flex items-start gap-4">
+                <Skeleton className="h-10 w-10 rounded-full" />
+                <div className="flex-grow space-y-2">
+                    <div className="flex justify-between">
+                        <Skeleton className="h-4 w-24" />
+                        <Skeleton className="h-4 w-32" />
+                    </div>
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-4/5" />
+                </div>
+            </CardContent>
+        </Card>
     );
 }
 

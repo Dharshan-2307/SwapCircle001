@@ -42,6 +42,10 @@
         "rating": {
           "type": "number",
           "description": "Average user rating."
+        },
+        "reviewCount": {
+            "type": "number",
+            "description": "Total number of reviews received."
         }
       },
       "required": [
@@ -79,11 +83,12 @@
         "fromUserId": { "type": "string" },
         "fromUsername": { "type": "string" },
         "toUserId": { "type": "string" },
+        "tradeId": { "type": "string" },
         "rating": { "type": "number", "minimum": 1, "maximum": 5 },
         "comment": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["fromUserId", "fromUsername", "toUserId", "rating", "comment", "createdAt"]
+      "required": ["fromUserId", "fromUsername", "toUserId", "tradeId", "rating", "comment", "createdAt"]
     },
     "Trade": {
       "title": "Trade",
@@ -104,7 +109,9 @@
         "receiverItem": { "$ref": "#/entities/Item" },
         "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed"], "description": "The current status of the trade." },
         "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "reviewedByProposer": { "type": "boolean" },
+        "reviewedByReceiver": { "type": "boolean" }
       },
       "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt"]
     },

@@ -76,6 +76,8 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         status: "pending",
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
+        reviewedByProposer: false,
+        reviewedByReceiver: false,
     };
 
     // Use non-blocking update to get contextual errors

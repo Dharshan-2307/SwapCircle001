@@ -27,6 +27,7 @@ export type UserProfile = {
   profilePictureUrl?: string;
   swapHistory?: string[];
   rating?: number;
+  reviewCount?: number;
   createdAt?: any; // Firestore Timestamp
 };
 
@@ -48,6 +49,8 @@ export type Trade = {
   proposerItem: Item;
   receiverItem: Item;
   message?: string;
+  reviewedByProposer: boolean;
+  reviewedByReceiver: boolean;
 };
 
 export type TradeHistory = {
@@ -67,7 +70,7 @@ export type TradeHistory = {
     updatedAt: any; // Firestore Timestamp
     proposerItem: Item;
     receiverItem: Item;
-message?: string;
+    message?: string;
     movedAt: any; // Firestore Timestamp
 }
 
@@ -77,5 +80,16 @@ export type Message = {
     tradeId: string;
     senderId: string;
     text: string;
+    createdAt: any; // Firestore Timestamp
+}
+
+export type Review = {
+    id?: string;
+    fromUserId: string;
+    fromUsername: string;
+    toUserId: string;
+    tradeId: string;
+    rating: number;
+    comment: string;
     createdAt: any; // Firestore Timestamp
 }
