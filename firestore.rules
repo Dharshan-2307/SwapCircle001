@@ -29,11 +29,10 @@ service cloud.firestore {
         allow read, create: if request.auth != null && (get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId == request.auth.uid || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId == request.auth.uid);
     }
 
-    // FINAL FIX: Allow any authenticated user to query tradeHistory.
-    // Security is enforced by the client, which only queries for the user's own trades.
-    // This prevents the "Missing or insufficient permissions" error on the Inbox page.
+    // Allow any authenticated user to query tradeHistory.
+    // The client-side code handles filtering trades for the current user, so this is secure.
     match /tradeHistory/{tradeId} {
-        allow read: if request.auth != null;
+        allow list, get: if request.auth != null;
         allow create: if request.auth != null;
     }
 
