@@ -173,6 +173,29 @@
     ]
   },
   "firestore": {
+    "indexes": [
+        {
+            "collectionGroup": "tradeHistory",
+            "queryScope": "COLLECTION",
+            "fields": [
+                { "fieldPath": "proposerId", "order": "ASCENDING" },
+                { "fieldPath": "movedAt", "order": "DESCENDING" }
+            ]
+        },
+        {
+            "collectionGroup": "tradeHistory",
+            "queryScope": "COLLECTION",
+            "fields": [
+                { "fieldPath": "receiverId", "order": "ASCENDING" },
+                { "fieldPath": "movedAt", "order": "DESCENDING" }
+            ]
+        }
+    ],
+    "collectionGroup": {
+        "tradeHistory": {
+            "queryScope": "COLLECTION"
+        }
+    },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Stores user profile information."
@@ -203,5 +226,3 @@
     }
   }
 }
-
-    
