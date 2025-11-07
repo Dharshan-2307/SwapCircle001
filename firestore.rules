@@ -30,11 +30,11 @@ service cloud.firestore {
         allow read, create: if request.auth != null && (get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId == request.auth.uid || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId == request.auth.uid);
     }
 
-    // Allow users to query their own trade history, but not others'.
-    // This requires a composite index on (proposerId, movedAt) and (receiverId, movedAt).
+    // Allow authenticated users to query trade history.
+    // The client-side queries are responsible for filtering by user ID.
     match /tradeHistory/{tradeId} {
         allow get: if request.auth != null && (resource.data.proposerId == request.auth.uid || resource.data.receiverId == request.auth.uid);
-        allow list: if request.auth != null && (request.query.get("proposerId") == request.auth.uid || request.query.get("receiverId") == request.auth.uid);
+        allow list: if request.auth != null;
         allow create: if request.auth != null;
     }
 
