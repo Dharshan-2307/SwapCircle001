@@ -3,10 +3,11 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // PUBLIC: Anyone can read items. This is secure because write rules are strict.
-    // This simple rule allows both `get` (single document) and `list` (query) operations.
+    // PUBLIC: Allow anyone to get single items or query the entire collection.
+    // This is secure because write rules are strict.
     match /items/{itemId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if true;
       allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
       allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
     }
