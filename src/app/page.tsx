@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -64,37 +65,35 @@ export default function Home() {
   return (
       <main>
         {/* Hero Section */}
-        <section className="relative w-full py-24 md:py-32 lg:py-40 bg-secondary/20">
-          <div className="container mx-auto px-4 md:px-6 grid md:grid-cols-2 gap-10 items-center">
-            <div className="space-y-6 text-center md:text-left">
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter text-foreground">
-                Give Your Things a Second Life
-              </h1>
-              <p className="text-xl text-muted-foreground">Trade, treasure, and transform your clutter.</p>
-              <p className="max-w-xl mx-auto md:mx-0 text-lg text-muted-foreground">
-                Join a community of swappers and trade things you don't need for something you do. It's sustainable, fun, and free.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
-                <Button asChild size="lg" className="shadow-lg">
-                  <Link href="/items">Browse Items <ArrowRight className="ml-2 h-5 w-5" /></Link>
-                </Button>
-                <Button asChild size="lg" variant="secondary" className="shadow-lg">
-                  <Link href="/items/new">List an Item</Link>
-                </Button>
-              </div>
-            </div>
-            <div className="relative flex justify-center">
-              <Image
-                src={heroImage?.imageUrl || "https://picsum.photos/seed/hero/600/400"}
+        <section className="relative w-full h-[calc(100vh-4rem)] flex items-center justify-center text-white">
+            <Image
+                src={heroImage?.imageUrl || "https://picsum.photos/seed/hero/1200/800"}
                 alt={heroImage?.description || "People happily swapping items"}
-                width={600}
-                height={400}
-                className="rounded-xl shadow-2xl"
+                fill
+                className="object-cover -z-10"
                 data-ai-hint={heroImage?.imageHint || "people swapping"}
                 priority
-              />
+            />
+            <div className="absolute inset-0 bg-black/50 -z-10" />
+            <div className="container mx-auto px-4 md:px-6 text-center">
+                <div className="space-y-6">
+                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter">
+                        Give Your Things a Second Life
+                    </h1>
+                    <p className="text-xl text-slate-200">Trade, treasure, and transform your clutter.</p>
+                    <p className="max-w-xl mx-auto text-lg text-slate-300">
+                        Join a community of swappers and trade things you don't need for something you do. It's sustainable, fun, and free.
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                        <Button asChild size="lg" className="shadow-lg">
+                            <Link href="/items">Browse Items <ArrowRight className="ml-2 h-5 w-5" /></Link>
+                        </Button>
+                        <Button asChild size="lg" variant="secondary" className="shadow-lg">
+                            <Link href="/items/new">List an Item</Link>
+                        </Button>
+                    </div>
+                </div>
             </div>
-          </div>
         </section>
 
         {/* How It Works Section */}
@@ -216,3 +215,5 @@ export default function Home() {
       </main>
   );
 }
+
+    
