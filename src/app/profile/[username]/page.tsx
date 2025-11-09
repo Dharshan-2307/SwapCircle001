@@ -3,7 +3,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Mail, User, AlertTriangle, Edit, Camera, Save, X } from "lucide-react";
+import { Mail, AlertTriangle, Edit, Camera, Save, X } from "lucide-react";
 import { useUser, useFirestore } from "@/firebase";
 import { query, collection, where, getDocs, limit, doc, updateDoc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,8 +14,7 @@ import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { uploadImage } from "@/firebase/storage";
-import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { Label } from "@/components/ui/label";
 
 
 export default function ProfilePage() {
@@ -231,5 +230,3 @@ function ProfilePageSkeleton() {
         </div>
     );
 }
-
-    
