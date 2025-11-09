@@ -2,15 +2,21 @@
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent } from "@/components/ui/card";
-import { Mail, User, AlertTriangle } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Mail, User, AlertTriangle, Edit, Camera, Save, X } from "lucide-react";
 import { useUser, useFirestore } from "@/firebase";
-import { query, collection, where, getDocs, limit } from "firebase/firestore";
+import { query, collection, where, getDocs, limit, doc, updateDoc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { UserProfile } from '@/lib/types';
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toast } from "@/hooks/use-toast";
+import { uploadImage } from "@/firebase/storage";
+import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+
 
 export default function ProfilePage() {
     const params = useParams<{ username: string }>();
@@ -20,22 +26,26 @@ export default function ProfilePage() {
     
     const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    
+    const [isEditingName, setIsEditingName] = useState(false);
+    const [displayName, setDisplayName] = useState("");
+    const [isUploading, setIsUploading] = useState(false);
+
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
     useEffect(() => {
         const fetchUserProfile = async () => {
             if (!params?.username || !firestore) return;
-
-            // Redirect non-owners trying to view other profiles.
-            if(currentUser && currentUser.uid !== params.username && !isAuthLoading) {
-                 router.push('/items');
-                 return;
+            
+            // This is a protected route. Only the owner can see this page.
+            if (!isAuthLoading && !currentUser) {
+                router.push(`/login?redirect=/profile/${params.username}`);
+                return;
             }
 
             setIsLoading(true);
             
             let profile: UserProfile | null = null;
             
-            // It's better to fetch by UID since the route is /profile/{user.uid}
             const usersCollection = collection(firestore, "users");
             const q = query(usersCollection, where("id", "==", params.username), limit(1));
             
@@ -49,19 +59,73 @@ export default function ProfilePage() {
             }
 
             setUserProfile(profile);
+            if (profile) {
+                setDisplayName(profile.username);
+            }
             setIsLoading(false);
         };
 
-        // Only run fetch logic when auth state is resolved.
-        if(!isAuthLoading){
+        if (!isAuthLoading) {
             fetchUserProfile();
         }
     }, [params?.username, firestore, currentUser, router, isAuthLoading]);
 
+    const handleNameUpdate = async () => {
+        if (!userProfile || !firestore || !displayName) return;
+
+        const userDocRef = doc(firestore, 'users', userProfile.id);
+        try {
+            await updateDoc(userDocRef, { username: displayName });
+            setUserProfile(prev => prev ? { ...prev, username: displayName } : null);
+            toast({ title: 'Success', description: 'Your name has been updated.' });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not update your name.' });
+        } finally {
+            setIsEditingName(false);
+        }
+    };
+    
+    const handleProfilePicChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !userProfile || !firestore) return;
+
+        setIsUploading(true);
+        toast({ title: "Uploading...", description: "Your new profile picture is being uploaded." });
+        
+        try {
+            const apiKey = "e691cf0043f437ae9a1b12cc002b5d61";
+            
+            const formData = new FormData();
+            formData.append('image', file);
+
+            const response = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!response.ok) throw new Error('Image upload failed.');
+            
+            const result = await response.json();
+            const newImageUrl = result.data.url;
+
+            const userDocRef = doc(firestore, 'users', userProfile.id);
+            await updateDoc(userDocRef, { profilePictureUrl: newImageUrl });
+
+            setUserProfile(prev => prev ? { ...prev, profilePictureUrl: newImageUrl } : null);
+            toast({ title: 'Success!', description: 'Your profile picture has been updated.' });
+
+        } catch (error) {
+            console.error(error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to upload profile picture.' });
+        } finally {
+            setIsUploading(false);
+        }
+    };
+    
     if (isLoading || isAuthLoading) {
         return <ProfilePageSkeleton />;
     }
-
+    
     if (!userProfile) {
         return (
             <div className="container mx-auto py-12 px-4 md:px-6 text-center">
@@ -76,47 +140,96 @@ export default function ProfilePage() {
         );
     }
     
-    // Ensure the current user can only see their own profile.
-    if (!currentUser || currentUser.uid !== userProfile.id) {
-         router.push('/login'); // Or show an unauthorized message
-         return <ProfilePageSkeleton />;
+    if (currentUser?.uid !== userProfile.id) {
+        // This is a failsafe. Main redirect logic is in useEffect.
+        return <ProfilePageSkeleton />;
     }
 
     return (
-        <div className="container mx-auto py-12 px-4 md:px-6 flex justify-center">
-            <Card className="w-full max-w-md">
-                <CardContent className="p-8 flex flex-col items-center text-center">
-                    <Avatar className="w-28 h-28 mb-6 border-4 border-primary/20">
-                        <AvatarImage src={userProfile.profilePictureUrl} alt={userProfile.username} />
-                        <AvatarFallback>{userProfile.username.charAt(0).toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    
-                    <div className="flex items-center gap-3">
-                         <User className="h-6 w-6 text-muted-foreground" />
-                         <h1 className="text-3xl font-bold">{userProfile.username}</h1>
-                    </div>
-                    
-                    <div className="flex items-center gap-3 mt-2 text-muted-foreground">
-                        <Mail className="h-5 w-5" />
-                        <p className="text-lg">{userProfile.email}</p>
-                    </div>
-                </CardContent>
-            </Card>
+        <div className="w-full bg-secondary/30 pt-16 pb-20">
+            <div className="container mx-auto px-4 md:px-6 flex justify-center">
+                <Card className="w-full max-w-md shadow-xl overflow-hidden">
+                    <CardHeader className="bg-card p-0">
+                        <div className="relative aspect-square flex items-center justify-center">
+                            <Avatar className="w-48 h-48 mb-4 border-8 border-background shadow-lg">
+                                <AvatarImage src={userProfile.profilePictureUrl} alt={userProfile.username} />
+                                <AvatarFallback className="text-6xl">{userProfile.username.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                            <Button
+                                size="icon"
+                                className="absolute bottom-12 right-[calc(50%-4.5rem)] rounded-full h-10 w-10 bg-primary hover:bg-primary/90"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={isUploading}
+                                title="Change profile picture"
+                            >
+                                {isUploading ? <div className="w-5 h-5 border-2 border-t-transparent border-white rounded-full animate-spin" /> : <Camera className="h-5 w-5" />}
+                            </Button>
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                className="hidden"
+                                accept="image/*"
+                                onChange={handleProfilePicChange}
+                            />
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-6 space-y-6">
+                        <div className="space-y-2">
+                            <Label className="text-primary text-sm">Username</Label>
+                            <div className="flex items-center gap-2">
+                                {isEditingName ? (
+                                    <>
+                                        <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="text-lg" />
+                                        <Button size="icon" variant="ghost" onClick={handleNameUpdate}><Save className="h-5 w-5 text-green-600" /></Button>
+                                        <Button size="icon" variant="ghost" onClick={() => { setIsEditingName(false); setDisplayName(userProfile.username); }}><X className="h-5 w-5 text-red-600" /></Button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <p className="text-lg font-semibold flex-grow">{userProfile.username}</p>
+                                        <Button size="icon" variant="ghost" onClick={() => setIsEditingName(true)}><Edit className="h-5 w-5 text-muted-foreground" /></Button>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                             <Label className="text-primary text-sm">Email</Label>
+                             <div className="flex items-center gap-3 text-muted-foreground">
+                                <Mail className="h-5 w-5" />
+                                <p className="text-lg">{userProfile.email}</p>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     );
 }
-
 
 function ProfilePageSkeleton() {
     return (
-        <div className="container mx-auto py-12 px-4 md:px-6 flex justify-center animate-pulse">
-            <Card className="w-full max-w-md">
-                <CardContent className="p-8 flex flex-col items-center text-center">
-                    <Skeleton className="w-28 h-28 rounded-full mb-6" />
-                    <Skeleton className="h-8 w-40 mb-3" />
-                    <Skeleton className="h-6 w-52" />
-                </CardContent>
-            </Card>
+        <div className="w-full bg-secondary/30 pt-16 pb-20 animate-pulse">
+            <div className="container mx-auto px-4 md:px-6 flex justify-center">
+                <Card className="w-full max-w-md shadow-xl overflow-hidden">
+                    <CardHeader className="bg-card p-0">
+                        <div className="relative aspect-square flex items-center justify-center">
+                           <Skeleton className="w-48 h-48 rounded-full" />
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-6 space-y-8">
+                        <div className="space-y-2">
+                            <Skeleton className="h-4 w-24" />
+                            <Skeleton className="h-8 w-full" />
+                        </div>
+                        <div className="space-y-2">
+                            <Skeleton className="h-4 w-20" />
+                            <Skeleton className="h-8 w-full" />
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     );
 }
+
+    
