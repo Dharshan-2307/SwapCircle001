@@ -80,11 +80,23 @@ export default function ProfilePage() {
     const handleFieldUpdate = async (field: string, value: string) => {
         if (!userProfile || !firestore) return;
 
+        if (field === 'phoneNumber') {
+            const indianPhoneNumberRegex = /^\d{10}$/;
+            if (!indianPhoneNumberRegex.test(value)) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Invalid Phone Number',
+                    description: 'Please enter a valid 10-digit Indian phone number.',
+                });
+                return;
+            }
+        }
+
         const userDocRef = doc(firestore, 'users', userProfile.id);
         try {
             await updateDoc(userDocRef, { [field]: value });
             setUserProfile(prev => prev ? { ...prev, [field]: value } : null);
-            toast({ title: 'Success', description: `Your ${field} has been updated.` });
+            toast({ title: 'Success', description: `Your ${field.replace(/([A-Z])/g, ' $1').toLowerCase()} has been updated.` });
         } catch (error) {
             toast({ variant: 'destructive', title: 'Error', description: `Could not update your ${field}.` });
         } finally {
@@ -276,3 +288,5 @@ function ProfilePageSkeleton() {
         </div>
     );
 }
+
+    
