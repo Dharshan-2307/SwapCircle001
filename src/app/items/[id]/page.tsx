@@ -17,7 +17,6 @@ import { useParams, useRouter } from 'next/navigation';
 import { Item, UserProfile } from "@/lib/types";
 import { useState } from "react";
 import RequestTradeDialog from "@/components/request-trade-dialog";
-import InfoDialog from "@/components/info-dialog";
 
 export default function ItemDetailPage() {
     const params = useParams<{ id: string }>();
@@ -26,7 +25,6 @@ export default function ItemDetailPage() {
     const router = useRouter();
 
     const [isTradeDialogOpen, setIsTradeDialogOpen] = useState(false);
-    const [isInfoDialogOpen, setIsInfoDialogOpen] = useState(false);
 
     const itemRef = useMemoFirebase(() => {
         if (!params?.id) return null;
@@ -49,17 +47,6 @@ export default function ItemDetailPage() {
         }
         setIsTradeDialogOpen(true);
     }
-
-    const handleProfileClick = (e: React.MouseEvent) => {
-        e.preventDefault();
-        if (!currentUser || !owner) return;
-
-        if (currentUser.uid === owner.id) {
-            router.push('/my-items');
-        } else {
-            setIsInfoDialogOpen(true);
-        }
-    };
     
     if (isCurrentUserLoading || (item && isOwnerLoading)) {
         return <ItemDetailSkeleton />;
@@ -101,17 +88,12 @@ export default function ItemDetailPage() {
 
     const isOwnItem = currentUser?.uid === item.ownerId;
     const itemLocation = [item.district, item.state, item.pincode].filter(Boolean).join(', ');
+    const profileLink = isOwnItem ? `/profile/${owner.id}` : `/users/${owner.id}`;
 
 
     return (
         <div className="container mx-auto py-12 px-4 md:px-6">
             {item && <RequestTradeDialog isOpen={isTradeDialogOpen} onOpenChange={setIsTradeDialogOpen} receiverItem={item} receiver={owner} />}
-            <InfoDialog 
-                isOpen={isInfoDialogOpen} 
-                onOpenChange={setIsInfoDialogOpen}
-                title="Profile Locked"
-                description="You cannot view other users' profiles."
-            />
             <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
                 <div className="md:col-span-2">
                     <Card className="overflow-hidden shadow-lg">
@@ -143,7 +125,7 @@ export default function ItemDetailPage() {
                     {owner && (
                         <Card className="hover:shadow-md transition-shadow">
                             <CardContent className="p-4">
-                                <a href="#" onClick={handleProfileClick} className="flex items-center gap-4 group cursor-pointer">
+                                <Link href={profileLink} className="flex items-center gap-4 group">
                                     <Avatar className="w-16 h-16">
                                         <AvatarImage src={owner.profilePictureUrl} data-ai-hint={"user profile"} />
                                         <AvatarFallback>{owner.username.charAt(0).toUpperCase()}</AvatarFallback>
@@ -159,7 +141,7 @@ export default function ItemDetailPage() {
                                         </div>
                                     </div>
                                     <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform"/>
-                                </a>
+                                </Link>
                             </CardContent>
                         </Card>
                     )}
