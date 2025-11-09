@@ -3,7 +3,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
-import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat } from "lucide-react";
+import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat, Phone, MapPin } from "lucide-react";
 import { useUser, useFirestore } from "@/firebase";
 import { query, collection, where, getDocs, limit, doc, updateDoc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,8 +27,13 @@ export default function ProfilePage() {
     
     const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const [isEditingName, setIsEditingName] = useState(false);
+    
+    const [isEditing, setIsEditing] = useState<string | null>(null);
+    
     const [displayName, setDisplayName] = useState("");
+    const [location, setLocation] = useState("");
+    const [phoneNumber, setPhoneNumber] = useState("");
+
     const [isUploading, setIsUploading] = useState(false);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -37,7 +42,6 @@ export default function ProfilePage() {
         const fetchUserProfile = async () => {
             if (!params?.username || !firestore) return;
             
-            // This is a protected route. Only the owner can see this page.
             if (!isAuthLoading && !currentUser) {
                 router.push(`/login?redirect=/profile/${params.username}`);
                 return;
@@ -62,6 +66,8 @@ export default function ProfilePage() {
             setUserProfile(profile);
             if (profile) {
                 setDisplayName(profile.username);
+                setLocation(profile.location || "");
+                setPhoneNumber(profile.phoneNumber || "");
             }
             setIsLoading(false);
         };
@@ -71,18 +77,18 @@ export default function ProfilePage() {
         }
     }, [params?.username, firestore, currentUser, router, isAuthLoading]);
 
-    const handleNameUpdate = async () => {
-        if (!userProfile || !firestore || !displayName) return;
+    const handleFieldUpdate = async (field: string, value: string) => {
+        if (!userProfile || !firestore) return;
 
         const userDocRef = doc(firestore, 'users', userProfile.id);
         try {
-            await updateDoc(userDocRef, { username: displayName });
-            setUserProfile(prev => prev ? { ...prev, username: displayName } : null);
-            toast({ title: 'Success', description: 'Your name has been updated.' });
+            await updateDoc(userDocRef, { [field]: value });
+            setUserProfile(prev => prev ? { ...prev, [field]: value } : null);
+            toast({ title: 'Success', description: `Your ${field} has been updated.` });
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not update your name.' });
+            toast({ variant: 'destructive', title: 'Error', description: `Could not update your ${field}.` });
         } finally {
-            setIsEditingName(false);
+            setIsEditing(null);
         }
     };
     
@@ -123,6 +129,38 @@ export default function ProfilePage() {
         }
     };
     
+    const renderEditableField = (
+        field: 'username' | 'location' | 'phoneNumber', 
+        label: string, 
+        value: string, 
+        setter: (val: string) => void, 
+        icon: React.ReactNode
+    ) => {
+        const isCurrentlyEditing = isEditing === field;
+        return (
+            <div className="space-y-2">
+                <Label className="text-primary text-sm">{label}</Label>
+                <div className="flex items-center gap-2">
+                    {isCurrentlyEditing ? (
+                        <>
+                            <Input value={value} onChange={(e) => setter(e.target.value)} className="text-lg" />
+                            <Button size="icon" variant="ghost" onClick={() => handleFieldUpdate(field, value)}><Save className="h-5 w-5 text-green-600" /></Button>
+                            <Button size="icon" variant="ghost" onClick={() => { setIsEditing(null); setter(userProfile?.[field] || ''); }}><X className="h-5 w-5 text-red-600" /></Button>
+                        </>
+                    ) : (
+                        <>
+                             <div className="flex items-center gap-3 text-muted-foreground flex-grow">
+                                {icon}
+                                <p className="text-lg text-foreground">{userProfile?.[field] || `No ${label.toLowerCase()} set`}</p>
+                            </div>
+                            <Button size="icon" variant="ghost" onClick={() => setIsEditing(field)}><Edit className="h-5 w-5 text-muted-foreground" /></Button>
+                        </>
+                    )}
+                </div>
+            </div>
+        )
+    }
+
     if (isLoading || isAuthLoading) {
         return <ProfilePageSkeleton />;
     }
@@ -179,24 +217,12 @@ export default function ProfilePage() {
                         </div>
                     </CardHeader>
                     <CardContent className="p-6 space-y-6">
-                        <div className="space-y-2">
-                            <Label className="text-primary text-sm">Username</Label>
-                            <div className="flex items-center gap-2">
-                                {isEditingName ? (
-                                    <>
-                                        <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="text-lg" />
-                                        <Button size="icon" variant="ghost" onClick={handleNameUpdate}><Save className="h-5 w-5 text-green-600" /></Button>
-                                        <Button size="icon" variant="ghost" onClick={() => { setIsEditingName(false); setDisplayName(userProfile.username); }}><X className="h-5 w-5 text-red-600" /></Button>
-                                    </>
-                                ) : (
-                                    <>
-                                        <p className="text-lg font-semibold flex-grow">{userProfile.username}</p>
-                                        <Button size="icon" variant="ghost" onClick={() => setIsEditingName(true)}><Edit className="h-5 w-5 text-muted-foreground" /></Button>
-                                    </>
-                                )}
-                            </div>
-                        </div>
-
+                        {renderEditableField('username', 'Username', displayName, setDisplayName, <Mail className="h-5 w-5" />)}
+                        <Separator />
+                        {renderEditableField('location', 'Location', location, setLocation, <MapPin className="h-5 w-5" />)}
+                        <Separator />
+                        {renderEditableField('phoneNumber', 'Phone Number', phoneNumber, setPhoneNumber, <Phone className="h-5 w-5" />)}
+                         <Separator />
                         <div className="space-y-2">
                              <Label className="text-primary text-sm">Email</Label>
                              <div className="flex items-center gap-3 text-muted-foreground">
@@ -250,5 +276,3 @@ function ProfilePageSkeleton() {
         </div>
     );
 }
-
-    

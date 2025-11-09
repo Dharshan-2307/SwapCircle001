@@ -47,6 +47,10 @@
         "reviewCount": {
             "type": "number",
             "description": "Total number of reviews received."
+        },
+        "phoneNumber": {
+            "type": "string",
+            "description": "User's phone number."
         }
       },
       "required": [
