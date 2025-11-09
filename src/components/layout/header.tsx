@@ -107,11 +107,11 @@ const Header = () => {
   return (
     <header className="bg-card shadow-sm sticky top-0 z-50">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-8">
           <Logo />
-          <nav className="hidden md:flex items-center gap-4">
+          <nav className="hidden md:flex items-center gap-6">
             {navLinks.map(link => (
-              <Link key={`${link.href}-${link.label}`} href={link.href} className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+              <Link key={`${link.href}-${link.label}`} href={link.href} className="flex items-center gap-2 text-base font-medium text-muted-foreground hover:text-foreground">
                 <link.icon className="h-4 w-4" />
                 {link.label}
               </Link>
@@ -266,5 +266,3 @@ const Header = () => {
 };
 
 export default Header;
-
-    
