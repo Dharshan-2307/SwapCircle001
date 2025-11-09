@@ -3,7 +3,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Mail, AlertTriangle, Edit, Camera, Save, X } from "lucide-react";
+import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat } from "lucide-react";
 import { useUser, useFirestore } from "@/firebase";
 import { query, collection, where, getDocs, limit, doc, updateDoc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
 import { Label } from "@/components/ui/label";
+import Link from "next/link";
 
 
 export default function ProfilePage() {
@@ -145,8 +146,12 @@ export default function ProfilePage() {
     }
 
     return (
-        <div className="w-full bg-secondary/30 pt-16 pb-20">
-            <div className="container mx-auto px-4 md:px-6 flex justify-center">
+        <div className="w-full bg-secondary/30 pt-8 pb-20">
+            <div className="container mx-auto px-4 md:px-6 flex flex-col items-center gap-4">
+                <Link href="/" className="flex items-center gap-2 text-2xl font-bold">
+                    <Repeat className="h-7 w-7 text-primary" />
+                    <span className="text-foreground">SwapCircle</span>
+                </Link>
                 <Card className="w-full max-w-md shadow-xl overflow-hidden">
                     <CardHeader className="bg-card p-0">
                         <div className="relative aspect-square flex items-center justify-center">
@@ -207,8 +212,12 @@ export default function ProfilePage() {
 
 function ProfilePageSkeleton() {
     return (
-        <div className="w-full bg-secondary/30 pt-16 pb-20 animate-pulse">
-            <div className="container mx-auto px-4 md:px-6 flex justify-center">
+        <div className="w-full bg-secondary/30 pt-8 pb-20 animate-pulse">
+             <div className="container mx-auto px-4 md:px-6 flex flex-col items-center gap-4">
+                 <div className="flex items-center gap-2 text-2xl font-bold">
+                    <Skeleton className="h-7 w-7 rounded-full" />
+                    <Skeleton className="h-7 w-40" />
+                </div>
                 <Card className="w-full max-w-md shadow-xl overflow-hidden">
                     <CardHeader className="bg-card p-0">
                         <div className="relative aspect-square flex items-center justify-center">
