@@ -105,46 +105,38 @@ export default function Home() {
                     <p className="text-muted-foreground md:text-xl/relaxed">Swapping made simple in four easy steps.</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                    <Card className="text-center">
-                        <CardHeader>
-                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                <PlusSquare className="h-6 w-6" />
-                            </div>
+                    <Card className="text-center overflow-hidden">
+                        <CardHeader className="p-0">
+                            <Image src="https://picsum.photos/seed/list-item/400/250" alt="Listing an item" width={400} height={250} className="w-full h-32 object-cover" data-ai-hint="camera item" />
                         </CardHeader>
-                        <CardContent className="space-y-2">
+                        <CardContent className="space-y-2 p-6">
                             <CardTitle>1. List Your Item</CardTitle>
                             <p className="text-muted-foreground">Take a photo, add a description, and post something you're ready to part with.</p>
                         </CardContent>
                     </Card>
-                     <Card className="text-center">
-                        <CardHeader>
-                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                <Search className="h-6 w-6" />
-                            </div>
+                     <Card className="text-center overflow-hidden">
+                        <CardHeader className="p-0">
+                             <Image src="https://picsum.photos/seed/browse-items/400/250" alt="Browsing items" width={400} height={250} className="w-full h-32 object-cover" data-ai-hint="items grid" />
                         </CardHeader>
-                        <CardContent className="space-y-2">
+                        <CardContent className="space-y-2 p-6">
                             <CardTitle>2. Browse & Discover</CardTitle>
                             <p className="text-muted-foreground">Explore a wide variety of items listed by others in the community.</p>
                         </CardContent>
                     </Card>
-                     <Card className="text-center">
-                        <CardHeader>
-                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                <ArrowRightLeft className="h-6 w-6" />
-                            </div>
+                     <Card className="text-center overflow-hidden">
+                        <CardHeader className="p-0">
+                            <Image src="https://picsum.photos/seed/propose-trade/400/250" alt="Proposing a trade" width={400} height={250} className="w-full h-32 object-cover" data-ai-hint="handshake deal" />
                         </CardHeader>
-                        <CardContent className="space-y-2">
+                        <CardContent className="space-y-2 p-6">
                             <CardTitle>3. Propose a Trade</CardTitle>
                             <p className="text-muted-foreground">Found something you like? Offer one of your items in exchange.</p>
                         </CardContent>
                     </Card>
-                     <Card className="text-center">
-                        <CardHeader>
-                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                <MessageSquare className="h-6 w-6" />
-                            </div>
+                     <Card className="text-center overflow-hidden">
+                        <CardHeader className="p-0">
+                           <Image src="https://picsum.photos/seed/chat-swap/400/250" alt="Chatting to swap" width={400} height={250} className="w-full h-32 object-cover" data-ai-hint="people talking" />
                         </CardHeader>
-                        <CardContent className="space-y-2">
+                        <CardContent className="space-y-2 p-6">
                             <CardTitle>4. Chat & Swap</CardTitle>
                             <p className="text-muted-foreground">If they accept, chat to arrange a safe and easy in-person exchange.</p>
                         </CardContent>
