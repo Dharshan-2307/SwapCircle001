@@ -2,7 +2,7 @@
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat } from "lucide-react";
 import { useUser, useFirestore } from "@/firebase";
 import { query, collection, where, getDocs, limit, doc, updateDoc } from "firebase/firestore";
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
+import { Separator } from "@/components/ui/separator";
 
 
 export default function ProfilePage() {
@@ -204,6 +205,12 @@ export default function ProfilePage() {
                             </div>
                         </div>
                     </CardContent>
+                    <Separator />
+                    <CardFooter className="p-4 bg-muted/50">
+                        <p className="text-sm text-center italic text-muted-foreground w-full">
+                            "One man's trash is another man's treasure."
+                        </p>
+                    </CardFooter>
                 </Card>
             </div>
         </div>
@@ -234,8 +241,14 @@ function ProfilePageSkeleton() {
                             <Skeleton className="h-8 w-full" />
                         </div>
                     </CardContent>
+                     <Separator />
+                    <CardFooter className="p-4 bg-muted/50">
+                        <Skeleton className="h-4 w-3/4 mx-auto" />
+                    </CardFooter>
                 </Card>
             </div>
         </div>
     );
 }
+
+    
