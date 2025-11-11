@@ -428,7 +428,6 @@ export const locations = [
   "Nagaur",
   "Nagpur",
   "Nainital",
-  "Nizamabad",
   "Nalgonda",
   "Nalbari",
   "Namakkal",
