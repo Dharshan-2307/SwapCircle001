@@ -1,9 +1,8 @@
-
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, MapPin } from "lucide-react";
 import { useDoc, useFirestore } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -52,7 +51,15 @@ export default function UserPage() {
                             <AvatarImage src={userProfile.profilePictureUrl} alt={userProfile.username} />
                             <AvatarFallback className="text-5xl">{userProfile.username.charAt(0).toUpperCase()}</AvatarFallback>
                         </Avatar>
-                        <h1 className="text-2xl font-bold">{userProfile.username}</h1>
+                        <div className="space-y-1">
+                            <h1 className="text-2xl font-bold">{userProfile.username}</h1>
+                            {userProfile.location && (
+                                <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                                    <MapPin className="h-4 w-4" />
+                                    <span>{userProfile.location}</span>
+                                </div>
+                            )}
+                        </div>
                     </CardHeader>
                     <CardContent className="p-6">
                         <p className="text-sm text-center italic text-muted-foreground w-full">
@@ -72,7 +79,10 @@ function UserPageSkeleton() {
                 <Card className="w-full max-w-sm shadow-xl overflow-hidden">
                      <CardHeader className="bg-card p-6 flex flex-col items-center justify-center text-center space-y-4">
                            <Skeleton className="w-32 h-32 rounded-full" />
-                           <Skeleton className="h-8 w-40" />
+                           <div className="space-y-2">
+                             <Skeleton className="h-8 w-40" />
+                             <Skeleton className="h-5 w-24 mx-auto" />
+                           </div>
                     </CardHeader>
                     <CardContent className="p-6">
                          <Skeleton className="h-4 w-3/4 mx-auto" />
@@ -82,4 +92,3 @@ function UserPageSkeleton() {
         </div>
     );
 }
-
