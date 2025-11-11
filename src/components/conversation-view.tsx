@@ -1,19 +1,19 @@
 
 'use client';
 
-import { Trade, Message, UserProfile } from "@/lib/types";
+import { Trade, Message } from "@/lib/types";
 import Image from "next/image";
 import { Card, CardContent } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, ArrowRightLeft, CheckCircle, Star } from "lucide-react";
+import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff } from "lucide-react";
 import { useCollection, useFirestore } from "@/firebase";
 import { collection, query, orderBy, addDoc, serverTimestamp, doc, writeBatch } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState } from "react";
 import { ScrollArea } from "./ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useToast } from "@/hooks/use-toast";
 import ReviewDialog from "./review-dialog";
 
@@ -83,6 +83,19 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const otherUser = isProposer ? { id: trade.receiverId, username: trade.receiverUsername } : { id: trade.proposerId, username: trade.proposerUsername };
     
     const hasUserReviewed = (isProposer && trade.reviewedByProposer) || (isReceiver && trade.reviewedByReceiver);
+
+    const getChatDisabledMessage = () => {
+        switch (trade.status) {
+            case 'pending':
+                return 'Chat will be available once the trade is accepted.';
+            case 'rejected':
+                return 'This trade was rejected. Chat is disabled.';
+            case 'completed':
+                return 'This trade is complete. Chat is now closed.';
+            default:
+                return '';
+        }
+    }
 
     return (
         <>
@@ -157,23 +170,25 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     </div>
                 </ScrollArea>
                 
-                {(trade.status === 'pending' || trade.status === 'accepted') && (
-                    <footer className="p-4 border-t">
+                <footer className="p-4 border-t">
+                    {trade.status === 'accepted' ? (
                         <div className="flex items-center gap-2">
                             <Input 
                                 placeholder="Type your message..." 
                                 value={newMessage}
                                 onChange={e => setNewMessage(e.target.value)}
                                 onKeyPress={e => e.key === 'Enter' && handleSendMessage()}
-                                disabled={trade.status !== 'accepted' && trade.status !== 'pending'}
                             />
-                            <Button onClick={handleSendMessage} disabled={trade.status !== 'accepted' && trade.status !== 'pending'}><Send /></Button>
+                            <Button onClick={handleSendMessage}><Send /></Button>
                         </div>
-                    </footer>
-                )}
+                    ) : (
+                         <div className="flex items-center justify-center gap-2 text-muted-foreground bg-muted p-3 rounded-md">
+                            <MessageSquareOff className="h-5 w-5" />
+                            <p className="text-sm font-medium">{getChatDisabledMessage()}</p>
+                        </div>
+                    )}
+                </footer>
             </div>
         </>
     );
 }
-
-    
