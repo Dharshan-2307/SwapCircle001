@@ -6,10 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { UploadCloud } from "lucide-react";
+import { UploadCloud, ChevronsUpDown, Check } from "lucide-react";
 import { useUser, useFirestore } from "@/firebase";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
@@ -19,6 +19,9 @@ import { useEffect, useMemo, useState } from "react";
 import { uploadImage } from "@/firebase/storage";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { locations } from "@/lib/locations";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 const categories = ['Electronics', 'Sports', 'Music', 'Fashion', 'Home', 'Books', 'Other'];
 const conditions = ['New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
@@ -32,9 +35,7 @@ const itemSchema = z.object({
   image: z.instanceof(File, { message: "Please upload an image file." })
            .refine(file => file.size < MAX_FILE_SIZE, `Image must be less than ${MAX_FILE_SIZE / 1024 / 1024}MB.`),
   description: z.string().min(10, "Description must be at least 10 characters long."),
-  district: z.string().min(2, "District must be at least 2 characters long."),
-  state: z.string().min(2, "State must be at least 2 characters long."),
-  pincode: z.string().regex(/^\d{6}$/, "Pin code must be 6 digits."),
+  location: z.string().min(1, "Please select a location."),
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
@@ -47,15 +48,15 @@ export default function NewItemPage() {
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [openLocationPopover, setOpenLocationPopover] = useState(false);
+
 
     const form = useForm<ItemFormValues>({
         resolver: zodResolver(itemSchema),
         defaultValues: {
             name: "",
             description: "",
-            district: "",
-            state: "",
-            pincode: "",
+            location: "",
         },
     });
 
@@ -75,6 +76,15 @@ export default function NewItemPage() {
             toast({ variant: "destructive", title: "Error", description: "You must be logged in to list an item." });
             return;
         }
+        
+        if (!locations.includes(data.location)) {
+            toast({
+                variant: 'destructive',
+                title: 'Invalid Location',
+                description: 'Please select a location from the list.',
+            });
+            return;
+        }
 
         setIsSubmitting(true);
         toast({
@@ -92,9 +102,7 @@ export default function NewItemPage() {
                 category: data.category,
                 condition: data.condition,
                 description: data.description,
-                district: data.district,
-                state: data.state,
-                pincode: data.pincode,
+                location: data.location,
                 imageUrl: url,
                 thumbnailUrl: thumbUrl,
                 ownerId: user.uid,
@@ -301,47 +309,54 @@ export default function NewItemPage() {
                                 </FormItem>
                             )}
                         />
-                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <FormField
-                                control={form.control}
-                                name="district"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>District</FormLabel>
-                                        <FormControl>
-                                            <Input placeholder="e.g., Manhattan" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                             <FormField
-                                control={form.control}
-                                name="state"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>State</FormLabel>
-                                        <FormControl>
-                                            <Input placeholder="e.g., New York" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                             <FormField
-                                control={form.control}
-                                name="pincode"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Pin Code</FormLabel>
-                                        <FormControl>
-                                            <Input placeholder="e.g., 10001" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                        </div>
+                        <FormField
+                            control={form.control}
+                            name="location"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-col">
+                                    <FormLabel>Location</FormLabel>
+                                     <Popover open={openLocationPopover} onOpenChange={setOpenLocationPopover}>
+                                        <PopoverTrigger asChild>
+                                            <FormControl>
+                                                <Button
+                                                    variant="outline"
+                                                    role="combobox"
+                                                    className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
+                                                >
+                                                    {field.value ? locations.find(loc => loc === field.value) : "Select location"}
+                                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                                </Button>
+                                            </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[--radix-popover-trigger-width] max-h-[--radix-popover-content-available-height] p-0">
+                                            <Command>
+                                                <CommandInput placeholder="Search location..." />
+                                                <CommandEmpty>No location found.</CommandEmpty>
+                                                <CommandList>
+                                                    <CommandGroup>
+                                                        {locations.map((loc) => (
+                                                            <CommandItem
+                                                                value={loc}
+                                                                key={loc}
+                                                                onSelect={() => {
+                                                                    form.setValue("location", loc)
+                                                                    setOpenLocationPopover(false)
+                                                                }}
+                                                            >
+                                                                <Check className={cn("mr-2 h-4 w-4", loc === field.value ? "opacity-100" : "opacity-0")} />
+                                                                {loc}
+                                                            </CommandItem>
+                                                        ))}
+                                                    </CommandGroup>
+                                                </CommandList>
+                                            </Command>
+                                        </PopoverContent>
+                                    </Popover>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
                     </fieldset>
                     <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
                         {isSubmitting ? 'Listing Item...' : 'List My Item'}
@@ -351,5 +366,3 @@ export default function NewItemPage() {
         </div>
     );
 }
-
-    

@@ -13,9 +13,7 @@ export type Item = {
   ownerUsername: string;
   createdAt: any; // Firestore Timestamp
   status: 'available' | 'traded';
-  district: string;
-  state: string;
-  pincode: string;
+  location: string;
 };
 
 export type UserProfile = {

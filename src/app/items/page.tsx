@@ -1,3 +1,4 @@
+
 'use client';
 import ItemCard from '@/components/item-card';
 import { Button } from '@/components/ui/button';
@@ -32,11 +33,7 @@ export default function ItemsPage() {
 
     return items.filter(item => {
       const searchMatch = searchTerm ? item.name.toLowerCase().includes(searchTerm.toLowerCase()) : true;
-      const locationMatch = location ? 
-          ((item.district || '').toLowerCase().includes(location.toLowerCase()) || 
-           (item.state || '').toLowerCase().includes(location.toLowerCase()) ||
-           (item.pincode || '').toLowerCase().includes(location.toLowerCase())) 
-          : true;
+      const locationMatch = location ? (item.location || '').toLowerCase().includes(location.toLowerCase()) : true;
       const categoryMatch = category !== 'All' ? item.category === category : true;
       const conditionMatch = condition !== 'All' ? item.condition === condition : true;
       const statusMatch = item.status === 'available';
@@ -82,7 +79,7 @@ export default function ItemsPage() {
           </SelectContent>
         </Select>
         <Input 
-          placeholder="Location (District, State, Pincode)" 
+          placeholder="Location" 
           className="w-full md:w-[220px]" 
           value={location}
           onChange={(e) => setLocation(e.target.value)}

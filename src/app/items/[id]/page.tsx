@@ -87,7 +87,7 @@ export default function ItemDetailPage() {
     }
 
     const isOwnItem = currentUser?.uid === item.ownerId;
-    const itemLocation = [item.district, item.state, item.pincode].filter(Boolean).join(', ');
+    const itemLocation = item.location;
     const profileLink = isOwnItem ? `/profile/${owner.id}` : `/users/${owner.id}`;
 
 

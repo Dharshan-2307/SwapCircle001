@@ -74,11 +74,9 @@
         "ownerUsername": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the item was listed." },
         "status": { "type": "string", "enum": ["available", "traded"], "description": "The current status of the item." },
-        "district": { "type": "string", "description": "The district where the item is located." },
-        "state": { "type": "string", "description": "The state where the item is located." },
-        "pincode": { "type": "string", "description": "The pin code of the item's location." }
+        "location": { "type": "string", "description": "The location where the item is located." }
       },
-      "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt", "status", "district", "state", "pincode"]
+      "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt", "status", "location"]
     },
     "Review": {
       "title": "Review",
