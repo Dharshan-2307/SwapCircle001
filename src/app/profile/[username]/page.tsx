@@ -3,7 +3,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
-import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat, Phone, MapPin } from "lucide-react";
+import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat, Phone, MapPin, ChevronsUpDown, Check } from "lucide-react";
 import { useUser, useFirestore } from "@/firebase";
 import { query, collection, where, getDocs, limit, doc, updateDoc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +17,10 @@ import { toast } from "@/hooks/use-toast";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
+import { locations } from "@/lib/locations";
+import { cn } from "@/lib/utils";
 
 
 export default function ProfilePage() {
@@ -37,6 +41,8 @@ export default function ProfilePage() {
     const [isUploading, setIsUploading] = useState(false);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const [openLocationPopover, setOpenLocationPopover] = useState(false);
+
 
     useEffect(() => {
         const fetchUserProfile = async () => {
@@ -82,7 +88,7 @@ export default function ProfilePage() {
 
         if (field === 'phoneNumber') {
             const indianPhoneNumberRegex = /^\d{10}$/;
-            if (!indianPhoneNumberRegex.test(value)) {
+            if (value && !indianPhoneNumberRegex.test(value)) {
                 toast({
                     variant: 'destructive',
                     title: 'Invalid Phone Number',
@@ -90,6 +96,15 @@ export default function ProfilePage() {
                 });
                 return;
             }
+        }
+        
+        if (field === 'location' && value && !locations.includes(value)) {
+             toast({
+                variant: 'destructive',
+                title: 'Invalid Location',
+                description: 'Please select a location from the list.',
+            });
+            return;
         }
 
         const userDocRef = doc(firestore, 'users', userProfile.id);
@@ -142,7 +157,7 @@ export default function ProfilePage() {
     };
     
     const renderEditableField = (
-        field: 'username' | 'location' | 'phoneNumber', 
+        field: 'username' | 'phoneNumber', 
         label: string, 
         value: string, 
         setter: (val: string) => void, 
@@ -231,7 +246,55 @@ export default function ProfilePage() {
                     <CardContent className="p-6 space-y-6">
                         {renderEditableField('username', 'Username', displayName, setDisplayName, <Mail className="h-5 w-5" />)}
                         <Separator />
-                        {renderEditableField('location', 'Location', location, setLocation, <MapPin className="h-5 w-5" />)}
+
+                        {/* Location Combobox */}
+                        <div className="space-y-2">
+                            <Label className="text-primary text-sm">Location</Label>
+                            <Popover open={openLocationPopover} onOpenChange={setOpenLocationPopover}>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        role="combobox"
+                                        aria-expanded={openLocationPopover}
+                                        className="w-full justify-between text-lg h-auto py-2"
+                                    >
+                                        <span className="truncate">{location || "Select location..."}</span>
+                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[350px] p-0">
+                                    <Command>
+                                        <CommandInput placeholder="Search location..." />
+                                        <CommandEmpty>No location found.</CommandEmpty>
+                                        <CommandList>
+                                            <CommandGroup>
+                                                {locations.map((loc) => (
+                                                    <CommandItem
+                                                        key={loc}
+                                                        value={loc}
+                                                        onSelect={(currentValue) => {
+                                                            const newLocation = currentValue === location ? "" : currentValue;
+                                                            setLocation(newLocation);
+                                                            handleFieldUpdate('location', newLocation);
+                                                            setOpenLocationPopover(false);
+                                                        }}
+                                                    >
+                                                        <Check
+                                                            className={cn(
+                                                                "mr-2 h-4 w-4",
+                                                                location === loc ? "opacity-100" : "opacity-0"
+                                                            )}
+                                                        />
+                                                        {loc}
+                                                    </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+
                         <Separator />
                         {renderEditableField('phoneNumber', 'Phone Number', phoneNumber, setPhoneNumber, <Phone className="h-5 w-5" />)}
                          <Separator />
@@ -288,5 +351,3 @@ function ProfilePageSkeleton() {
         </div>
     );
 }
-
-    
