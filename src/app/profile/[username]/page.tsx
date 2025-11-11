@@ -87,12 +87,12 @@ export default function ProfilePage() {
         if (!userProfile || !firestore) return;
 
         if (field === 'phoneNumber') {
-            const indianPhoneNumberRegex = /^\d{10}$/;
+            const indianPhoneNumberRegex = /^[6-9]\d{9}$/;
             if (value && !indianPhoneNumberRegex.test(value)) {
                 toast({
                     variant: 'destructive',
                     title: 'Invalid Phone Number',
-                    description: 'Please enter a valid 10-digit Indian phone number.',
+                    description: 'Please enter a valid 10-digit Indian phone number starting with 6, 7, 8, or 9.',
                 });
                 return;
             }
@@ -351,3 +351,5 @@ function ProfilePageSkeleton() {
         </div>
     );
 }
+
+    
