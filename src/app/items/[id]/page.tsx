@@ -119,6 +119,15 @@ export default function ItemDetailPage() {
                         </div>
                     </div>
                     <p className="text-muted-foreground text-base">{item.description}</p>
+                    {item.landmark && (
+                        <div className="flex items-start gap-3 rounded-lg border bg-muted/50 p-4">
+                           <MapPin className="h-5 w-5 mt-1 text-primary flex-shrink-0" />
+                            <div>
+                                <p className="font-semibold">Location Details</p>
+                                <p className="text-muted-foreground">{item.landmark}, {item.location}</p>
+                            </div>
+                        </div>
+                    )}
                     
                     <Separator />
 

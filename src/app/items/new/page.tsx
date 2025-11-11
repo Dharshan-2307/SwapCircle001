@@ -36,6 +36,7 @@ const itemSchema = z.object({
            .refine(file => file.size < MAX_FILE_SIZE, `Image must be less than ${MAX_FILE_SIZE / 1024 / 1024}MB.`),
   description: z.string().min(10, "Description must be at least 10 characters long."),
   location: z.string().min(1, "Please select a location."),
+  landmark: z.string().optional(),
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
@@ -57,6 +58,7 @@ export default function NewItemPage() {
             name: "",
             description: "",
             location: "",
+            landmark: "",
         },
     });
 
@@ -103,6 +105,7 @@ export default function NewItemPage() {
                 condition: data.condition,
                 description: data.description,
                 location: data.location,
+                landmark: data.landmark,
                 imageUrl: url,
                 thumbnailUrl: thumbUrl,
                 ownerId: user.uid,
@@ -314,7 +317,7 @@ export default function NewItemPage() {
                             name="location"
                             render={({ field }) => (
                                 <FormItem className="flex flex-col">
-                                    <FormLabel>Location</FormLabel>
+                                    <FormLabel>Location (City)</FormLabel>
                                      <Popover open={openLocationPopover} onOpenChange={setOpenLocationPopover}>
                                         <PopoverTrigger asChild>
                                             <FormControl>
@@ -352,6 +355,19 @@ export default function NewItemPage() {
                                             </Command>
                                         </PopoverContent>
                                     </Popover>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="landmark"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Landmark or Area (Optional)</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="e.g., Near City Park" {...field} />
+                                    </FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )}

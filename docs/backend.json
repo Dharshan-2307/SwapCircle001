@@ -74,7 +74,8 @@
         "ownerUsername": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the item was listed." },
         "status": { "type": "string", "enum": ["available", "traded"], "description": "The current status of the item." },
-        "location": { "type": "string", "description": "The location where the item is located." }
+        "location": { "type": "string", "description": "The city where the item is located." },
+        "landmark": { "type": "string", "description": "A nearby landmark or specific area for the item." }
       },
       "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt", "status", "location"]
     },
