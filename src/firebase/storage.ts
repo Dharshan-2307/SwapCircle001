@@ -3,7 +3,7 @@ export async function uploadImage(file: File): Promise<{ url: string; thumbUrl: 
     const formData = new FormData();
     formData.append('image', file);
 
-    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
+    const apiKey = "e691cf0043f437ae9a1b12cc002b5d61";
 
     if (!apiKey) {
       throw new Error('ImgBB API key is not configured');
