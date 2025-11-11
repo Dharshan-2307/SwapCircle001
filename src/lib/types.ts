@@ -14,7 +14,7 @@ export type Item = {
   createdAt: any; // Firestore Timestamp
   status: 'available' | 'traded';
   location: string;
-  landmark?: string;
+  landmark: string;
 };
 
 export type UserProfile = {

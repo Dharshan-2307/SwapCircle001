@@ -77,7 +77,7 @@
         "location": { "type": "string", "description": "The city where the item is located." },
         "landmark": { "type": "string", "description": "A nearby landmark or specific area for the item." }
       },
-      "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt", "status", "location"]
+      "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt", "status", "location", "landmark"]
     },
     "Review": {
       "title": "Review",

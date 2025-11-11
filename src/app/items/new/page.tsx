@@ -36,7 +36,7 @@ const itemSchema = z.object({
            .refine(file => file.size < MAX_FILE_SIZE, `Image must be less than ${MAX_FILE_SIZE / 1024 / 1024}MB.`),
   description: z.string().min(10, "Description must be at least 10 characters long."),
   location: z.string().min(1, "Please select a location."),
-  landmark: z.string().optional(),
+  landmark: z.string().min(3, "Landmark must be at least 3 characters long."),
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
@@ -364,7 +364,7 @@ export default function NewItemPage() {
                             name="landmark"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Landmark or Area (Optional)</FormLabel>
+                                    <FormLabel>Landmark or Area</FormLabel>
                                     <FormControl>
                                         <Input placeholder="e.g., Near City Park" {...field} />
                                     </FormControl>
