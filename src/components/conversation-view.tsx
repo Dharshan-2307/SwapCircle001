@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2 } from "lucide-react";
-import { useFirestore } from "@/firebase";
+import { useFirestore, useCollection } from "@/firebase";
 import { collection, query, orderBy, addDoc, serverTimestamp, doc, writeBatch, updateDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState } from "react";
@@ -89,14 +89,12 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         if (!firestore) return;
         const tradeRef = doc(firestore, 'trades', trade.id);
         const userMarkedField = isProposer ? 'proposerReturned' : 'receiverReturned';
-        updateDocumentNonBlocking(tradeRef, { [userMarkedField]: true });
-
-        // Check if the other user has also marked as returned
+        
         const otherUserMarkedField = isProposer ? 'receiverReturned' : 'proposerReturned';
         if (trade[otherUserMarkedField]) {
-            // If both marked, complete the process
+            // If the other user has already marked, we can finalize.
             const batch = writeBatch(firestore);
-            batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp() });
+            batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [userMarkedField]: true });
             
             const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
             batch.update(proposerItemRef, { status: 'available' });
@@ -111,6 +109,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                  toast({ variant: 'destructive', title: 'Error', description: 'Could not finalize the return.' });
             }
         } else {
+            // If the other user hasn't marked yet, just mark for this user.
+            updateDocumentNonBlocking(tradeRef, { [userMarkedField]: true });
             toast({ title: "Return Confirmed", description: "Waiting for the other user to confirm the return." });
         }
     };
@@ -203,7 +203,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     )}
                     {trade.status === 'completed' && (
                          <div className="flex gap-2 mt-4">
-                            <Button className="flex-1" variant="outline" disabled>Trade Completed!</Button>
+                            <Button className="w-full mt-4" variant="outline" disabled>Trade Completed!</Button>
                             {!hasUserReviewed ? (
                                  <Button className="flex-1" onClick={() => setReviewDialogOpen(true)}>
                                     <Star className="mr-2 h-4 w-4" />
@@ -252,5 +252,3 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         </>
     );
 }
-
-    
