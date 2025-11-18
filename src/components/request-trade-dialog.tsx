@@ -87,11 +87,11 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         updatedAt: serverTimestamp(),
         reviewedByProposer: false,
         reviewedByReceiver: false,
-        tradeType: proposerItem.tradePreference,
+        tradeType: receiverItem.tradePreference,
     };
     
-    if (proposerItem.tradePreference === 'temporary') {
-        tradeDoc.durationDays = proposerItem.loanDurationDays;
+    if (receiverItem.tradePreference === 'temporary') {
+        tradeDoc.durationDays = receiverItem.loanDurationDays;
         tradeDoc.proposerReturned = false;
         tradeDoc.receiverReturned = false;
     }
