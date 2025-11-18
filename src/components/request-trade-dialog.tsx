@@ -14,7 +14,7 @@ import { Item, UserProfile } from "@/lib/types";
 import { useUser, useCollection, useFirestore } from "@/firebase";
 import { collection, query, where, addDoc, serverTimestamp } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Image from "next/image";
 import { Card, CardContent } from "./ui/card";
 import { cn } from "@/lib/utils";
@@ -43,16 +43,24 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
 
   const userItemsQuery = useMemoFirebase(() => {
     if (!user) return null;
+    // We filter by ownerId and status here. We'll filter by trade preference on the client.
     return query(collection(firestore, "items"), where("ownerId", "==", user.uid), where("status", "==", "available"));
   }, [firestore, user]);
 
-  const { data: userItems, isLoading } = useCollection<Item>(userItemsQuery);
+  const { data: allUserItems, isLoading } = useCollection<Item>(userItemsQuery);
+
+  const compatibleUserItems = useMemo(() => {
+    if (!allUserItems) return [];
+    return allUserItems.filter(item => item.tradePreference === receiverItem.tradePreference);
+  }, [allUserItems, receiverItem.tradePreference]);
+
+
   const tradesCollection = useMemoFirebase(() => collection(firestore, 'trades'), [firestore]);
 
   const handleProposeTrade = async () => {
     if (!user || !selectedItemId || !tradesCollection) return;
 
-    const proposerItem = userItems?.find(item => item.id === selectedItemId);
+    const proposerItem = compatibleUserItems?.find(item => item.id === selectedItemId);
 
     if (!proposerItem) {
         toast({ variant: "destructive", title: "Error", description: "Selected item not found." });
@@ -127,12 +135,15 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         
         <div className="space-y-4">
             <div>
-                <Label>Select one of your items to offer in exchange:</Label>
+                <Label>Select an item to offer:</Label>
+                <p className="text-sm text-muted-foreground mt-1">
+                    Only your items listed for a <span className="font-semibold">{receiverItem.tradePreference}</span> swap are shown.
+                </p>
                 <div className="max-h-[30vh] overflow-y-auto p-1 -mx-1 mt-2">
                 {isLoading && <p>Loading your items...</p>}
-                {!isLoading && userItems && userItems.length > 0 ? (
+                {!isLoading && compatibleUserItems && compatibleUserItems.length > 0 ? (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                        {userItems.map(item => (
+                        {compatibleUserItems.map(item => (
                             <Card 
                                 key={item.id} 
                                 onClick={() => setSelectedItemId(item.id)}
@@ -150,7 +161,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
                     </div>
                 ) : (
                     <div className="text-center py-8">
-                        <p className="text-muted-foreground mb-4">You have no available items to trade.</p>
+                        <p className="text-muted-foreground mb-4">You have no available items for a {receiverItem.tradePreference} swap.</p>
                         <Button asChild>
                             <Link href="/items/new"><PlusCircle className="mr-2"/> List a New Item</Link>
                         </Button>
