@@ -87,11 +87,11 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         updatedAt: serverTimestamp(),
         reviewedByProposer: false,
         reviewedByReceiver: false,
-        tradeType: receiverItem.tradePreference,
+        tradeType: proposerItem.tradePreference,
     };
     
-    if (receiverItem.tradePreference === 'temporary') {
-        tradeDoc.durationDays = receiverItem.loanDurationDays;
+    if (proposerItem.tradePreference === 'temporary') {
+        tradeDoc.durationDays = proposerItem.loanDurationDays;
         tradeDoc.proposerReturned = false;
         tradeDoc.receiverReturned = false;
     }
@@ -128,7 +128,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         <DialogHeader>
           <DialogTitle>Request Trade with {receiver.username}</DialogTitle>
           <DialogDescription>
-            You are requesting a {receiverItem.tradePreference} trade for <span className="font-semibold text-foreground">{receiverItem.name}</span>.
+            You are requesting a {receiverItem.tradePreference} swap for <span className="font-semibold text-foreground">{receiverItem.name}</span>.
             {receiverItem.tradePreference === 'temporary' && ` The proposed swap duration is ${receiverItem.loanDurationDays} days.`}
           </DialogDescription>
         </DialogHeader>
