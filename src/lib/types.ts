@@ -15,6 +15,8 @@ export type Item = {
   status: 'available' | 'traded' | 'on-loan';
   location: string;
   landmark: string;
+  tradePreference: 'permanent' | 'temporary';
+  loanDurationDays?: number;
 };
 
 export type UserProfile = {

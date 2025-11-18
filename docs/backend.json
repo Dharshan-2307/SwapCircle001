@@ -75,9 +75,11 @@
         "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the item was listed." },
         "status": { "type": "string", "enum": ["available", "traded", "on-loan"], "description": "The current status of the item." },
         "location": { "type": "string", "description": "The city where the item is located." },
-        "landmark": { "type": "string", "description": "A nearby landmark or specific area for the item." }
+        "landmark": { "type": "string", "description": "A nearby landmark or specific area for the item." },
+        "tradePreference": { "type": "string", "enum": ["permanent", "temporary"], "description": "The user's preference for trading this item." },
+        "loanDurationDays": { "type": "number", "description": "If tradePreference is temporary, the duration of the loan in days." }
       },
-      "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt", "status", "location", "landmark"]
+      "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt", "status", "location", "landmark", "tradePreference"]
     },
     "Review": {
       "title": "Review",

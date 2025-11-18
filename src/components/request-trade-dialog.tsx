@@ -25,8 +25,6 @@ import Link from "next/link";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Textarea } from "./ui/textarea";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
-import { Input } from "./ui/input";
 
 type RequestTradeDialogProps = {
   isOpen: boolean;
@@ -42,8 +40,6 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [tradeType, setTradeType] = useState<'permanent' | 'temporary'>('permanent');
-  const [duration, setDuration] = useState<number | undefined>();
 
   const userItemsQuery = useMemoFirebase(() => {
     if (!user) return null;
@@ -55,11 +51,6 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
 
   const handleProposeTrade = async () => {
     if (!user || !selectedItemId || !tradesCollection) return;
-    
-    if (tradeType === 'temporary' && (!duration || duration <= 0)) {
-        toast({ variant: "destructive", title: "Invalid Duration", description: "Please enter a valid number of days for the loan." });
-        return;
-    }
 
     const proposerItem = userItems?.find(item => item.id === selectedItemId);
 
@@ -88,11 +79,11 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         updatedAt: serverTimestamp(),
         reviewedByProposer: false,
         reviewedByReceiver: false,
-        tradeType: tradeType,
+        tradeType: receiverItem.tradePreference,
     };
     
-    if (tradeType === 'temporary') {
-        tradeDoc.durationDays = duration;
+    if (receiverItem.tradePreference === 'temporary') {
+        tradeDoc.durationDays = receiverItem.loanDurationDays;
         tradeDoc.proposerReturned = false;
         tradeDoc.receiverReturned = false;
     }
@@ -129,39 +120,12 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         <DialogHeader>
           <DialogTitle>Request Trade with {receiver.username}</DialogTitle>
           <DialogDescription>
-            You are requesting to trade for <span className="font-semibold text-foreground">{receiverItem.name}</span>.
+            You are requesting a {receiverItem.tradePreference} trade for <span className="font-semibold text-foreground">{receiverItem.name}</span>.
+            {receiverItem.tradePreference === 'temporary' && ` The proposed loan duration is ${receiverItem.loanDurationDays} days.`}
           </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4">
-            <div className="space-y-2">
-                <Label>Trade Type</Label>
-                <RadioGroup defaultValue="permanent" value={tradeType} onValueChange={(value: 'permanent' | 'temporary') => setTradeType(value)}>
-                    <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="permanent" id="permanent" />
-                        <Label htmlFor="permanent">Permanent Swap</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="temporary" id="temporary" />
-                        <Label htmlFor="temporary">Temporary Loan</Label>
-                    </div>
-                </RadioGroup>
-            </div>
-            
-            {tradeType === 'temporary' && (
-                <div className="space-y-2">
-                    <Label htmlFor="duration">Loan Duration (in days)</Label>
-                    <Input 
-                        id="duration" 
-                        type="number"
-                        placeholder="e.g., 7" 
-                        value={duration || ''}
-                        onChange={(e) => setDuration(parseInt(e.target.value, 10))}
-                        min="1"
-                    />
-                </div>
-            )}
-
             <div>
                 <Label>Select one of your items to offer in exchange:</Label>
                 <div className="max-h-[30vh] overflow-y-auto p-1 -mx-1 mt-2">
@@ -219,5 +183,3 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
     </Dialog>
   );
 }
-
-    

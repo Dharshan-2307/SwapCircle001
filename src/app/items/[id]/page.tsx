@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 import Link from "next/link";
-import { Star, Award, MapPin, ChevronRight, AlertTriangle, LogIn } from "lucide-react";
+import { Star, Award, MapPin, ChevronRight, AlertTriangle, LogIn, CalendarClock } from "lucide-react";
 import { useDoc, useUser } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useFirestore, useMemoFirebase } from "@/firebase/provider";
@@ -116,6 +116,17 @@ export default function ItemDetailPage() {
                             <Badge variant="secondary">{item.category}</Badge>
                             <Badge variant="outline">{item.condition}</Badge>
                             {itemLocation && <Badge variant="outline" className="flex items-center gap-1"><MapPin className="h-3 w-3"/>{itemLocation}</Badge>}
+                        </div>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
+                        <CalendarClock className="h-5 w-5 mt-1 text-primary flex-shrink-0" />
+                        <div>
+                            <p className="font-semibold">Trade Preference</p>
+                            {item.tradePreference === 'temporary' ? (
+                                <p className="text-muted-foreground">Temporary Loan ({item.loanDurationDays} days)</p>
+                            ) : (
+                                <p className="text-muted-foreground">Permanent Swap</p>
+                            )}
                         </div>
                     </div>
                     <p className="text-muted-foreground text-base">{item.description}</p>

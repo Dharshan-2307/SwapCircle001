@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { locations } from "@/lib/locations";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 const categories = ['Electronics', 'Sports', 'Music', 'Fashion', 'Home', 'Books', 'Other'];
 const conditions = ['New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
@@ -37,6 +38,16 @@ const itemSchema = z.object({
   description: z.string().min(10, "Description must be at least 10 characters long."),
   location: z.string().min(1, "Please select a location."),
   landmark: z.string().min(3, "Landmark must be at least 3 characters long."),
+  tradePreference: z.enum(['permanent', 'temporary'], { required_error: "Please select a trade type." }),
+  loanDurationDays: z.number().optional(),
+}).refine(data => {
+    if (data.tradePreference === 'temporary') {
+        return data.loanDurationDays !== undefined && data.loanDurationDays > 0;
+    }
+    return true;
+}, {
+    message: "Please enter a valid loan duration.",
+    path: ["loanDurationDays"],
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
@@ -59,8 +70,11 @@ export default function NewItemPage() {
             description: "",
             location: "",
             landmark: "",
+            tradePreference: 'permanent',
         },
     });
+    
+    const tradePreference = form.watch('tradePreference');
 
     useEffect(() => {
         if (!isUserLoading && !user) {
@@ -99,7 +113,7 @@ export default function NewItemPage() {
             const { url, thumbUrl } = await uploadImage(data.image);
 
             // Step 2: Add the document to Firestore with the image URLs.
-            await addDoc(itemsCollection, {
+            const itemData: any = {
                 name: data.name,
                 category: data.category,
                 condition: data.condition,
@@ -112,8 +126,15 @@ export default function NewItemPage() {
                 ownerUsername: user.displayName || user.email?.split('@')[0],
                 createdAt: serverTimestamp(),
                 imageHint: 'custom item',
-                status: 'available'
-            });
+                status: 'available',
+                tradePreference: data.tradePreference,
+            };
+
+            if (data.tradePreference === 'temporary') {
+                itemData.loanDurationDays = data.loanDurationDays;
+            }
+
+            await addDoc(itemsCollection, itemData);
             
             // Step 3: Show success and redirect only after both steps complete.
             toast({
@@ -312,6 +333,61 @@ export default function NewItemPage() {
                                 </FormItem>
                             )}
                         />
+
+                        <FormField
+                            control={form.control}
+                            name="tradePreference"
+                            render={({ field }) => (
+                                <FormItem className="space-y-3">
+                                    <FormLabel>Trade Preference</FormLabel>
+                                    <FormControl>
+                                        <RadioGroup
+                                            onValueChange={field.onChange}
+                                            defaultValue={field.value}
+                                            className="flex flex-col space-y-1"
+                                        >
+                                            <FormItem className="flex items-center space-x-3 space-y-0">
+                                                <FormControl>
+                                                    <RadioGroupItem value="permanent" />
+                                                </FormControl>
+                                                <FormLabel className="font-normal">Permanent Swap</FormLabel>
+                                            </FormItem>
+                                            <FormItem className="flex items-center space-x-3 space-y-0">
+                                                <FormControl>
+                                                    <RadioGroupItem value="temporary" />
+                                                </FormControl>
+                                                <FormLabel className="font-normal">Temporary Loan</FormLabel>
+                                            </FormItem>
+                                        </RadioGroup>
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
+                        {tradePreference === 'temporary' && (
+                            <FormField
+                                control={form.control}
+                                name="loanDurationDays"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Loan Duration (in days)</FormLabel>
+                                        <FormControl>
+                                            <Input 
+                                                type="number" 
+                                                placeholder="e.g., 7" 
+                                                min="1"
+                                                {...field} 
+                                                onChange={e => field.onChange(parseInt(e.target.value, 10))}
+                                            />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        )}
+
+
                         <FormField
                             control={form.control}
                             name="location"
