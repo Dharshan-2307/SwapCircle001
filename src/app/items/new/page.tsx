@@ -39,10 +39,10 @@ const itemSchema = z.object({
   location: z.string().min(1, "Please select a location."),
   landmark: z.string().min(3, "Landmark must be at least 3 characters long."),
   tradePreference: z.enum(['permanent', 'temporary'], { required_error: "Please select a trade type." }),
-  loanDurationDays: z.number().optional(),
+  loanDurationDays: z.number().min(1, "Duration must be at least 1 day.").max(180, "Duration cannot exceed 180 days.").optional(),
 }).refine(data => {
     if (data.tradePreference === 'temporary') {
-        return data.loanDurationDays !== undefined && data.loanDurationDays > 0;
+        return data.loanDurationDays !== undefined;
     }
     return true;
 }, {
@@ -376,8 +376,9 @@ export default function NewItemPage() {
                                         <FormControl>
                                             <Input 
                                                 type="number" 
-                                                placeholder="e.g., 7" 
+                                                placeholder="e.g., 7 (max 180)" 
                                                 min="1"
+                                                max="180"
                                                 {...field}
                                                 value={field.value ?? ''}
                                                 onChange={e => field.onChange(parseInt(e.target.value, 10) || undefined)}
