@@ -71,6 +71,7 @@ export default function NewItemPage() {
             location: "",
             landmark: "",
             tradePreference: 'permanent',
+            loanDurationDays: undefined,
         },
     });
     
@@ -377,8 +378,9 @@ export default function NewItemPage() {
                                                 type="number" 
                                                 placeholder="e.g., 7" 
                                                 min="1"
-                                                {...field} 
-                                                onChange={e => field.onChange(parseInt(e.target.value, 10))}
+                                                {...field}
+                                                value={field.value ?? ''}
+                                                onChange={e => field.onChange(parseInt(e.target.value, 10) || undefined)}
                                             />
                                         </FormControl>
                                         <FormMessage />
