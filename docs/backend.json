@@ -123,7 +123,7 @@
         "proposerReturned": { "type": "boolean" },
         "receiverReturned": { "type": "boolean" }
       },
-      "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt", "tradeType"]
+      "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt"]
     },
      "TradeHistory": {
       "title": "TradeHistory",
@@ -235,5 +235,3 @@
     }
   }
 }
-
-    

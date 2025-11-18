@@ -43,16 +43,18 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
 
   const userItemsQuery = useMemoFirebase(() => {
     if (!user) return null;
-    // We filter by ownerId and status here. We'll filter by trade preference on the client.
     return query(collection(firestore, "items"), where("ownerId", "==", user.uid), where("status", "==", "available"));
   }, [firestore, user]);
 
   const { data: allUserItems, isLoading } = useCollection<Item>(userItemsQuery);
 
+  // If the item being requested has no preference, default to 'permanent'
+  const receiverTradePreference = receiverItem.tradePreference || 'permanent';
+
   const compatibleUserItems = useMemo(() => {
     if (!allUserItems) return [];
-    return allUserItems.filter(item => item.tradePreference === receiverItem.tradePreference);
-  }, [allUserItems, receiverItem.tradePreference]);
+    return allUserItems.filter(item => (item.tradePreference || 'permanent') === receiverTradePreference);
+  }, [allUserItems, receiverTradePreference]);
 
 
   const tradesCollection = useMemoFirebase(() => collection(firestore, 'trades'), [firestore]);
@@ -87,10 +89,10 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         updatedAt: serverTimestamp(),
         reviewedByProposer: false,
         reviewedByReceiver: false,
-        tradeType: receiverItem.tradePreference,
+        tradeType: receiverTradePreference,
     };
     
-    if (receiverItem.tradePreference === 'temporary') {
+    if (receiverTradePreference === 'temporary') {
         tradeDoc.durationDays = receiverItem.loanDurationDays;
         tradeDoc.proposerReturned = false;
         tradeDoc.receiverReturned = false;
@@ -128,8 +130,8 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         <DialogHeader>
           <DialogTitle>Request Trade with {receiver.username}</DialogTitle>
           <DialogDescription>
-            You are requesting a {receiverItem.tradePreference} swap for <span className="font-semibold text-foreground">{receiverItem.name}</span>.
-            {receiverItem.tradePreference === 'temporary' && ` The proposed swap duration is ${receiverItem.loanDurationDays} days.`}
+            You are requesting a {receiverTradePreference} swap for <span className="font-semibold text-foreground">{receiverItem.name}</span>.
+            {receiverTradePreference === 'temporary' && ` The proposed swap duration is ${receiverItem.loanDurationDays} days.`}
           </DialogDescription>
         </DialogHeader>
         
@@ -137,7 +139,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
             <div>
                 <Label>Select an item to offer:</Label>
                 <p className="text-sm text-muted-foreground mt-1">
-                    Only your items listed for a <span className="font-semibold">{receiverItem.tradePreference}</span> swap are shown.
+                    Only your items listed for a <span className="font-semibold">{receiverTradePreference}</span> swap are shown.
                 </p>
                 <div className="max-h-[30vh] overflow-y-auto p-1 -mx-1 mt-2">
                 {isLoading && <p>Loading your items...</p>}
@@ -161,7 +163,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
                     </div>
                 ) : (
                     <div className="text-center py-8">
-                        <p className="text-muted-foreground mb-4">You have no available items for a {receiverItem.tradePreference} swap.</p>
+                        <p className="text-muted-foreground mb-4">You have no available items for a {receiverTradePreference} swap.</p>
                         <Button asChild>
                             <Link href="/items/new"><PlusCircle className="mr-2"/> List a New Item</Link>
                         </Button>

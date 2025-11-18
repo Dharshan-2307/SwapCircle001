@@ -53,7 +53,7 @@ export type Trade = {
   message?: string;
   reviewedByProposer: boolean;
   reviewedByReceiver: boolean;
-  tradeType: 'permanent' | 'temporary';
+  tradeType?: 'permanent' | 'temporary';
   durationDays?: number;
   proposerReturned?: boolean;
   receiverReturned?: boolean;
