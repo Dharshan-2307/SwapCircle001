@@ -25,6 +25,8 @@ import Link from "next/link";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Textarea } from "./ui/textarea";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
+import { Input } from "./ui/input";
 
 type RequestTradeDialogProps = {
   isOpen: boolean;
@@ -40,6 +42,8 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [tradeType, setTradeType] = useState<'permanent' | 'temporary'>('permanent');
+  const [duration, setDuration] = useState<number | undefined>();
 
   const userItemsQuery = useMemoFirebase(() => {
     if (!user) return null;
@@ -52,6 +56,11 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
   const handleProposeTrade = async () => {
     if (!user || !selectedItemId || !tradesCollection) return;
     
+    if (tradeType === 'temporary' && (!duration || duration <= 0)) {
+        toast({ variant: "destructive", title: "Invalid Duration", description: "Please enter a valid number of days for the loan." });
+        return;
+    }
+
     const proposerItem = userItems?.find(item => item.id === selectedItemId);
 
     if (!proposerItem) {
@@ -61,7 +70,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
     
     setIsSubmitting(true);
 
-    const tradeDoc = {
+    const tradeDoc: any = {
         proposerId: user.uid,
         proposerUsername: user.displayName || user.email,
         proposerItemId: proposerItem.id,
@@ -79,9 +88,15 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         updatedAt: serverTimestamp(),
         reviewedByProposer: false,
         reviewedByReceiver: false,
+        tradeType: tradeType,
     };
+    
+    if (tradeType === 'temporary') {
+        tradeDoc.durationDays = duration;
+        tradeDoc.proposerReturned = false;
+        tradeDoc.receiverReturned = false;
+    }
 
-    // Use non-blocking update to get contextual errors
     const newTradePromise = addDocumentNonBlocking(tradesCollection, tradeDoc);
 
     newTradePromise.then(newTradeRef => {
@@ -100,11 +115,9 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
           onOpenChange(false);
           router.push("/inbox");
         } else {
-           // The error is handled by the global listener, but we should stop the loading state
            setIsSubmitting(false);
         }
     }).catch(() => {
-        // This catch is for any other potential errors, though the permission error is handled by addDocumentNonBlocking
         setIsSubmitting(false);
     });
   };
@@ -121,9 +134,37 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         </DialogHeader>
         
         <div className="space-y-4">
+            <div className="space-y-2">
+                <Label>Trade Type</Label>
+                <RadioGroup defaultValue="permanent" value={tradeType} onValueChange={(value: 'permanent' | 'temporary') => setTradeType(value)}>
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="permanent" id="permanent" />
+                        <Label htmlFor="permanent">Permanent Swap</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="temporary" id="temporary" />
+                        <Label htmlFor="temporary">Temporary Loan</Label>
+                    </div>
+                </RadioGroup>
+            </div>
+            
+            {tradeType === 'temporary' && (
+                <div className="space-y-2">
+                    <Label htmlFor="duration">Loan Duration (in days)</Label>
+                    <Input 
+                        id="duration" 
+                        type="number"
+                        placeholder="e.g., 7" 
+                        value={duration || ''}
+                        onChange={(e) => setDuration(parseInt(e.target.value, 10))}
+                        min="1"
+                    />
+                </div>
+            )}
+
             <div>
                 <Label>Select one of your items to offer in exchange:</Label>
-                <div className="max-h-[40vh] overflow-y-auto p-1 -mx-1 mt-2">
+                <div className="max-h-[30vh] overflow-y-auto p-1 -mx-1 mt-2">
                 {isLoading && <p>Loading your items...</p>}
                 {!isLoading && userItems && userItems.length > 0 ? (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">

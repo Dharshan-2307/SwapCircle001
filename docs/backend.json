@@ -73,7 +73,7 @@
         "ownerId": { "type": "string", "description": "The UID of the user who owns the item." },
         "ownerUsername": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the item was listed." },
-        "status": { "type": "string", "enum": ["available", "traded"], "description": "The current status of the item." },
+        "status": { "type": "string", "enum": ["available", "traded", "on-loan"], "description": "The current status of the item." },
         "location": { "type": "string", "description": "The city where the item is located." },
         "landmark": { "type": "string", "description": "A nearby landmark or specific area for the item." }
       },
@@ -111,13 +111,17 @@
         "receiverItemName": { "type": "string" },
         "receiverItemImageUrl": { "type": "string" },
         "receiverItem": { "$ref": "#/entities/Item" },
-        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed"], "description": "The current status of the trade." },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed", "return-pending"], "description": "The current status of the trade." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
         "reviewedByProposer": { "type": "boolean" },
-        "reviewedByReceiver": { "type": "boolean" }
+        "reviewedByReceiver": { "type": "boolean" },
+        "tradeType": { "type": "string", "enum": ["permanent", "temporary"], "description": "The type of trade." },
+        "durationDays": { "type": "number", "description": "The duration of the loan in days, if the trade is temporary." },
+        "proposerReturned": { "type": "boolean" },
+        "receiverReturned": { "type": "boolean" }
       },
-      "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt"]
+      "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt", "tradeType"]
     },
      "TradeHistory": {
       "title": "TradeHistory",
@@ -229,3 +233,5 @@
     }
   }
 }
+
+    

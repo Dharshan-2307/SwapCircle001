@@ -3,19 +3,20 @@
 
 import { Trade, Message } from "@/lib/types";
 import Image from "next/image";
-import { Card, CardContent } from "./ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff } from "lucide-react";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, query, orderBy, addDoc, serverTimestamp, doc, writeBatch } from "firebase/firestore";
+import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2 } from "lucide-react";
+import { useFirestore } from "@/firebase";
+import { collection, query, orderBy, addDoc, serverTimestamp, doc, writeBatch, updateDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState } from "react";
 import { ScrollArea } from "./ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useToast } from "@/hooks/use-toast";
 import ReviewDialog from "./review-dialog";
+import { Badge } from "./ui/badge";
 
 type ConversationViewProps = {
     trade: Trade;
@@ -38,9 +39,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     }, [firestore, trade.id]);
 
     const { data: messages, isLoading } = useCollection<Message>(messagesQuery);
-    
     const messagesCollection = useMemoFirebase(() => collection(firestore, 'trades', trade.id, 'messages'), [firestore, trade.id]);
-
 
     const handleSendMessage = () => {
         if (!newMessage.trim()) return;
@@ -57,32 +56,71 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
     const handleCompleteTrade = async () => {
         if (!firestore) return;
-        
         const batch = writeBatch(firestore);
-
         const tradeRef = doc(firestore, 'trades', trade.id);
-        batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp() });
-        
-        const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-        batch.update(proposerItemRef, { status: 'traded' });
 
-        const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-        batch.update(receiverItemRef, { status: 'traded' });
+        if (trade.tradeType === 'permanent') {
+            batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp() });
+            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+            batch.update(proposerItemRef, { status: 'traded' });
+            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+            batch.update(receiverItemRef, { status: 'traded' });
+        } else { // Temporary trade
+            batch.update(tradeRef, { status: 'return-pending', updatedAt: serverTimestamp() });
+            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+            batch.update(proposerItemRef, { status: 'on-loan' });
+            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+            batch.update(receiverItemRef, { status: 'on-loan' });
+        }
         
         try {
             await batch.commit();
-            toast({ title: "Trade Completed! ✅", description: "You can now leave a review for the other user." });
+            const toastMessage = trade.tradeType === 'permanent'
+                ? "Trade Completed! ✅ You can now leave a review."
+                : "Loan Started! 🤝 Items are now marked as 'on-loan'.";
+            toast({ title: toastMessage });
         } catch (error: any) {
-            toast({ variant: "destructive", title: "Error", description: "Could not complete the trade. Please try again." });
+            toast({ variant: "destructive", title: "Error", description: "Could not update the trade. Please try again." });
             console.error("Error completing trade: ", error);
         }
     };
     
+    const handleReturn = async () => {
+        if (!firestore) return;
+        const tradeRef = doc(firestore, 'trades', trade.id);
+        const userMarkedField = isProposer ? 'proposerReturned' : 'receiverReturned';
+        updateDocumentNonBlocking(tradeRef, { [userMarkedField]: true });
+
+        // Check if the other user has also marked as returned
+        const otherUserMarkedField = isProposer ? 'receiverReturned' : 'proposerReturned';
+        if (trade[otherUserMarkedField]) {
+            // If both marked, complete the process
+            const batch = writeBatch(firestore);
+            batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp() });
+            
+            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+            batch.update(proposerItemRef, { status: 'available' });
+
+            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+            batch.update(receiverItemRef, { status: 'available' });
+
+            try {
+                await batch.commit();
+                toast({ title: "Items Returned!", description: "The loan is now complete. You can leave a review." });
+            } catch (e) {
+                 toast({ variant: 'destructive', title: 'Error', description: 'Could not finalize the return.' });
+            }
+        } else {
+            toast({ title: "Return Confirmed", description: "Waiting for the other user to confirm the return." });
+        }
+    };
+
+
     const isReceiver = currentUserId === trade.receiverId;
     const isProposer = currentUserId === trade.proposerId;
     const otherUser = isProposer ? { id: trade.receiverId, username: trade.receiverUsername } : { id: trade.proposerId, username: trade.proposerUsername };
-    
     const hasUserReviewed = (isProposer && trade.reviewedByProposer) || (isReceiver && trade.reviewedByReceiver);
+    const userReturned = (isProposer && trade.proposerReturned) || (isReceiver && trade.receiverReturned);
 
     const getChatDisabledMessage = () => {
         switch (trade.status) {
@@ -108,8 +146,22 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             />
             <div className="flex flex-col h-full">
                 <header className="p-4 border-b">
-                    <Card>
-                        <CardContent className="p-4 flex items-center justify-between">
+                     <Card>
+                        <CardHeader className="p-4">
+                           <div className="flex justify-between items-start">
+                                <div>
+                                    <CardTitle className="capitalize">{trade.tradeType} Trade</CardTitle>
+                                    <CardDescription>Proposed on {new Date(trade.createdAt.seconds * 1000).toLocaleDateString()}</CardDescription>
+                                </div>
+                                {trade.tradeType === 'temporary' && (
+                                     <Badge variant="outline" className="flex items-center gap-2">
+                                        <CalendarDays className="h-4 w-4" />
+                                        {trade.durationDays} day loan
+                                    </Badge>
+                                )}
+                           </div>
+                        </CardHeader>
+                        <CardContent className="p-4 pt-0 flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <Image src={trade.receiverItem.imageUrl} alt={trade.receiverItem.name} width={50} height={50} className="rounded-md object-cover"/>
                                 <div>
@@ -137,7 +189,15 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                         <div className="flex gap-2 mt-4">
                             <Button className="flex-1" variant="secondary" onClick={handleCompleteTrade}>
                                 <CheckCircle className="mr-2 h-4 w-4" />
-                                Mark as Completed
+                                {trade.tradeType === 'permanent' ? 'Mark as Completed' : 'Start Loan Period'}
+                            </Button>
+                        </div>
+                    )}
+                    {trade.status === 'return-pending' && (
+                         <div className="flex gap-2 mt-4">
+                            <Button className="flex-1" variant="secondary" onClick={handleReturn} disabled={userReturned}>
+                                <Undo2 className="mr-2 h-4 w-4" />
+                                {userReturned ? 'Waiting for other user...' : 'Confirm Item Return'}
                             </Button>
                         </div>
                     )}
@@ -192,3 +252,5 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         </>
     );
 }
+
+    

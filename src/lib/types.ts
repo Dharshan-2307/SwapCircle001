@@ -12,7 +12,7 @@ export type Item = {
   ownerId: string;
   ownerUsername: string;
   createdAt: any; // Firestore Timestamp
-  status: 'available' | 'traded';
+  status: 'available' | 'traded' | 'on-loan';
   location: string;
   landmark: string;
 };
@@ -43,7 +43,7 @@ export type Trade = {
   receiverItemId: string;
   receiverItemName: string;
   receiverItemImageUrl: string;
-  status: 'pending' | 'accepted' | 'rejected' | 'completed';
+  status: 'pending' | 'accepted' | 'rejected' | 'completed' | 'return-pending';
   createdAt: any; // Firestore Timestamp
   updatedAt: any; // Firestore Timestamp
   proposerItem: Item;
@@ -51,6 +51,10 @@ export type Trade = {
   message?: string;
   reviewedByProposer: boolean;
   reviewedByReceiver: boolean;
+  tradeType: 'permanent' | 'temporary';
+  durationDays?: number;
+  proposerReturned?: boolean;
+  receiverReturned?: boolean;
 };
 
 export type TradeHistory = {
@@ -93,3 +97,5 @@ export type Review = {
     comment: string;
     createdAt: any; // Firestore Timestamp
 }
+
+    
