@@ -77,7 +77,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             await batch.commit();
             const toastMessage = trade.tradeType === 'permanent'
                 ? "Trade Completed! ✅ You can now leave a review."
-                : "Loan Started! 🤝 Items are now marked as 'on-loan'.";
+                : "Swap Period Started! 🤝 Items are now marked as 'on-loan'.";
             toast({ title: toastMessage });
         } catch (error: any) {
             toast({ variant: "destructive", title: "Error", description: "Could not update the trade. Please try again." });
@@ -104,7 +104,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
             try {
                 await batch.commit();
-                toast({ title: "Items Returned!", description: "The loan is now complete. You can leave a review." });
+                toast({ title: "Items Returned!", description: "The swap is now complete. You can leave a review." });
             } catch (e) {
                  toast({ variant: 'destructive', title: 'Error', description: 'Could not finalize the return.' });
             }
@@ -156,7 +156,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                                 {trade.tradeType === 'temporary' && (
                                      <Badge variant="outline" className="flex items-center gap-2">
                                         <CalendarDays className="h-4 w-4" />
-                                        {trade.durationDays} day loan
+                                        {trade.durationDays} day swap
                                     </Badge>
                                 )}
                            </div>
@@ -189,7 +189,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                         <div className="flex gap-2 mt-4">
                             <Button className="flex-1" variant="secondary" onClick={handleCompleteTrade}>
                                 <CheckCircle className="mr-2 h-4 w-4" />
-                                {trade.tradeType === 'permanent' ? 'Mark as Completed' : 'Start Loan Period'}
+                                {trade.tradeType === 'permanent' ? 'Mark as Completed' : 'Start Swap Period'}
                             </Button>
                         </div>
                     )}

@@ -123,7 +123,7 @@ export default function ItemDetailPage() {
                         <div>
                             <p className="font-semibold">Trade Preference</p>
                             {item.tradePreference === 'temporary' ? (
-                                <p className="text-muted-foreground">Temporary Loan ({item.loanDurationDays} days)</p>
+                                <p className="text-muted-foreground">Temporary Swap ({item.loanDurationDays} days)</p>
                             ) : (
                                 <p className="text-muted-foreground">Permanent Swap</p>
                             )}

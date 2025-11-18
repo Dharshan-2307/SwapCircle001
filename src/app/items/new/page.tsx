@@ -46,7 +46,7 @@ const itemSchema = z.object({
     }
     return true;
 }, {
-    message: "Please enter a valid loan duration.",
+    message: "Please enter a valid swap duration.",
     path: ["loanDurationDays"],
 });
 
@@ -356,7 +356,7 @@ export default function NewItemPage() {
                                                 <FormControl>
                                                     <RadioGroupItem value="temporary" />
                                                 </FormControl>
-                                                <FormLabel className="font-normal">Temporary Loan</FormLabel>
+                                                <FormLabel className="font-normal">Temporary Swap</FormLabel>
                                             </FormItem>
                                         </RadioGroup>
                                     </FormControl>
@@ -371,7 +371,7 @@ export default function NewItemPage() {
                                 name="loanDurationDays"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Loan Duration (in days)</FormLabel>
+                                        <FormLabel>Swap Duration (in days)</FormLabel>
                                         <FormControl>
                                             <Input 
                                                 type="number" 
