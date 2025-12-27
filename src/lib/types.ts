@@ -63,6 +63,7 @@ export type Trade = {
 
 export type TradeHistory = {
     id: string;
+    tradeId: string;
     proposerId: string;
     proposerUsername: string;
     proposerItemId: string;
@@ -70,15 +71,13 @@ export type TradeHistory = {
     proposerItemImageUrl: string;
     receiverId: string;
     receiverUsername: string;
-    receiverItemId: string;
     receiverItemName: string;
     receiverItemImageUrl: string;
-    status: 'pending' | 'accepted' | 'rejected' | 'completed';
+    status: 'completed' | 'rejected';
     createdAt: any; // Firestore Timestamp
     updatedAt: any; // Firestore Timestamp
     proposerItem: Item;
     receiverItem: Item;
-    message?: string;
     movedAt: any; // Firestore Timestamp
 }
 

@@ -8,7 +8,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass } from "lucide-react";
 import { useFirestore, useCollection } from "@/firebase";
-import { collection, query, orderBy, addDoc, serverTimestamp, doc, writeBatch } from "firebase/firestore";
+import { collection, query, orderBy, addDoc, serverTimestamp, doc, writeBatch, getDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState } from "react";
 import { ScrollArea } from "./ui/scroll-area";
@@ -69,7 +69,13 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             return;
         }
         
-        const otherUserAgreed = trade[`${otherUserRoleField}AgreedStart`];
+        const tradeDoc = await getDoc(tradeRef);
+        if (!tradeDoc.exists()) {
+            toast({ variant: "destructive", title: "Error", description: "Trade not found." });
+            return;
+        }
+        const currentTradeData = tradeDoc.data() as Trade;
+        const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedStart`];
 
         if (otherUserAgreed) {
             // This is the second user to agree. Start the swap.
@@ -100,28 +106,48 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const handlePermanentComplete = async () => {
         if (!firestore) return;
         const tradeRef = doc(firestore, 'trades', trade.id);
-
-        const alreadyAgreed = trade[`${userRoleField}AgreedStart`];
+        
+        const tradeDoc = await getDoc(tradeRef);
+        if (!tradeDoc.exists()) {
+            toast({ variant: "destructive", title: "Error", description: "Trade not found." });
+            return;
+        }
+        const currentTradeData = tradeDoc.data() as Trade;
+        
+        const alreadyAgreed = currentTradeData[`${userRoleField}AgreedStart`];
         if (alreadyAgreed) {
             toast({ title: "Already Confirmed", description: "You've already confirmed this trade as complete." });
             return;
         }
 
-        const otherUserAgreed = trade[`${otherUserRoleField}AgreedStart`];
+        const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedStart`];
         
         if (otherUserAgreed) {
             // This is the second user to agree. Finalize the trade.
             const batch = writeBatch(firestore);
-            batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
+            
+            // 1. Create entry in tradeHistory
+            const historyRef = doc(firestore, 'tradeHistory', trade.id);
+            const historyData = {
+                ...currentTradeData,
+                tradeId: trade.id,
+                status: 'completed',
+                movedAt: serverTimestamp()
+            };
+            batch.set(historyRef, historyData);
 
+            // 2. Update item statuses
             const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
             batch.update(proposerItemRef, { status: 'traded' });
             const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
             batch.update(receiverItemRef, { status: 'traded' });
+
+            // 3. Delete original trade doc
+            batch.delete(tradeRef);
             
             try {
                 await batch.commit();
-                toast({ title: "Trade Completed! ✅", description: "You can now leave a review." });
+                toast({ title: "Trade Completed! ✅", description: "This trade has been moved to your history. You can now leave a review." });
             } catch (error: any) {
                 toast({ variant: "destructive", title: "Error", description: "Could not update the trade. Please try again." });
                 console.error("Error completing trade: ", error);
@@ -138,23 +164,43 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         if (!firestore) return;
         const tradeRef = doc(firestore, 'trades', trade.id);
 
-        const alreadyAgreed = trade[`${userRoleField}AgreedReturn`];
+        const tradeDoc = await getDoc(tradeRef);
+        if (!tradeDoc.exists()) {
+            toast({ variant: "destructive", title: "Error", description: "Trade not found." });
+            return;
+        }
+        const currentTradeData = tradeDoc.data() as Trade;
+
+        const alreadyAgreed = currentTradeData[`${userRoleField}AgreedReturn`];
         if(alreadyAgreed) {
             toast({ title: "Already Confirmed", description: "You've already confirmed the item return." });
             return;
         }
 
-        const otherUserAgreed = trade[`${otherUserRoleField}AgreedReturn`];
+        const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedReturn`];
 
         if (otherUserAgreed) {
             // Second user confirms return. Finalize the trade.
-            const batch = writeBatch(firestore);
-            batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedReturn`]: true });
+             const batch = writeBatch(firestore);
             
+            // 1. Create entry in tradeHistory
+            const historyRef = doc(firestore, 'tradeHistory', trade.id);
+            const historyData = {
+                ...currentTradeData,
+                tradeId: trade.id,
+                status: 'completed',
+                movedAt: serverTimestamp()
+            };
+            batch.set(historyRef, historyData);
+
+            // 2. Update item statuses to available
             const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
             batch.update(proposerItemRef, { status: 'available' });
             const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
             batch.update(receiverItemRef, { status: 'available' });
+
+            // 3. Delete original trade doc
+            batch.delete(tradeRef);
 
             try {
                 await batch.commit();
@@ -376,4 +422,3 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         </>
     );
 }
-

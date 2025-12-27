@@ -132,22 +132,25 @@
       "description": "Represents a historical record of a trade that was accepted and moved from the active trades collection.",
       "type": "object",
       "properties": {
+        "tradeId": { "type": "string" },
         "proposerId": { "type": "string" },
         "proposerUsername": { "type": "string" },
         "proposerItemId": { "type": "string" },
         "proposerItemName": { "type": "string" },
         "proposerItemImageUrl": { "type": "string" },
+        "proposerItem": { "$ref": "#/entities/Item" },
         "receiverId": { "type": "string" },
         "receiverUsername": { "type": "string" },
         "receiverItemId": { "type": "string" },
         "receiverItemName": { "type": "string" },
         "receiverItemImageUrl": { "type": "string" },
-        "status": { "type": "string", "enum": ["accepted", "completed"] },
+        "receiverItem": { "$ref": "#/entities/Item" },
+        "status": { "type": "string", "enum": ["completed", "rejected"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
         "movedAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the trade was moved to history." }
       },
-      "required": ["proposerId", "proposerUsername", "proposerItemId", "receiverId", "receiverUsername", "receiverItemId", "status", "createdAt", "updatedAt", "movedAt"]
+      "required": ["tradeId", "proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt", "updatedAt", "movedAt"]
     },
     "Message": {
         "title": "Message",
@@ -257,5 +260,3 @@
     }
   }
 }
-
-    
