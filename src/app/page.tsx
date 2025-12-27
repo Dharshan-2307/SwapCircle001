@@ -10,7 +10,6 @@ import { collection, limit, query } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMemo } from "react";
-import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import {
   Accordion,
   AccordionContent,
@@ -19,6 +18,7 @@ import {
 } from "@/components/ui/accordion";
 import { Item } from "@/lib/types";
 import HeroSlider from "@/components/hero-slider";
+import HowItWorks from "@/components/how-it-works";
 
 export default function Home() {
   const firestore = useFirestore();
@@ -64,40 +64,7 @@ export default function Home() {
         <HeroSlider />
 
         {/* How It Works Section */}
-        <section className="py-24 bg-background">
-            <div className="container mx-auto px-4 md:px-6">
-                <div className="space-y-4 text-center mb-12">
-                    <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl">How It Works</h2>
-                    <p className="text-muted-foreground md:text-xl/relaxed">Swapping made simple in four easy steps.</p>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                    <Card className="text-center">
-                        <CardContent className="space-y-2 p-6">
-                            <CardTitle>1. List Your Item</CardTitle>
-                            <p className="text-muted-foreground">Take a photo, add a description, and post something you're ready to part with.</p>
-                        </CardContent>
-                    </Card>
-                     <Card className="text-center">
-                        <CardContent className="space-y-2 p-6">
-                            <CardTitle>2. Browse & Discover</CardTitle>
-                            <p className="text-muted-foreground">Explore a wide variety of items listed by others in the community.</p>
-                        </CardContent>
-                    </Card>
-                     <Card className="text-center">
-                        <CardContent className="space-y-2 p-6">
-                            <CardTitle>3. Propose a Trade</CardTitle>
-                            <p className="text-muted-foreground">Found something you like? Offer one of your items in exchange.</p>
-                        </CardContent>
-                    </Card>
-                     <Card className="text-center">
-                        <CardContent className="space-y-2 p-6">
-                            <CardTitle>4. Chat & Swap</CardTitle>
-                            <p className="text-muted-foreground">If they accept, chat to arrange a safe and easy in-person exchange.</p>
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
-        </section>
+        <HowItWorks />
 
         {/* Featured Items Section */}
         <section className="py-24 bg-card">
@@ -170,5 +137,3 @@ export default function Home() {
       </main>
   );
 }
-
-    
