@@ -53,7 +53,7 @@ export type Trade = {
   message?: string;
   reviewedByProposer: boolean;
   reviewedByReceiver: boolean;
-  tradeType?: 'permanent' | 'temporary';
+  tradeType: 'permanent' | 'temporary';
   durationDays?: number;
   proposerReturned?: boolean;
   receiverReturned?: boolean;
@@ -100,4 +100,15 @@ export type Review = {
     createdAt: any; // Firestore Timestamp
 }
 
+export type HeroSlide = {
+    id: string;
+    title: string;
+    description: string;
+    bgImage: string;
+    primaryBtn: string;
+    secondaryBtn?: string;
+    primaryBtnLink: string;
+    secondaryBtnLink?: string;
+    order: number;
+}
     

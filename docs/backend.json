@@ -172,6 +172,22 @@
         "trade_date": { "type": "string", "format": "date-time" }
       },
       "required": ["tradeId", "userA_id", "userB_id", "itemA_id", "itemB_id", "trade_date"]
+    },
+    "HeroSlide": {
+      "title": "HeroSlide",
+      "description": "Content for a slide in the homepage hero slider.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "bgImage": { "type": "string", "format": "uri" },
+        "primaryBtn": { "type": "string" },
+        "secondaryBtn": { "type": "string" },
+        "primaryBtnLink": { "type": "string" },
+        "secondaryBtnLink": { "type": "string" },
+        "order": { "type": "number" }
+      },
+      "required": ["title", "description", "bgImage", "primaryBtn", "primaryBtnLink", "order"]
     }
   },
   "auth": {
@@ -232,6 +248,10 @@
     "/completed_trades/{tradeId}": {
       "schema": { "$ref": "#/entities/CompletedTrade" },
       "description": "Stores a history of completed trades."
+    },
+    "/hero_slides/{slideId}": {
+      "schema": { "$ref": "#/entities/HeroSlide" },
+      "description": "Stores content for the homepage hero slider."
     }
   }
 }

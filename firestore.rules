@@ -48,5 +48,11 @@ service cloud.firestore {
     match /completed_trades/{tradeId} {
         allow read, write: if false;
     }
+
+    // Allow public read access for hero slider content.
+    match /hero_slides/{slideId} {
+      allow read: if true;
+      allow write: if false; // Lock down writes from client
+    }
   }
 }

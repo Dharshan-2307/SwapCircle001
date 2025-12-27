@@ -2,17 +2,15 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, PlusSquare, Search, ArrowRightLeft, MessageSquare, Mail } from "lucide-react";
-import placeholderImages from '@/lib/placeholder-images.json';
+import { Mail } from "lucide-react";
 import ItemCard from "@/components/item-card";
 import { useCollection, useFirestore } from "@/firebase";
-import { collection, limit, orderBy, query, where } from "firebase/firestore";
+import { collection, limit, query } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import {
   Accordion,
   AccordionContent,
@@ -20,10 +18,9 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Item } from "@/lib/types";
+import HeroSlider from "@/components/hero-slider";
 
 export default function Home() {
-  const heroImage = placeholderImages.placeholderImages.find(p => p.id === 'hero');
-
   const firestore = useFirestore();
   const featuredItemsQuery = useMemoFirebase(() => 
     query(collection(firestore, 'items'), limit(4)), 
@@ -64,37 +61,7 @@ export default function Home() {
 
   return (
       <main>
-        {/* Hero Section */}
-        <section className="relative w-full h-[calc(100vh-4rem)] flex items-center justify-center text-white">
-            <Image
-                src={heroImage?.imageUrl || "https://picsum.photos/seed/hero/1200/800"}
-                alt={heroImage?.description || "People happily swapping items"}
-                fill
-                className="object-cover -z-10"
-                data-ai-hint={heroImage?.imageHint || "people swapping"}
-                priority
-            />
-            <div className="absolute inset-0 bg-black/50 -z-10" />
-            <div className="container mx-auto px-4 md:px-6 text-center">
-                <div className="space-y-6">
-                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter">
-                        Give Your Things a Second Life
-                    </h1>
-                    <p className="text-xl text-slate-200">Trade, treasure, and transform your clutter.</p>
-                    <p className="max-w-xl mx-auto text-lg text-slate-300">
-                        Join a community of swappers and trade things you don't need for something you do. It's sustainable, fun, and free.
-                    </p>
-                    <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                        <Button asChild size="lg" className="shadow-lg">
-                            <Link href="/items">Browse Items <ArrowRight className="ml-2 h-5 w-5" /></Link>
-                        </Button>
-                        <Button asChild size="lg" variant="secondary" className="shadow-lg">
-                            <Link href="/items/new">List an Item</Link>
-                        </Button>
-                    </div>
-                </div>
-            </div>
-        </section>
+        <HeroSlider />
 
         {/* How It Works Section */}
         <section className="py-24 bg-background">
