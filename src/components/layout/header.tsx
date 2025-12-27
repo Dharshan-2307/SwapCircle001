@@ -28,6 +28,7 @@ import { collection, query, where } from 'firebase/firestore';
 import { useMemoFirebase } from '@/firebase/provider';
 import { Trade } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 
 const Logo = () => (
@@ -46,6 +47,8 @@ const Header = () => {
   const { toast } = useToast();
   const [hasMounted, setHasMounted] = useState(false);
   const previousTradesRef = useRef<Trade[]>([]);
+  const isMobile = useIsMobile();
+
 
   useEffect(() => {
     setHasMounted(true);
@@ -104,22 +107,98 @@ const Header = () => {
     return initials.slice(0, 2).toUpperCase();
   }
 
+  const renderDesktopNav = () => (
+    <div className="hidden md:flex items-center gap-8">
+        <Logo />
+        <nav className="hidden md:flex items-center gap-6">
+        {navLinks.map(link => (
+            <Link key={`${link.href}-${link.label}`} href={link.href} className="flex items-center gap-2 text-base font-medium text-muted-foreground hover:text-foreground">
+            <link.icon className="h-4 w-4" />
+            {link.label}
+            </Link>
+        ))}
+        </nav>
+    </div>
+  );
+
+  const renderMobileNav = () => (
+     <div className="md:hidden">
+        <Sheet>
+        <SheetTrigger asChild>
+            <Button variant="outline" size="icon">
+            <Menu className="h-6 w-6" />
+            </Button>
+        </SheetTrigger>
+        <SheetContent side="right">
+            <SheetHeader className="sr-only">
+            <SheetTitle>Navigation Menu</SheetTitle>
+            </SheetHeader>
+            <div className="flex flex-col gap-6 p-6">
+            <Logo />
+            <nav className="flex flex-col gap-4">
+                {navLinks.map(link => (
+                <SheetClose asChild key={`mobile-${link.href}-${link.label}`}>
+                    <Link href={link.href} className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                    <link.icon className="h-5 w-5" />
+                    {link.label}
+                    </Link>
+                </SheetClose>
+                ))}
+                {user && (
+                    <>
+                    <SheetClose asChild>
+                        <Link href={`/profile/${user.uid}`} className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                            <UserIcon className="h-5 w-5" />
+                            Profile
+                        </Link>
+                    </SheetClose>
+                    <SheetClose asChild>
+                        <Link href="/my-items" className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                            <Package className="h-5 w-5" />
+                            My Items
+                        </Link>
+                    </SheetClose>
+                    <SheetClose asChild>
+                        <Link href="/inbox" className="relative flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                            {hasNotifications && <span className="absolute left-[-4px] top-1/2 -translate-y-1/2 block h-2 w-2 rounded-full bg-red-500" />}
+                            <Inbox className="h-5 w-5" />
+                            Inbox
+                        </Link>
+                    </SheetClose>
+                </>
+                )}
+            </nav>
+            <div className="border-t pt-6 flex flex-col gap-2">
+                {user ? (
+                    <Button className="w-full" onClick={handleLogout}>Log Out</Button>
+                ) : (
+                <>
+                    <SheetClose asChild>
+                    <Button className="w-full" variant="ghost" asChild>
+                        <Link href="/login">Log In</Link>
+                    </Button>
+                    </SheetClose>
+                    <SheetClose asChild>
+                    <Button className="w-full" asChild>
+                        <Link href="/signup">Sign Up</Link>
+                    </Button>
+                    </SheetClose>
+                </>
+                )}
+            </div>
+            </div>
+        </SheetContent>
+        </Sheet>
+    </div>
+  );
+
+
   return (
     <header className="bg-card shadow-sm sticky top-0 z-50">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-        <div className="flex items-center gap-8">
-          <Logo />
-          <nav className="hidden md:flex items-center gap-6">
-            {navLinks.map(link => (
-              <Link key={`${link.href}-${link.label}`} href={link.href} className="flex items-center gap-2 text-base font-medium text-muted-foreground hover:text-foreground">
-                <link.icon className="h-4 w-4" />
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+        {hasMounted && isMobile ? <Logo /> : renderDesktopNav()}
         
-        <div className="hidden md:flex items-center gap-4">
+        <div className="flex items-center gap-4">
           {!hasMounted || isUserLoading ? (
             <div className="flex items-center gap-4">
               <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
@@ -127,14 +206,14 @@ const Header = () => {
             </div>
           ) : user ? (
             <div className="flex items-center gap-2">
-              <Button variant="ghost" asChild className="h-auto px-2 py-1">
-                <Link href="/my-items" title="My Items" className="flex flex-col items-center gap-0.5">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1 hidden md:flex flex-col items-center gap-0.5">
+                <Link href="/my-items" title="My Items">
                   <Package className="h-5 w-5" />
                   <span className="text-xs font-medium">My Items</span>
                 </Link>
               </Button>
-              <Button variant="ghost" asChild className="h-auto px-2 py-1 relative mr-2">
-                <Link href="/inbox" title="Inbox" className="flex flex-col items-center gap-0.5">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1 relative mr-2 hidden md:flex flex-col items-center gap-0.5">
+                <Link href="/inbox" title="Inbox">
                   {hasNotifications && <span className="absolute top-0 right-0 block h-2 w-2 rounded-full bg-red-500" />}
                   <Inbox className="h-5 w-5" />
                   <span className="text-xs font-medium">Inbox</span>
@@ -181,7 +260,7 @@ const Header = () => {
               </DropdownMenu>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-2">
               <Button variant="ghost" asChild>
                 <Link href="/login">Log In</Link>
               </Button>
@@ -190,76 +269,9 @@ const Header = () => {
               </Button>
             </div>
           )}
+           {hasMounted && isMobile && renderMobileNav()}
         </div>
 
-        <div className="md:hidden">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="outline" size="icon">
-                <Menu className="h-6 w-6" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right">
-              <SheetHeader className="sr-only">
-                <SheetTitle>Navigation Menu</SheetTitle>
-              </SheetHeader>
-              <div className="flex flex-col gap-6 p-6">
-                <Logo />
-                <nav className="flex flex-col gap-4">
-                  {navLinks.map(link => (
-                    <SheetClose asChild key={`mobile-${link.href}-${link.label}`}>
-                      <Link href={link.href} className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
-                        <link.icon className="h-5 w-5" />
-                        {link.label}
-                      </Link>
-                    </SheetClose>
-                  ))}
-                  {user && (
-                     <>
-                        <SheetClose asChild>
-                            <Link href={`/profile/${user.uid}`} className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
-                                <UserIcon className="h-5 w-5" />
-                                Profile
-                            </Link>
-                        </SheetClose>
-                        <SheetClose asChild>
-                            <Link href="/my-items" className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
-                                <Package className="h-5 w-5" />
-                                My Items
-                            </Link>
-                        </SheetClose>
-                        <SheetClose asChild>
-                            <Link href="/inbox" className="relative flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
-                                {hasNotifications && <span className="absolute left-[-4px] top-1/2 -translate-y-1/2 block h-2 w-2 rounded-full bg-red-500" />}
-                                <Inbox className="h-5 w-5" />
-                                Inbox
-                            </Link>
-                        </SheetClose>
-                    </>
-                  )}
-                </nav>
-                <div className="border-t pt-6 flex flex-col gap-2">
-                   {user ? (
-                      <Button className="w-full" onClick={handleLogout}>Log Out</Button>
-                   ) : (
-                    <>
-                      <SheetClose asChild>
-                        <Button className="w-full" variant="ghost" asChild>
-                          <Link href="/login">Log In</Link>
-                        </Button>
-                      </SheetClose>
-                      <SheetClose asChild>
-                        <Button className="w-full" asChild>
-                          <Link href="/signup">Sign Up</Link>
-                        </Button>
-                      </SheetClose>
-                    </>
-                   )}
-                </div>
-              </div>
-            </SheetContent>
-          </Sheet>
-        </div>
       </div>
     </header>
   );
