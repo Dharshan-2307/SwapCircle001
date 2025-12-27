@@ -64,12 +64,15 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         const tradeRef = doc(firestore, 'trades', trade.id);
 
         const alreadyAgreed = trade[`${userRoleField}AgreedStart`];
-        if (alreadyAgreed) return;
-
+        if (alreadyAgreed) {
+            toast({ title: "Already Confirmed", description: "You've already confirmed the start of this swap." });
+            return;
+        }
+        
         const otherUserAgreed = trade[`${otherUserRoleField}AgreedStart`];
 
         if (otherUserAgreed) {
-            // Both users have agreed, start the swap period.
+            // This is the second user to agree. Start the swap.
             const batch = writeBatch(firestore);
             batch.update(tradeRef, { 
                 status: 'on-loan', 
@@ -83,14 +86,14 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
             try {
                 await batch.commit();
-                toast({ title: "Swap Period Started!", description: "Items are now marked as 'on-loan'." });
+                toast({ title: "Swap Period Started! 🚀", description: "The swap is now active." });
             } catch (error) {
                 toast({ variant: "destructive", title: "Error", description: "Could not start the swap." });
             }
         } else {
-            // This is the first user to agree.
-            updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedStart`]: true });
-            toast({ title: "Confirmation Sent", description: "Waiting for the other user to confirm the swap start." });
+            // This is the first user to agree. Just mark their confirmation.
+            updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedStart`]: true, updatedAt: serverTimestamp() });
+            toast({ title: "Confirmation Sent!", description: "Waiting for the other user to confirm the swap start." });
         }
     };
     
@@ -120,12 +123,15 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         const tradeRef = doc(firestore, 'trades', trade.id);
 
         const alreadyAgreed = trade[`${userRoleField}AgreedReturn`];
-        if(alreadyAgreed) return;
+        if(alreadyAgreed) {
+            toast({ title: "Already Confirmed", description: "You've already confirmed the item return." });
+            return;
+        }
 
         const otherUserAgreed = trade[`${otherUserRoleField}AgreedReturn`];
 
         if (otherUserAgreed) {
-            // Both users agree on return, finalize the trade.
+            // Second user confirms return. Finalize the trade.
             const batch = writeBatch(firestore);
             batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedReturn`]: true });
             
@@ -141,8 +147,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                  toast({ variant: 'destructive', title: 'Error', description: 'Could not finalize the return.' });
             }
         } else {
-            // First user to confirm return.
-            updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedReturn`]: true, status: 'return-pending' });
+            // First user to confirm return. Update status to 'return-pending'.
+            updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedReturn`]: true, status: 'return-pending', updatedAt: serverTimestamp() });
             toast({ title: "Return Confirmed", description: "Waiting for the other user to confirm the return." });
         }
     };
@@ -165,11 +171,27 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         }
     };
     
-    const userAgreedStart = trade[`${userRoleField}AgreedStart`];
-    const otherUserAgreedStart = trade[`${otherUserRoleField}AgreedStart`];
+    const userAgreedStart = !!trade[`${userRoleField}AgreedStart`];
+    const otherUserAgreedStart = !!trade[`${otherUserRoleField}AgreedStart`];
     
-    const userAgreedReturn = trade[`${userRoleField}AgreedReturn`];
-    const otherUserAgreedReturn = trade[`${otherUserRoleField}AgreedReturn`];
+    const userAgreedReturn = !!trade[`${userRoleField}AgreedReturn`];
+    
+    const getStartButtonState = () => {
+        if (userAgreedStart) {
+            return { text: "Waiting for other user...", disabled: true, icon: <Hourglass className="mr-2 h-4 w-4 animate-spin" /> };
+        }
+        if (otherUserAgreedStart) {
+            return { text: "Confirm Swap Start", disabled: false, icon: <CheckCircle className="mr-2 h-4 w-4" /> };
+        }
+        return { text: "Start Swap Period", disabled: false, icon: <CheckCircle className="mr-2 h-4 w-4" /> };
+    }
+    
+    const getReturnButtonState = () => {
+        if (userAgreedReturn) {
+            return { text: "Waiting for other user...", disabled: true, icon: <Hourglass className="mr-2 h-4 w-4 animate-spin" /> };
+        }
+        return { text: "Confirm Item Return", disabled: false, icon: <Undo2 className="mr-2 h-4 w-4" /> };
+    }
 
 
     const renderActionButton = () => {
@@ -195,32 +217,29 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     );
                 }
                 // Temporary swap logic
-                if (userAgreedStart) {
-                     return <Button className="flex-1" variant="secondary" disabled><Hourglass className="mr-2 h-4 w-4 animate-spin" /> Waiting for other user</Button>
-                }
+                const { text: startText, disabled: startDisabled, icon: startIcon } = getStartButtonState();
                 return (
-                    <Button className="flex-1" variant="secondary" onClick={handleStartSwap}>
-                        <CheckCircle className="mr-2 h-4 w-4" />
-                        Start Swap Period
+                    <Button className="flex-1" variant="secondary" onClick={handleStartSwap} disabled={startDisabled}>
+                        {startIcon}
+                        {startText}
                     </Button>
                 );
             
             case 'on-loan':
+                 const { text: returnText, disabled: returnDisabled, icon: returnIcon } = getReturnButtonState();
                  return (
-                    <Button className="flex-1" variant="secondary" onClick={handleReturn} disabled={userAgreedReturn}>
-                        <Undo2 className="mr-2 h-4 w-4" />
-                        {userAgreedReturn ? 'Waiting for other user...' : 'Confirm Item Return'}
+                    <Button className="flex-1" variant="secondary" onClick={handleReturn} disabled={returnDisabled}>
+                        {returnIcon}
+                        {returnText}
                     </Button>
                 );
 
             case 'return-pending':
-                 if (userAgreedReturn) {
-                     return <Button className="flex-1" variant="secondary" disabled><Hourglass className="mr-2 h-4 w-4 animate-spin" /> Waiting for other user...</Button>
-                 }
+                 const { text: pendingReturnText, disabled: pendingReturnDisabled, icon: pendingReturnIcon } = getReturnButtonState();
                 return (
-                    <Button className="flex-1" variant="secondary" onClick={handleReturn}>
-                        <Undo2 className="mr-2 h-4 w-4" />
-                        Confirm Item Return
+                    <Button className="flex-1" variant="secondary" onClick={handleReturn} disabled={pendingReturnDisabled}>
+                        {pendingReturnIcon}
+                        {pendingReturnText}
                     </Button>
                 );
 
@@ -330,3 +349,5 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         </>
     );
 }
+
+    
