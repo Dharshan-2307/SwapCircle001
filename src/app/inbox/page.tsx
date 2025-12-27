@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
@@ -123,7 +124,8 @@ export default function InboxPage() {
 
     const incomingTrades = trades?.filter(t => t.receiverId === user.uid && t.status === 'pending');
     const sentTrades = trades?.filter(t => t.proposerId === user.uid && t.status === 'pending');
-    const historicTrades = trades?.filter(t => t.status === 'accepted' || t.status === 'rejected' || t.status === 'completed');
+    const activeTrades = trades?.filter(t => t.status === 'accepted' || t.status === 'on-loan' || t.status === 'return-pending');
+    const historicTrades = trades?.filter(t => t.status === 'completed' || t.status === 'rejected');
 
 
     return (
@@ -133,9 +135,10 @@ export default function InboxPage() {
                     <h1 className="text-2xl font-bold">Inbox</h1>
                 </div>
                 <Tabs defaultValue="incoming" className="w-full">
-                    <TabsList className="grid w-full grid-cols-3">
+                    <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="incoming">Incoming</TabsTrigger>
                         <TabsTrigger value="sent">Sent</TabsTrigger>
+                        <TabsTrigger value="active">Active</TabsTrigger>
                         <TabsTrigger value="history">History</TabsTrigger>
                     </TabsList>
                     <TabsContent value="incoming">
@@ -150,6 +153,13 @@ export default function InboxPage() {
                            sentTrades?.length ? sentTrades.map(trade => (
                                 <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTrade(trade)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No sent requests.</p>
+                        )}
+                    </TabsContent>
+                     <TabsContent value="active">
+                         {tradesLoading ? <TradeListSkeleton /> : (
+                           activeTrades?.length ? activeTrades.map(trade => (
+                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTrade(trade)} isSelected={selectedTrade?.id === trade.id} />
+                            )) : <p className="p-4 text-muted-foreground">No active trades.</p>
                         )}
                     </TabsContent>
                      <TabsContent value="history">
@@ -185,7 +195,8 @@ function InboxSkeleton() {
         <div className="h-[calc(100vh-4rem)] flex animate-pulse">
             <aside className="w-1/3 border-r p-4 space-y-4">
                 <Skeleton className="h-8 w-1/2" />
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-4 gap-2">
+                    <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-10 w-full" />

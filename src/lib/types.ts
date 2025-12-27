@@ -45,7 +45,7 @@ export type Trade = {
   receiverItemId: string;
   receiverItemName: string;
   receiverItemImageUrl: string;
-  status: 'pending' | 'accepted' | 'rejected' | 'completed' | 'return-pending';
+  status: 'pending' | 'accepted' | 'rejected' | 'completed' | 'on-loan' | 'return-pending';
   createdAt: any; // Firestore Timestamp
   updatedAt: any; // Firestore Timestamp
   proposerItem: Item;
@@ -55,8 +55,10 @@ export type Trade = {
   reviewedByReceiver: boolean;
   tradeType: 'permanent' | 'temporary';
   durationDays?: number;
-  proposerReturned?: boolean;
-  receiverReturned?: boolean;
+  proposerAgreedStart?: boolean;
+  receiverAgreedStart?: boolean;
+  proposerAgreedReturn?: boolean;
+  receiverAgreedReturn?: boolean;
 };
 
 export type TradeHistory = {

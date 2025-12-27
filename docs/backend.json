@@ -113,15 +113,17 @@
         "receiverItemName": { "type": "string" },
         "receiverItemImageUrl": { "type": "string" },
         "receiverItem": { "$ref": "#/entities/Item" },
-        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed", "return-pending"], "description": "The current status of the trade." },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed", "on-loan", "return-pending"], "description": "The current status of the trade." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
         "reviewedByProposer": { "type": "boolean" },
         "reviewedByReceiver": { "type": "boolean" },
         "tradeType": { "type": "string", "enum": ["permanent", "temporary"], "description": "The type of trade." },
         "durationDays": { "type": "number", "description": "The duration of the loan in days, if the trade is temporary." },
-        "proposerReturned": { "type": "boolean" },
-        "receiverReturned": { "type": "boolean" }
+        "proposerAgreedStart": { "type": "boolean" },
+        "receiverAgreedStart": { "type": "boolean" },
+        "proposerAgreedReturn": { "type": "boolean" },
+        "receiverAgreedReturn": { "type": "boolean" }
       },
       "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt"]
     },
