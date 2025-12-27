@@ -11,8 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Item, UserProfile } from "@/lib/types";
-import { useUser, useCollection, useFirestore } from "@/firebase";
-import { collection, query, where, addDoc, serverTimestamp } from "firebase/firestore";
+import { useUser, useCollection, useFirestore, addDocumentNonBlocking } from "@/firebase";
+import { collection, query, where, serverTimestamp } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState, useMemo } from "react";
 import Image from "next/image";
@@ -22,7 +22,6 @@ import { toast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { PlusCircle } from "lucide-react";
 import Link from "next/link";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Textarea } from "./ui/textarea";
 import { Label } from "@/components/ui/label";
 
@@ -48,7 +47,6 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
 
   const { data: allUserItems, isLoading } = useCollection<Item>(userItemsQuery);
 
-  // If the item being requested has no preference, default to 'permanent'
   const receiverTradePreference = receiverItem.tradePreference || 'permanent';
 
   const compatibleUserItems = useMemo(() => {

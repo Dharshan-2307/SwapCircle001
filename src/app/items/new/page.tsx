@@ -7,12 +7,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { UploadCloud, ChevronsUpDown, Check } from "lucide-react";
-import { useUser, useFirestore } from "@/firebase";
+import { useUser, useFirestore, addDocumentNonBlocking } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useEffect, useMemo, useState } from "react";
@@ -110,10 +110,8 @@ export default function NewItemPage() {
         });
         
         try {
-            // Step 1: Upload the image and get the URLs.
             const { url, thumbUrl } = await uploadImage(data.image);
 
-            // Step 2: Add the document to Firestore with the image URLs.
             const itemData: any = {
                 name: data.name,
                 category: data.category,
@@ -135,9 +133,8 @@ export default function NewItemPage() {
                 itemData.loanDurationDays = data.loanDurationDays;
             }
 
-            await addDoc(itemsCollection, itemData);
+            addDocumentNonBlocking(itemsCollection, itemData);
             
-            // Step 3: Show success and redirect only after both steps complete.
             toast({
                 title: "Success!",
                 description: "Your item has been listed.",
@@ -146,14 +143,12 @@ export default function NewItemPage() {
             router.push("/items");
 
         } catch (error: any) {
-            console.error("Error adding document: ", error);
             toast({
                 variant: "destructive",
                 title: "Uh oh! Something went wrong.",
                 description: error.message || "Could not list your item. Please try again.",
             });
         } finally {
-           // Re-enable the form regardless of success or failure.
            setIsSubmitting(false);
         }
     };

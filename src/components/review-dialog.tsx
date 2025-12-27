@@ -44,20 +44,17 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
       const tradeRef = doc(firestore, 'trades', trade.id);
 
       await runTransaction(firestore, async (transaction) => {
-        // 1. Get the current user profile to update rating
         const userToReviewSnap = await transaction.get(userToReviewRef);
         if (!userToReviewSnap.exists()) {
           throw new Error("User to review not found!");
         }
         const userToReviewData = userToReviewSnap.data();
 
-        // 2. Calculate new average rating
         const currentRating = userToReviewData.rating || 0;
         const reviewCount = userToReviewData.reviewCount || 0;
         const newReviewCount = reviewCount + 1;
         const newAverageRating = (currentRating * reviewCount + rating) / newReviewCount;
 
-        // 3. Create the new review document
         const newReview = {
           fromUserId: currentUser.uid,
           fromUsername: currentUser.displayName,
@@ -69,13 +66,11 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
         };
         transaction.set(doc(reviewsCollectionRef), newReview);
         
-        // 4. Update the user's profile with new rating and review count
         transaction.update(userToReviewRef, {
             rating: newAverageRating,
             reviewCount: newReviewCount
         });
         
-        // 5. Update the trade to mark that this user has reviewed
         const isProposer = trade.proposerId === currentUser.uid;
         transaction.update(tradeRef, {
             [isProposer ? 'reviewedByProposer' : 'reviewedByReceiver']: true,

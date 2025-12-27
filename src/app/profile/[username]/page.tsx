@@ -4,8 +4,8 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat, Phone, MapPin, ChevronsUpDown, Check } from "lucide-react";
-import { useUser, useFirestore } from "@/firebase";
-import { query, collection, where, getDocs, limit, doc, updateDoc } from "firebase/firestore";
+import { useUser, useFirestore, updateDocumentNonBlocking } from "@/firebase";
+import { query, collection, where, getDocs, limit, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { UserProfile } from '@/lib/types';
@@ -108,15 +108,10 @@ export default function ProfilePage() {
         }
 
         const userDocRef = doc(firestore, 'users', userProfile.id);
-        try {
-            await updateDoc(userDocRef, { [field]: value });
-            setUserProfile(prev => prev ? { ...prev, [field]: value } : null);
-            toast({ title: 'Success', description: `Your ${field.replace(/([A-Z])/g, ' $1').toLowerCase()} has been updated.` });
-        } catch (error) {
-            toast({ variant: 'destructive', title: 'Error', description: `Could not update your ${field}.` });
-        } finally {
-            setIsEditing(null);
-        }
+        updateDocumentNonBlocking(userDocRef, { [field]: value });
+        setUserProfile(prev => prev ? { ...prev, [field]: value } : null);
+        toast({ title: 'Success', description: `Your ${field.replace(/([A-Z])/g, ' $1').toLowerCase()} has been updated.` });
+        setIsEditing(null);
     };
     
     const handleProfilePicChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -143,7 +138,7 @@ export default function ProfilePage() {
             const newImageUrl = result.data.url;
 
             const userDocRef = doc(firestore, 'users', userProfile.id);
-            await updateDoc(userDocRef, { profilePictureUrl: newImageUrl });
+            updateDocumentNonBlocking(userDocRef, { profilePictureUrl: newImageUrl });
 
             setUserProfile(prev => prev ? { ...prev, profilePictureUrl: newImageUrl } : null);
             toast({ title: 'Success!', description: 'Your profile picture has been updated.' });
