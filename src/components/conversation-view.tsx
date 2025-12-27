@@ -99,21 +99,37 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     
     const handlePermanentComplete = async () => {
         if (!firestore) return;
-        const batch = writeBatch(firestore);
         const tradeRef = doc(firestore, 'trades', trade.id);
 
-        batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp() });
-        const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-        batch.update(proposerItemRef, { status: 'traded' });
-        const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-        batch.update(receiverItemRef, { status: 'traded' });
+        const alreadyAgreed = trade[`${userRoleField}AgreedStart`];
+        if (alreadyAgreed) {
+            toast({ title: "Already Confirmed", description: "You've already confirmed this trade as complete." });
+            return;
+        }
+
+        const otherUserAgreed = trade[`${otherUserRoleField}AgreedStart`];
         
-        try {
-            await batch.commit();
-            toast({ title: "Trade Completed! ✅", description: "You can now leave a review." });
-        } catch (error: any) {
-            toast({ variant: "destructive", title: "Error", description: "Could not update the trade. Please try again." });
-            console.error("Error completing trade: ", error);
+        if (otherUserAgreed) {
+            // This is the second user to agree. Finalize the trade.
+            const batch = writeBatch(firestore);
+            batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
+
+            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+            batch.update(proposerItemRef, { status: 'traded' });
+            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+            batch.update(receiverItemRef, { status: 'traded' });
+            
+            try {
+                await batch.commit();
+                toast({ title: "Trade Completed! ✅", description: "You can now leave a review." });
+            } catch (error: any) {
+                toast({ variant: "destructive", title: "Error", description: "Could not update the trade. Please try again." });
+                console.error("Error completing trade: ", error);
+            }
+        } else {
+            // This is the first user to agree. Mark their confirmation.
+            updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedStart`]: true, updatedAt: serverTimestamp() });
+            toast({ title: "Confirmation Sent!", description: "Waiting for the other user to mark the trade as complete." });
         }
     }
 
@@ -185,6 +201,16 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         }
         return { text: "Start Swap Period", disabled: false, icon: <CheckCircle className="mr-2 h-4 w-4" /> };
     }
+
+    const getPermanentCompleteButtonState = () => {
+        if (userAgreedStart) {
+            return { text: "Waiting for other user...", disabled: true, icon: <Hourglass className="mr-2 h-4 w-4 animate-spin" /> };
+        }
+        if (otherUserAgreedStart) {
+            return { text: "Confirm Completion", disabled: false, icon: <CheckCircle className="mr-2 h-4 w-4" /> };
+        }
+        return { text: "Mark as Completed", disabled: false, icon: <CheckCircle className="mr-2 h-4 w-4" /> };
+    }
     
     const getReturnButtonState = () => {
         if (userAgreedReturn) {
@@ -209,10 +235,11 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
             case 'accepted':
                 if (trade.tradeType === 'permanent') {
+                    const { text, disabled, icon } = getPermanentCompleteButtonState();
                     return (
-                        <Button className="flex-1" variant="secondary" onClick={handlePermanentComplete}>
-                            <CheckCircle className="mr-2 h-4 w-4" />
-                            Mark as Completed
+                        <Button className="flex-1" variant="secondary" onClick={handlePermanentComplete} disabled={disabled}>
+                            {icon}
+                            {text}
                         </Button>
                     );
                 }
@@ -350,4 +377,3 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     );
 }
 
-    
