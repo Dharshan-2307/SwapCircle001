@@ -23,8 +23,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useRef } from 'react';
-import { collection, query, where } from 'firebase/firestore';
+import { useEffect, useState, useRef, useMemo } from 'react';
+import { collection, query, where, or } from 'firebase/firestore';
 import { useMemoFirebase } from '@/firebase/provider';
 import { Trade } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -46,14 +46,19 @@ const Header = () => {
   const router = useRouter();
   const { toast } = useToast();
   const [hasMounted, setHasMounted] = useState(false);
-  const previousTradesRef = useRef<Trade[]>([]);
   const isMobile = useIsMobile();
 
+  // Refs to store previous state to detect NEW events
+  const previousTradesRef = useRef<Trade[]>([]);
+  const previousAcceptedTradesRef = useRef<Trade[]>([]);
 
   useEffect(() => {
     setHasMounted(true);
   }, []);
 
+  // --- QUERIES for NOTIFICATIONS ---
+
+  // 1. New incoming trade requests for the current user
   const pendingTradesQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
@@ -62,17 +67,32 @@ const Header = () => {
       where('status', '==', 'pending')
     );
   }, [firestore, user]);
+  
+  // 2. Trades proposed by the user that just got accepted
+  const acceptedTradesQuery = useMemoFirebase(() => {
+    if(!user) return null;
+    return query(
+        collection(firestore, 'trades'),
+        where('proposerId', '==', user.uid),
+        where('status', '==', 'accepted')
+    );
+  }, [firestore, user]);
+
 
   const { data: pendingTrades } = useCollection<Trade>(pendingTradesQuery);
+  const { data: acceptedTrades } = useCollection<Trade>(acceptedTradesQuery);
 
+  // --- NOTIFICATION LOGIC ---
+
+  // Effect for new trade requests
   useEffect(() => {
     if (hasMounted && pendingTrades) {
-      if (pendingTrades.length > previousTradesRef.current.length) {
+      if (pendingTrades.length > (previousTradesRef.current?.length ?? 0)) {
         const newTrade = pendingTrades.find(p => !previousTradesRef.current.some(pt => pt.id === p.id));
         if (newTrade) {
           toast({
             title: "New Trade Request!",
-            description: `${newTrade.proposerUsername} wants to trade for your ${newTrade.receiverItemName}.`,
+            description: `${newTrade.proposerUsername} wants to trade for your ${newTrade.receiverItem.name}.`,
             action: (
               <Button asChild variant="secondary" size="sm">
                 <Link href="/inbox">View</Link>
@@ -86,8 +106,42 @@ const Header = () => {
       previousTradesRef.current = pendingTrades;
     }
   }, [pendingTrades, hasMounted, toast]);
+  
+  // Effect for newly accepted trades
+  useEffect(() => {
+    if (hasMounted && acceptedTrades) {
+        // Find trades that are now 'accepted' but were 'pending' previously
+        const newlyAccepted = acceptedTrades.filter(at => 
+            previousAcceptedTradesRef.current.some(pat => pat.id === at.id && pat.status === 'pending')
+        );
 
-  const hasNotifications = pendingTrades && pendingTrades.length > 0;
+        newlyAccepted.forEach(trade => {
+            toast({
+                title: "Trade Accepted! 🎉",
+                description: `${trade.receiverUsername} accepted your trade for ${trade.receiverItem.name}.`,
+                 action: (
+                  <Button asChild variant="secondary" size="sm">
+                    <Link href="/inbox">Chat Now</Link>
+                  </Button>
+                ),
+            });
+        });
+    }
+
+    // We update the ref with all trades the user proposed, so we can track status changes
+    // This query is not ideal as it grows, a better system would use a dedicated notifications collection.
+    // For now, we snapshot the status of accepted trades to detect the change from pending.
+    if(acceptedTrades) {
+        const previouslyPending = previousTradesRef.current.filter(t => t.status === 'pending');
+        previousAcceptedTradesRef.current = [...acceptedTrades, ...previouslyPending];
+    }
+  }, [acceptedTrades, hasMounted, toast]);
+
+
+  // Unread notification count is just the number of pending trade requests
+  const notificationCount = pendingTrades?.length ?? 0;
+  const hasNotifications = notificationCount > 0;
+
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -160,7 +214,11 @@ const Header = () => {
                     </SheetClose>
                     <SheetClose asChild>
                         <Link href="/inbox" className="relative flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
-                            {hasNotifications && <span className="absolute left-[-4px] top-1/2 -translate-y-1/2 block h-2 w-2 rounded-full bg-red-500" />}
+                           {hasNotifications && (
+                                <div className="absolute -left-1 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs text-white">
+                                    {notificationCount}
+                                </div>
+                            )}
                             <Inbox className="h-5 w-5" />
                             Inbox
                         </Link>
@@ -214,7 +272,11 @@ const Header = () => {
               </Button>
               <Button variant="ghost" asChild className="h-auto px-2 py-1 relative mr-2 hidden md:flex flex-col items-center gap-0.5">
                 <Link href="/inbox" title="Inbox">
-                  {hasNotifications && <span className="absolute top-0 right-0 block h-2 w-2 rounded-full bg-red-500" />}
+                  {hasNotifications && (
+                    <div className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs text-white">
+                        {notificationCount}
+                    </div>
+                  )}
                   <Inbox className="h-5 w-5" />
                   <span className="text-xs font-medium">Inbox</span>
                 </Link>
@@ -241,7 +303,11 @@ const Header = () => {
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                       <Link href="/inbox" className="relative">
-                        {hasNotifications && <span className="absolute left-[-4px] top-[10px] block h-1.5 w-1.5 rounded-full bg-red-500" />}
+                        {hasNotifications && (
+                           <div className="absolute left-1.5 top-1/2 -translate-y-1/2 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs text-white">
+                                {notificationCount}
+                           </div>
+                        )}
                         <Inbox className="mr-2" /> Inbox
                       </Link>
                   </DropdownMenuItem>
