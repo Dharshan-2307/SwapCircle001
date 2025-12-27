@@ -71,7 +71,7 @@ const Header = () => {
         const newTrade = pendingTrades.find(p => !previousTradesRef.current.some(pt => pt.id === p.id));
         if (newTrade) {
           toast({
-            title: "New Trade Request!  Trade, treasure, and transform your clutter.",
+            title: "New Trade Request!",
             description: `${newTrade.proposerUsername} wants to trade for your ${newTrade.receiverItemName}.`,
             action: (
               <Button asChild variant="secondary" size="sm">
