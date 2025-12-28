@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Trade, Message } from "@/lib/types";
@@ -5,7 +6,7 @@ import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer } from "lucide-react";
+import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer, X } from "lucide-react";
 import { useFirestore, useCollection } from "@/firebase";
 import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
@@ -22,6 +23,7 @@ type ConversationViewProps = {
     currentUserId: string;
     onAccept: (trade: Trade) => void;
     onReject: (trade: Trade) => void;
+    onClose: () => void;
 };
 
 function SwapTimer({ startDate, durationDays }: { startDate: Date, durationDays: number }) {
@@ -80,7 +82,7 @@ function SwapTimer({ startDate, durationDays }: { startDate: Date, durationDays:
 }
 
 
-export default function ConversationView({ trade, currentUserId, onAccept, onReject }: ConversationViewProps) {
+export default function ConversationView({ trade, currentUserId, onAccept, onReject, onClose }: ConversationViewProps) {
     const firestore = useFirestore();
     const [newMessage, setNewMessage] = useState("");
     const [isReviewDialogOpen, setReviewDialogOpen] = useState(false);
@@ -336,8 +338,12 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             />
             <div className="flex flex-col h-full">
                 <header className="p-4 border-b space-y-4">
-                     <Card>
-                        <CardHeader className="p-4">
+                     <Card className="relative">
+                        <Button variant="ghost" size="icon" className="absolute top-2 right-2 h-6 w-6" onClick={onClose}>
+                            <X className="h-4 w-4" />
+                            <span className="sr-only">Close</span>
+                        </Button>
+                        <CardHeader className="p-4 pr-10">
                            <div className="flex justify-between items-start">
                                 <div>
                                     <CardTitle className="capitalize">{trade.tradeType} Trade</CardTitle>

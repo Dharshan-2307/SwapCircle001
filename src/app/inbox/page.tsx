@@ -146,6 +146,10 @@ export default function InboxPage() {
             setSelectedTrade(prev => prev ? {...prev, status: 'rejected'} : null);
         }
     };
+
+    const handleCloseConversation = () => {
+        setSelectedTrade(null);
+    };
     
     if (isUserLoading || !user) {
         return <InboxSkeleton />;
@@ -207,6 +211,7 @@ export default function InboxPage() {
                         currentUserId={user.uid} 
                         onAccept={handleAccept}
                         onReject={handleReject}
+                        onClose={handleCloseConversation}
                     />
                 ) : (
                     <div className="flex-1 flex items-center justify-center text-muted-foreground">
