@@ -24,7 +24,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
-const categories = ['Electronics', 'Sports', 'Music', 'Fashion', 'Home', 'Books', 'Other'];
+const categories = ['Electronics', 'Fashion', 'Home', 'Books', 'Sports', 'Tools', 'Hobbies', 'Other'];
 const conditions = ['New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
@@ -456,3 +456,5 @@ export default function NewItemPage() {
         </div>
     );
 }
+
+    

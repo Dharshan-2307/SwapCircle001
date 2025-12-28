@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useMemoFirebase } from '@/firebase/provider';
 import { Item } from '@/lib/types';
 
-const categories = ['All', 'Electronics', 'Sports', 'Music', 'Fashion', 'Home', 'Books', 'Other'];
+const categories = ['All', 'Electronics', 'Fashion', 'Home', 'Books', 'Sports', 'Tools', 'Hobbies', 'Other'];
 const conditions = ['All', 'New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
 
 export default function ItemsPage() {
@@ -123,3 +123,5 @@ export default function ItemsPage() {
     </div>
   );
 }
+
+    
