@@ -92,11 +92,10 @@ export default function InboxPage() {
 
 
     useEffect(() => {
-        if (trades && trades.length > 0 && !selectedTradeId) {
-            setSelectedTradeId(trades[0].id);
-        }
+        // If a trade is selected but it disappears from the list (e.g. gets rejected/completed),
+        // reset the selection to avoid showing a stale conversation.
         if (selectedTradeId && trades && !trades.find(t => t.id === selectedTradeId)) {
-             setSelectedTradeId(trades.length > 0 ? trades[0].id : null);
+             setSelectedTradeId(null);
         }
     }, [trades, selectedTradeId]);
 
