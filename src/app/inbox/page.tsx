@@ -77,7 +77,9 @@ export default function InboxPage() {
     const trades = useMemo(() => {
         if (!proposedTrades || !receivedTrades) return null;
         const allTrades = [...proposedTrades, ...receivedTrades];
-        const uniqueTrades = Array.from(new Map(allTrades.map(t => [t.id, t])).values());
+        // Filter out trades where either item is null or undefined
+        const validTrades = allTrades.filter(t => t.proposerItem && t.receiverItem);
+        const uniqueTrades = Array.from(new Map(validTrades.map(t => [t.id, t])).values());
         return uniqueTrades.sort((a, b) => (b.updatedAt?.toDate() || b.createdAt.toDate()) - (a.updatedAt?.toDate() || a.createdAt.toDate()));
     }, [proposedTrades, receivedTrades]);
     
