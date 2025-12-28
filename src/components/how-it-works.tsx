@@ -11,7 +11,7 @@ export default function HowItWorks() {
     el.classList.add('animate-fade-in-up');
   });
 
-  const createCardRef = (delay: number, animation: 'left' | 'right') => useOnVw((el) => {
+  const createCardRef = (delay: number, animation: 'left' | 'right') => useOnView((el) => {
     el.style.animationDelay = `${delay}ms`;
     el.classList.remove('opacity-0');
     el.classList.add(animation === 'left' ? 'animate-fade-in-left' : 'animate-fade-in-right');
