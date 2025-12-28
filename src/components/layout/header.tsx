@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Repeat, Menu, LogOut, User as UserIcon, Inbox, PlusCircle, Package, Search, HelpCircle, Home } from 'lucide-react';
+import { Repeat, Menu, LogOut, User as UserIcon, PlusCircle, Package, Search, HelpCircle, Home, Inbox } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -160,15 +160,24 @@ const Header = () => {
         if ((trade.status === 'accepted' || trade.status === 'on-loan' || trade.status === 'return-pending') && !currentListeners[trade.id]) {
              const messagesQuery = query(
                 collection(firestore, 'trades', trade.id, 'messages'),
-                orderBy('createdAt', 'desc'),
-                where('createdAt', '!=', null) // Ensure we only get messages that have been saved
+                orderBy('createdAt', 'asc'), // Listen in ascending order
+                where('createdAt', '!=', null)
             );
             
+            let initialLoad = true;
+
             const unsubscribe = onSnapshot(messagesQuery, (snapshot) => {
+                // On initial load, just populate known messages without showing toasts
+                if (initialLoad) {
+                    snapshot.docs.forEach(doc => knownMessagesRef.current.add(doc.id));
+                    initialLoad = false;
+                    return; 
+                }
+
+                // For subsequent changes, check for added documents
                 snapshot.docChanges().forEach((change) => {
                     if (change.type === 'added') {
                         const message = { id: change.doc.id, ...change.doc.data() } as Message;
-                        // Avoid notifying for own messages or messages already seen
                         if (message.senderId !== user.uid && !knownMessagesRef.current.has(message.id!)) {
                             toast({
                                 title: `New Message from ${message.senderId === trade.proposerId ? trade.proposerUsername : trade.receiverUsername}`,
@@ -179,15 +188,10 @@ const Header = () => {
                                     </Button>
                                 )
                             });
+                           knownMessagesRef.current.add(message.id!);
                         }
-                         knownMessagesRef.current.add(message.id!);
                     }
                 });
-
-                // Pre-populate known messages on initial load to prevent old notifications
-                if (!snapshot.metadata.hasPendingWrites) {
-                    snapshot.docs.forEach(doc => knownMessagesRef.current.add(doc.id));
-                }
             });
 
             currentListeners[trade.id] = unsubscribe;
@@ -367,6 +371,15 @@ const Header = () => {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                     <Link href={`/profile/${user.uid}`}><UserIcon className="mr-2" /> Profile</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/inbox"><Inbox className="mr-2" /> Inbox</Link>
+                  </DropdownMenuItem>
+                   <DropdownMenuItem asChild>
+                    <Link href="/my-items"><Package className="mr-2" /> My Items</Link>
+                  </DropdownMenuItem>
+                   <DropdownMenuItem asChild>
+                    <Link href="/items/new"><PlusCircle className="mr-2" /> List New Item</Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
