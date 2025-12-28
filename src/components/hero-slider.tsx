@@ -82,7 +82,7 @@ export default function HeroSlider() {
 
     return (
         <section 
-            className="relative w-full h-[60vh] overflow-hidden"
+            className="relative w-full h-[60vh]"
             onMouseEnter={() => setIsHovering(true)}
             onMouseLeave={() => setIsHovering(false)}
         >
