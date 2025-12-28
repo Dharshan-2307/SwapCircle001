@@ -335,7 +335,7 @@ const Header = () => {
 
 
   return (
-    <header className="bg-card shadow-sm sticky top-0 z-50">
+    <header className="bg-transparent shadow-sm sticky top-0 z-50">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
         {hasMounted && isMobile ? <Logo /> : renderDesktopNav()}
         
