@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Trade, Message } from "@/lib/types";
@@ -260,15 +259,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     );
                 }
                 return <Button className="w-full mt-4" variant="outline" disabled>Request Sent</Button>
-
-            case 'accepted':
-                const { text, disabled, icon } = getPermanentCompleteButtonState();
-                return (
-                    <Button className="flex-1" variant="secondary" onClick={handlePermanentComplete} disabled={disabled}>
-                        {icon}
-                        {text}
-                    </Button>
-                );
             
             case 'on-loan':
                  const { text: returnText, disabled: returnDisabled, icon: returnIcon } = getReturnButtonState();
@@ -304,6 +294,19 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
             case 'rejected':
                 return <Button className="w-full mt-4" variant="destructive" disabled>❌ Trade Rejected</Button>;
+            
+            case 'accepted':
+                 if (trade.tradeType === 'permanent') {
+                    const { text, disabled, icon } = getPermanentCompleteButtonState();
+                    return (
+                        <Button className="flex-1" variant="secondary" onClick={handlePermanentComplete} disabled={disabled}>
+                            {icon}
+                            {text}
+                        </Button>
+                    );
+                }
+                // For temporary trades, 'accepted' is a transient state before 'on-loan', so we show nothing.
+                return null;
             
             default:
                 return null;
