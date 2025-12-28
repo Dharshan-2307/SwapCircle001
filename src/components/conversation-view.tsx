@@ -134,7 +134,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         
         if (otherUserAgreed) {
              // This is the second user. Set status to 'completed' first for UI feedback.
-            updateDocumentNonBlocking(tradeRef, { status: 'completed', updatedAt: serverTimestamp() });
+            updateDocumentNonBlocking(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
             toast({ title: "Trade Completed! ✅", description: "This trade will be moved to your history." });
             
             // Then, after a short delay for the UI to update, archive the trade.
@@ -316,6 +316,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                         </Button>
                     );
                 }
+                // For temporary trades, 'accepted' is skipped, goes straight to 'on-loan'
                 return null;
             
             default:
