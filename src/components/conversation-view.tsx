@@ -7,7 +7,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer } from "lucide-react";
 import { useFirestore, useCollection } from "@/firebase";
-import { collection, query, orderBy, addDoc, serverTimestamp, doc, writeBatch, getDoc } from "firebase/firestore";
+import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState, useEffect } from "react";
 import { ScrollArea } from "./ui/scroll-area";
@@ -45,7 +45,7 @@ function SwapTimer({ startDate, durationDays }: { startDate: Date, durationDays:
             if (days > 0) {
                 timeString += `${days} ${days > 1 ? 'days' : 'day'} `;
             }
-            if (hours > 0) {
+            if (hours > 0 || days === 0) {
                 timeString += `${hours} ${hours > 1 ? 'hours' : 'hour'} `;
             }
             
@@ -133,35 +133,38 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedStart`];
         
         if (otherUserAgreed) {
-            // This is the second user to agree. Finalize the trade.
-            const batch = writeBatch(firestore);
+             // This is the second user. Set status to 'completed' first for UI feedback.
+            updateDocumentNonBlocking(tradeRef, { status: 'completed', updatedAt: serverTimestamp() });
+            toast({ title: "Trade Completed! ✅", description: "This trade will be moved to your history." });
             
-            // 1. Create entry in tradeHistory
-            const historyRef = doc(firestore, 'tradeHistory', trade.id);
-            const historyData = {
-                ...currentTradeData,
-                tradeId: trade.id,
-                status: 'completed',
-                movedAt: serverTimestamp()
-            };
-            batch.set(historyRef, historyData);
+            // Then, after a short delay for the UI to update, archive the trade.
+            setTimeout(async () => {
+                const batch = writeBatch(firestore);
+                const historyRef = doc(firestore, 'tradeHistory', trade.id);
+                const updatedTradeDoc = await getDoc(tradeRef); // Re-fetch the latest data
+                if (!updatedTradeDoc.exists()) return;
 
-            // 2. Update item statuses
-            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-            batch.update(proposerItemRef, { status: 'traded' });
-            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-            batch.update(receiverItemRef, { status: 'traded' });
+                const historyData = {
+                    ...updatedTradeDoc.data(),
+                    tradeId: trade.id,
+                    status: 'completed',
+                    movedAt: serverTimestamp()
+                };
+                batch.set(historyRef, historyData);
 
-            // 3. Delete original trade doc
-            batch.delete(tradeRef);
-            
-            try {
-                await batch.commit();
-                toast({ title: "Trade Completed! ✅", description: "This trade has been moved to your history. You can now leave a review." });
-            } catch (error: any) {
-                toast({ variant: "destructive", title: "Error", description: "Could not update the trade. Please try again." });
-                console.error("Error completing trade: ", error);
-            }
+                const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+                batch.update(proposerItemRef, { status: 'traded' });
+                const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+                batch.update(receiverItemRef, { status: 'traded' });
+
+                batch.delete(tradeRef);
+                
+                try {
+                    await batch.commit();
+                } catch (error: any) {
+                    console.error("Error archiving trade: ", error);
+                }
+            }, 2000); // 2-second delay
         } else {
             // This is the first user to agree. Mark their confirmation.
             updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedStart`]: true, updatedAt: serverTimestamp() });
@@ -298,18 +301,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 );
 
             case 'completed':
-                return (
-                     <div className="flex gap-2 mt-4">
-                        {!hasUserReviewed ? (
-                             <Button className="flex-1" onClick={() => setReviewDialogOpen(true)}>
-                                <Star className="mr-2 h-4 w-4" />
-                                 Leave a Review
-                             </Button>
-                        ) : (
-                            <Button className="flex-1" variant="secondary" disabled>Review Submitted</Button>
-                        )}
-                    </div>
-                );
+                return <Button className="w-full mt-4" variant="secondary" disabled>✅ Trade Completed</Button>;
 
             case 'rejected':
                 return <Button className="w-full mt-4" variant="destructive" disabled>❌ Trade Rejected</Button>;
