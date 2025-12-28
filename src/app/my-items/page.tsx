@@ -1,7 +1,8 @@
+
 'use client';
 
 import { useUser, useFirestore, useCollection, deleteDocumentNonBlocking } from "@/firebase";
-import { collection, query, where, doc } from "firebase/firestore";
+import { collection, query, where, doc, writeBatch, getDocs, or } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useRouter } from "next/navigation";
 import { Item } from "@/lib/types";
@@ -23,12 +24,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/hooks/use-toast";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export default function MyItemsPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
+  const [isDeleting, setIsDeleting] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -43,15 +45,59 @@ export default function MyItemsPage() {
 
   const { data: myItems, isLoading } = useCollection<Item>(myItemsQuery);
 
-  const handleRemoveItem = (itemId: string) => {
+  const handleRemoveItem = async (itemId: string) => {
     if (!firestore) return;
-    const itemRef = doc(firestore, 'items', itemId);
-    deleteDocumentNonBlocking(itemRef);
+    setIsDeleting(itemId);
     toast({
-      title: "Item Removed",
-      description: "Your item has been successfully removed from listings.",
+        title: "Removing Item...",
+        description: "Please wait while we remove the item and related trades.",
     });
+
+    try {
+        const batch = writeBatch(firestore);
+
+        // 1. Reference to the item being deleted
+        const itemRef = doc(firestore, 'items', itemId);
+
+        // 2. Find all trades involving this item
+        const tradesRef = collection(firestore, 'trades');
+        const tradesQuery = query(
+            tradesRef,
+            or(
+                where('proposerItemId', '==', itemId),
+                where('receiverItemId', '==', itemId)
+            )
+        );
+        const tradesSnapshot = await getDocs(tradesQuery);
+
+        // 3. Add deletion of associated trades to the batch
+        tradesSnapshot.forEach((tradeDoc) => {
+            batch.delete(tradeDoc.ref);
+        });
+
+        // 4. Add deletion of the item itself to the batch
+        batch.delete(itemRef);
+
+        // 5. Commit the batch
+        await batch.commit();
+
+        toast({
+            title: "Item Removed Successfully",
+            description: "Your item and all its associated trades have been deleted.",
+        });
+
+    } catch (error) {
+        console.error("Error removing item and trades:", error);
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Could not remove the item. Please try again.",
+        });
+    } finally {
+        setIsDeleting(null);
+    }
   };
+
 
   if (isUserLoading || isLoading) {
     return <MyItemsSkeleton />;
@@ -91,15 +137,20 @@ export default function MyItemsPage() {
                  <div className="mt-4 flex gap-2">
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="sm" className="w-full">
-                          <Trash2 className="mr-2 h-4 w-4" /> Delete
+                        <Button variant="destructive" size="sm" className="w-full" disabled={isDeleting === item.id}>
+                          {isDeleting === item.id ? (
+                            <div className="w-4 h-4 border-2 border-t-transparent border-white rounded-full animate-spin mr-2" />
+                          ) : (
+                            <Trash2 className="mr-2 h-4 w-4" />
+                          )}
+                           {isDeleting === item.id ? 'Deleting...' : 'Delete'}
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
                           <AlertDialogTitle>Are you sure you want to delete this item?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This action cannot be undone. This will permanently remove "{item.name}" from the listings.
+                            This action cannot be undone. This will permanently remove "{item.name}" and any active or pending trades associated with it.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
