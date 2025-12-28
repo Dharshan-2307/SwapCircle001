@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/accordion";
 import HeroSlider from "@/components/hero-slider";
 import HowItWorks from "@/components/how-it-works";
+import { WebGLShader } from "@/components/ui/web-gl-shader";
 
 export default function Home() {
   
@@ -38,7 +39,8 @@ export default function Home() {
   ];
 
   return (
-      <main>
+      <main className="relative z-10">
+        <WebGLShader />
         <HeroSlider />
 
         {/* How It Works Section */}
