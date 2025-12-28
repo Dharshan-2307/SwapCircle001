@@ -20,7 +20,7 @@ export default function InboxPage() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
     const router = useRouter();
-    const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+    const [selectedTradeId, setSelectedTradeId] = useState<string | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -84,15 +84,21 @@ export default function InboxPage() {
     }, [proposedTrades, receivedTrades]);
     
     const tradesLoading = proposedTradesLoading || receivedTradesLoading || historyLoading1 || historyLoading2;
+    
+    const selectedTrade = useMemo(() => {
+        if (!selectedTradeId || !trades) return null;
+        return trades.find(t => t.id === selectedTradeId) ?? null;
+    }, [selectedTradeId, trades]);
+
 
     useEffect(() => {
-        if (trades && trades.length > 0 && !selectedTrade) {
-            setSelectedTrade(trades[0]);
+        if (trades && trades.length > 0 && !selectedTradeId) {
+            setSelectedTradeId(trades[0].id);
         }
-        if (selectedTrade && trades && !trades.find(t => t.id === selectedTrade.id)) {
-            setSelectedTrade(trades.length > 0 ? trades[0] : null);
+        if (selectedTradeId && trades && !trades.find(t => t.id === selectedTradeId)) {
+             setSelectedTradeId(trades.length > 0 ? trades[0].id : null);
         }
-    }, [trades, selectedTrade]);
+    }, [trades, selectedTradeId]);
 
     const handleAccept = async (trade: Trade) => {
         if (!firestore) return;
@@ -115,18 +121,12 @@ export default function InboxPage() {
                 
                 await batch.commit();
                 toast({ title: "Swap Period Started! 🚀", description: "The temporary swap is now active." });
-                if(selectedTrade?.id === trade.id) {
-                     setSelectedTrade(prev => prev ? {...prev, status: 'on-loan', updatedAt: new Date()} : null);
-                }
 
             } else {
                 // Permanent trade - just accept
                 batch.update(tradeRef, { status: 'accepted', updatedAt: serverTimestamp() });
                 await batch.commit();
                 toast({ title: "Trade Accepted!", description: "You can now chat with the other user to arrange the swap." });
-                 if(selectedTrade?.id === trade.id) {
-                    setSelectedTrade(prev => prev ? {...prev, status: 'accepted'} : null);
-                }
             }
         } catch (error) {
              toast({ variant: "destructive", title: "Error", description: "Could not update the trade." });
@@ -142,13 +142,10 @@ export default function InboxPage() {
         updateDocumentNonBlocking(tradeRef, updateData);
 
         toast({ title: "Trade rejected ❌" });
-        if(selectedTrade?.id === trade.id) {
-            setSelectedTrade(prev => prev ? {...prev, status: 'rejected'} : null);
-        }
     };
 
     const handleCloseConversation = () => {
-        setSelectedTrade(null);
+        setSelectedTradeId(null);
     };
     
     if (isUserLoading || !user) {
@@ -177,28 +174,28 @@ export default function InboxPage() {
                     <TabsContent value="incoming">
                         {tradesLoading ? <TradeListSkeleton /> : (
                             incomingTrades?.length ? incomingTrades.map(trade => (
-                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTrade(trade)} isSelected={selectedTrade?.id === trade.id} />
+                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No incoming requests.</p>
                         )}
                     </TabsContent>
                     <TabsContent value="sent">
                         {tradesLoading ? <TradeListSkeleton /> : (
                            sentTrades?.length ? sentTrades.map(trade => (
-                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTrade(trade)} isSelected={selectedTrade?.id === trade.id} />
+                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No sent requests.</p>
                         )}
                     </TabsContent>
                      <TabsContent value="active">
                          {tradesLoading ? <TradeListSkeleton /> : (
                            activeTrades?.length ? activeTrades.map(trade => (
-                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTrade(trade)} isSelected={selectedTrade?.id === trade.id} />
+                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No active trades.</p>
                         )}
                     </TabsContent>
                      <TabsContent value="history">
                          {tradesLoading ? <TradeListSkeleton /> : (
                            historicTrades?.length ? historicTrades.map(trade => (
-                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTrade(trade)} isSelected={selectedTrade?.id === trade.id} />
+                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No trade history.</p>
                         )}
                     </TabsContent>
