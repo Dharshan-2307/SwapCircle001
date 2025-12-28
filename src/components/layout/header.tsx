@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -32,9 +33,9 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 
 const Logo = () => (
-  <Link href="/" className="flex items-center gap-2 text-xl font-bold">
-    <Repeat className="h-6 w-6 text-primary" />
-    <span className="text-foreground">SwapCircle</span>
+  <Link href="/" className="flex items-center gap-2 text-xl font-bold text-white">
+    <Repeat className="h-6 w-6 text-yellow-400" />
+    <span>SwapCircle</span>
   </Link>
 );
 
@@ -249,8 +250,8 @@ const Header = () => {
         <Logo />
         <nav className="hidden md:flex items-center gap-6">
         {navLinks.map(link => (
-            <Link key={`${link.href}-${link.label}`} href={link.href} className="flex items-center gap-2 text-base font-medium text-muted-foreground hover:text-foreground">
-            <link.icon className="h-4 w-4" />
+            <Link key={`${link.href}-${link.label}`} href={link.href} className="flex items-center gap-2 text-base font-medium text-slate-300 hover:text-yellow-400">
+            <link.icon className="h-4 w-4 text-slate-300" />
             {link.label}
             </Link>
         ))}
@@ -262,11 +263,11 @@ const Header = () => {
      <div className="md:hidden">
         <Sheet>
         <SheetTrigger asChild>
-            <Button variant="outline" size="icon">
+            <Button variant="ghost" size="icon" className="text-slate-300 hover:bg-white/10 hover:text-white">
             <Menu className="h-6 w-6" />
             </Button>
         </SheetTrigger>
-        <SheetContent side="right">
+        <SheetContent side="right" className="bg-black/80 text-white border-l-white/10 backdrop-blur-md">
             <SheetHeader className="sr-only">
             <SheetTitle>Navigation Menu</SheetTitle>
             </SheetHeader>
@@ -275,7 +276,7 @@ const Header = () => {
             <nav className="flex flex-col gap-4">
                 {navLinks.map(link => (
                 <SheetClose asChild key={`mobile-${link.href}-${link.label}`}>
-                    <Link href={link.href} className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                    <Link href={link.href} className="flex items-center gap-3 text-lg font-medium text-slate-300 hover:text-yellow-400">
                     <link.icon className="h-5 w-5" />
                     {link.label}
                     </Link>
@@ -284,19 +285,19 @@ const Header = () => {
                 {user && (
                     <>
                     <SheetClose asChild>
-                        <Link href={`/profile/${user.uid}`} className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                        <Link href={`/profile/${user.uid}`} className="flex items-center gap-3 text-lg font-medium text-slate-300 hover:text-yellow-400">
                             <UserIcon className="h-5 w-5" />
                             Profile
                         </Link>
                     </SheetClose>
                     <SheetClose asChild>
-                        <Link href="/my-items" className="flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                        <Link href="/my-items" className="flex items-center gap-3 text-lg font-medium text-slate-300 hover:text-yellow-400">
                             <Package className="h-5 w-5" />
                             My Items
                         </Link>
                     </SheetClose>
                     <SheetClose asChild>
-                        <Link href="/inbox" className="relative flex items-center gap-3 text-lg font-medium text-muted-foreground hover:text-foreground">
+                        <Link href="/inbox" className="relative flex items-center gap-3 text-lg font-medium text-slate-300 hover:text-yellow-400">
                            {hasNotifications && (
                                 <div className="absolute -left-1 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs text-white">
                                     {notificationCount}
@@ -309,18 +310,18 @@ const Header = () => {
                 </>
                 )}
             </nav>
-            <div className="border-t pt-6 flex flex-col gap-2">
+            <div className="border-t border-white/10 pt-6 flex flex-col gap-2">
                 {user ? (
-                    <Button className="w-full" onClick={handleLogout}>Log Out</Button>
+                    <Button className="w-full bg-yellow-400 text-black hover:bg-yellow-500" onClick={handleLogout}>Log Out</Button>
                 ) : (
                 <>
                     <SheetClose asChild>
-                    <Button className="w-full" variant="ghost" asChild>
+                    <Button className="w-full text-white" variant="ghost" asChild>
                         <Link href="/login">Log In</Link>
                     </Button>
                     </SheetClose>
                     <SheetClose asChild>
-                    <Button className="w-full" asChild>
+                    <Button className="w-full bg-yellow-400 text-black hover:bg-yellow-500" asChild>
                         <Link href="/signup">Sign Up</Link>
                     </Button>
                     </SheetClose>
@@ -335,32 +336,32 @@ const Header = () => {
 
 
   return (
-    <header className="bg-transparent shadow-sm sticky top-0 z-50">
+    <header className="bg-[rgba(0,0,0,0.6)] backdrop-blur-sm border-b border-[rgba(255,255,255,0.1)] sticky top-0 z-50">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
         {hasMounted && isMobile ? <Logo /> : renderDesktopNav()}
         
         <div className="flex items-center gap-4">
           {!hasMounted || isUserLoading ? (
             <div className="flex items-center gap-4">
-              <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
-              <div className="h-8 w-8 animate-pulse rounded-full bg-muted" />
+              <div className="h-8 w-20 animate-pulse rounded-md bg-white/10" />
+              <div className="h-8 w-8 animate-pulse rounded-full bg-white/10" />
             </div>
           ) : user ? (
             <div className="flex items-center gap-2">
-              <Button variant="ghost" asChild className="h-auto px-2 py-1 hidden md:flex flex-col items-center gap-0.5">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1 hidden md:flex flex-col items-center gap-0.5 text-slate-300 hover:text-yellow-400">
                 <Link href="/my-items" title="My Items">
-                  <Package className="h-5 w-5" />
+                  <Package className="h-5 w-5 text-slate-300" />
                   <span className="text-xs font-medium">My Items</span>
                 </Link>
               </Button>
-              <Button variant="ghost" asChild className="h-auto px-2 py-1 relative mr-2 hidden md:flex flex-col items-center gap-0.5">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1 relative mr-2 hidden md:flex flex-col items-center gap-0.5 text-slate-300 hover:text-yellow-400">
                 <Link href="/inbox" title="Inbox">
                   {hasNotifications && (
                     <div className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs text-white">
                         {notificationCount}
                     </div>
                   )}
-                  <Inbox className="h-5 w-5" />
+                  <Inbox className="h-5 w-5 text-slate-300" />
                   <span className="text-xs font-medium">Inbox</span>
                 </Link>
               </Button>
@@ -373,20 +374,20 @@ const Header = () => {
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end" forceMount>
+                <DropdownMenuContent className="w-56 bg-black/80 text-white border-white/20" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-medium leading-none">{userProfile?.username || user.displayName}</p>
-                      <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+                      <p className="text-xs leading-none text-slate-400">{user.email}</p>
                     </div>
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href={`/profile/${user.uid}`}><UserIcon className="mr-2" /> Profile</Link>
+                  <DropdownMenuSeparator className="bg-white/10" />
+                  <DropdownMenuItem asChild className="focus:bg-yellow-400 focus:text-black">
+                    <Link href={`/profile/${user.uid}`}><UserIcon className="mr-2 h-4 w-4" /> Profile</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout}>
-                    <LogOut className="mr-2" />
+                  <DropdownMenuSeparator className="bg-white/10" />
+                  <DropdownMenuItem onClick={handleLogout} className="focus:bg-yellow-400 focus:text-black">
+                    <LogOut className="mr-2 h-4 w-4" />
                     Log out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -394,10 +395,10 @@ const Header = () => {
             </div>
           ) : (
             <div className="hidden md:flex items-center gap-2">
-              <Button variant="ghost" asChild>
+              <Button variant="ghost" asChild className="text-white hover:bg-white/10 hover:text-white">
                 <Link href="/login">Log In</Link>
               </Button>
-              <Button asChild>
+              <Button asChild className="bg-yellow-400 text-black hover:bg-yellow-500">
                 <Link href="/signup">Sign Up</Link>
               </Button>
             </div>
@@ -411,3 +412,5 @@ const Header = () => {
 };
 
 export default Header;
+
+    
