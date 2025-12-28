@@ -40,18 +40,13 @@ export default function Home() {
 
   return (
       <main>
-        <div className="relative">
-          <WebGLShader />
-          <div className="relative z-10">
-            <HeroSlider />
-          </div>
-        </div>
+        <HeroSlider />
 
         {/* How It Works Section */}
         <HowItWorks />
 
         {/* FAQ Section */}
-        <section id="faq" className="py-24 bg-background">
+        <section id="faq" className="py-24">
           <div className="container mx-auto px-4 md:px-6 max-w-3xl">
             <div className="space-y-4 text-center mb-12">
               <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl">Frequently Asked Questions</h2>

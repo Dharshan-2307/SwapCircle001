@@ -4,7 +4,7 @@ import { Repeat } from "lucide-react";
 
 const Footer = () => {
   return (
-    <footer className="bg-card border-t">
+    <footer className="bg-card/50 backdrop-blur-sm border-t border-white/10">
       <div className="container mx-auto py-8 px-4 md:px-6">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <Link href="/" className="flex items-center gap-2">

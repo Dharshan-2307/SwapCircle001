@@ -23,7 +23,7 @@ export default function HowItWorks() {
   const card4Ref = createCardRef(400, 'right');
 
   return (
-    <section className="py-24 bg-background">
+    <section className="py-24">
       <div className="container mx-auto px-4 md:px-6">
         <div 
           ref={setHeadingRef}
