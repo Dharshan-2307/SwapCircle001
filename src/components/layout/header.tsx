@@ -368,12 +368,6 @@ const Header = () => {
                   <DropdownMenuItem asChild>
                     <Link href={`/profile/${user.uid}`}><UserIcon className="mr-2" /> Profile</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                      <Link href="/my-items"><Package className="mr-2" /> My Items</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/items/new"><PlusCircle className="mr-2" /> List New Item</Link>
-                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2" />
