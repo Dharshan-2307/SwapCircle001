@@ -369,16 +369,6 @@ const Header = () => {
                     <Link href={`/profile/${user.uid}`}><UserIcon className="mr-2" /> Profile</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                      <Link href="/inbox" className="relative">
-                        {hasNotifications && (
-                           <div className="absolute left-1.5 top-1/2 -translate-y-1/2 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs text-white">
-                                {notificationCount}
-                           </div>
-                        )}
-                        <Inbox className="mr-2" /> Inbox
-                      </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
                       <Link href="/my-items"><Package className="mr-2" /> My Items</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
