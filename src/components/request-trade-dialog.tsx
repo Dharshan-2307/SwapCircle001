@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Item, UserProfile } from "@/lib/types";
 import { useUser, useCollection, useFirestore, addDocumentNonBlocking } from "@/firebase";
-import { collection, query, where, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, serverTimestamp, getDocs, or } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState, useMemo } from "react";
 import Image from "next/image";
@@ -58,7 +58,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
   const tradesCollection = useMemoFirebase(() => collection(firestore, 'trades'), [firestore]);
 
   const handleProposeTrade = async () => {
-    if (!user || !selectedItemId || !tradesCollection) return;
+    if (!user || !selectedItemId || !tradesCollection || !firestore) return;
 
     const proposerItem = compatibleUserItems?.find(item => item.id === selectedItemId);
 
@@ -69,56 +69,94 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
     
     setIsSubmitting(true);
 
-    const tradeDoc: any = {
-        proposerId: user.uid,
-        proposerUsername: user.displayName || user.email,
-        proposerItemId: proposerItem.id,
-        proposerItemName: proposerItem.name,
-        proposerItemImageUrl: proposerItem.imageUrl,
-        proposerItem,
-        receiverId: receiver.id,
-        receiverUsername: receiver.username,
-        receiverItemId: receiverItem.id,
-        receiverItemName: receiverItem.name,
-        receiverItemImageUrl: receiverItem.imageUrl,
-        receiverItem,
-        status: "pending",
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        reviewedByProposer: false,
-        reviewedByReceiver: false,
-        tradeType: receiverTradePreference,
-    };
-    
-    if (receiverTradePreference === 'temporary') {
-        tradeDoc.durationDays = receiverItem.loanDurationDays;
-        tradeDoc.proposerReturned = false;
-        tradeDoc.receiverReturned = false;
-    }
+    try {
+        // Check for existing trades between these two items
+        const existingTradeQuery = query(
+            tradesCollection,
+            or(
+                where('proposerItemId', '==', proposerItem.id),
+                where('receiverItemId', '==', proposerItem.id)
+            ),
+            or(
+                where('proposerItemId', '==', receiverItem.id),
+                where('receiverItemId', '==', receiverItem.id)
+            )
+        );
 
-    const newTradePromise = addDocumentNonBlocking(tradesCollection, tradeDoc);
+        const existingTradesSnapshot = await getDocs(existingTradeQuery);
+        const activeExistingTrades = existingTradesSnapshot.docs
+            .map(doc => doc.data())
+            .filter(trade => 
+                (trade.proposerItemId === proposerItem.id && trade.receiverItemId === receiverItem.id) ||
+                (trade.proposerItemId === receiverItem.id && trade.receiverItemId === proposerItem.id)
+            )
+            .filter(trade => ['pending', 'accepted', 'on-loan'].includes(trade.status));
 
-    newTradePromise.then(newTradeRef => {
-        if (newTradeRef && message.trim()) {
-            const messagesCollection = collection(firestore, 'trades', newTradeRef.id, 'messages');
-            addDocumentNonBlocking(messagesCollection, {
-                tradeId: newTradeRef.id,
-                senderId: user.uid,
-                text: message.trim(),
-                createdAt: serverTimestamp(),
+        if (activeExistingTrades.length > 0) {
+            toast({
+                variant: "destructive",
+                title: "Trade Already Exists",
+                description: "An active trade for these items already exists.",
             });
+            setIsSubmitting(false);
+            return;
         }
+
+        const tradeDoc: any = {
+            proposerId: user.uid,
+            proposerUsername: user.displayName || user.email,
+            proposerItemId: proposerItem.id,
+            proposerItemName: proposerItem.name,
+            proposerItemImageUrl: proposerItem.imageUrl,
+            proposerItem,
+            receiverId: receiver.id,
+            receiverUsername: receiver.username,
+            receiverItemId: receiverItem.id,
+            receiverItemName: receiverItem.name,
+            receiverItemImageUrl: receiverItem.imageUrl,
+            receiverItem,
+            status: "pending",
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+            reviewedByProposer: false,
+            reviewedByReceiver: false,
+            tradeType: receiverTradePreference,
+        };
         
-        if (newTradeRef) {
-          toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
-          onOpenChange(false);
-          router.push("/inbox");
-        } else {
-           setIsSubmitting(false);
+        if (receiverTradePreference === 'temporary') {
+            tradeDoc.durationDays = receiverItem.loanDurationDays;
+            tradeDoc.proposerReturned = false;
+            tradeDoc.receiverReturned = false;
         }
-    }).catch(() => {
+
+        const newTradePromise = addDocumentNonBlocking(tradesCollection, tradeDoc);
+
+        newTradePromise.then(newTradeRef => {
+            if (newTradeRef && message.trim()) {
+                const messagesCollection = collection(firestore, 'trades', newTradeRef.id, 'messages');
+                addDocumentNonBlocking(messagesCollection, {
+                    tradeId: newTradeRef.id,
+                    senderId: user.uid,
+                    text: message.trim(),
+                    createdAt: serverTimestamp(),
+                });
+            }
+            
+            if (newTradeRef) {
+              toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
+              onOpenChange(false);
+              router.push("/inbox");
+            } else {
+               setIsSubmitting(false);
+            }
+        }).catch(() => {
+            setIsSubmitting(false);
+        });
+
+    } catch (error) {
+        toast({ variant: "destructive", title: "Error", description: "Could not check for existing trades. Please try again." });
         setIsSubmitting(false);
-    });
+    }
   };
 
 
