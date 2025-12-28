@@ -39,31 +39,36 @@ export default function Home() {
   ];
 
   return (
-      <main>
-        <HeroSlider />
+      <div className="relative">
+        <WebGLShader />
+        <div className="relative z-10">
+          <main>
+            <HeroSlider />
 
-        {/* How It Works Section */}
-        <HowItWorks />
+            {/* How It Works Section */}
+            <HowItWorks />
 
-        {/* FAQ Section */}
-        <section id="faq" className="py-24">
-          <div className="container mx-auto px-4 md:px-6 max-w-3xl">
-            <div className="space-y-4 text-center mb-12">
-              <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl">Frequently Asked Questions</h2>
-              <p className="text-muted-foreground md:text-xl/relaxed">Have questions? We've got answers.</p>
-            </div>
-            <Accordion type="single" collapsible className="w-full">
-              {faqs.map((faq, i) => (
-                <AccordionItem key={i} value={`item-${i + 1}`}>
-                  <AccordionTrigger className="text-lg font-semibold text-left">{faq.question}</AccordionTrigger>
-                  <AccordionContent className="text-base text-muted-foreground">
-                    {faq.answer}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </section>
-      </main>
+            {/* FAQ Section */}
+            <section id="faq" className="py-24">
+              <div className="container mx-auto px-4 md:px-6 max-w-3xl">
+                <div className="space-y-4 text-center mb-12">
+                  <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl text-white">Frequently Asked Questions</h2>
+                  <p className="text-slate-300 md:text-xl/relaxed">Have questions? We've got answers.</p>
+                </div>
+                <Accordion type="single" collapsible className="w-full">
+                  {faqs.map((faq, i) => (
+                    <AccordionItem key={i} value={`item-${i + 1}`}>
+                      <AccordionTrigger className="text-lg font-semibold text-left text-white">{faq.question}</AccordionTrigger>
+                      <AccordionContent className="text-base text-slate-300">
+                        {faq.answer}
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
   );
 }
