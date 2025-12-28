@@ -6,11 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search } from 'lucide-react';
 import { useCollection, useFirestore } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, limit } from 'firebase/firestore';
 import { useMemo, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMemoFirebase } from '@/firebase/provider';
 import { Item } from '@/lib/types';
+import Link from 'next/link';
 
 const categories = ['All', 'Electronics', 'Fashion', 'Home', 'Books', 'Sports', 'Tools', 'Hobbies', 'Other'];
 const conditions = ['All', 'New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
@@ -27,6 +28,15 @@ export default function ItemsPage() {
   }, [firestore]);
 
   const { data: items, isLoading } = useCollection<Item>(itemsQuery);
+
+  const featuredItems = useMemo(() => {
+    if (!items) return [];
+    // Filter for available items and sort by createdAt descending on the client
+    return items
+      .filter(item => item.status === 'available')
+      .sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate())
+      .slice(0, 4);
+  }, [items]);
   
   const filteredItems = useMemo(() => {
     if (!items) return [];
@@ -46,8 +56,36 @@ export default function ItemsPage() {
 
   return (
     <div className="container mx-auto py-12 px-4 md:px-6">
+      {/* Featured Items Section */}
+        <section className="py-12">
+          <div className="container mx-auto px-4 md:px-6">
+            <div className="space-y-4 text-center">
+              <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl">Recently Listed Items</h2>
+              <p className="text-muted-foreground md:text-xl/relaxed">Find your next treasure. New items are added every day.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
+              {isLoading ? (
+                 Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="space-y-2">
+                    <Skeleton className="h-48 w-full" />
+                    <Skeleton className="h-6 w-3/4" />
+                    <div className="flex justify-between">
+                      <Skeleton className="h-5 w-20" />
+                      <Skeleton className="h-5 w-24" />
+                    </div>
+                  </div>
+                ))
+              ) : (
+                featuredItems && featuredItems.map(item => (
+                  <ItemCard key={item.id} item={item} />
+                ))
+              )}
+            </div>
+          </div>
+        </section>
+
       <div className="space-y-4 mb-8">
-        <h1 className="text-4xl font-bold tracking-tight">Discover Items</h1>
+        <h1 className="text-4xl font-bold tracking-tight">Discover All Items</h1>
         <p className="text-muted-foreground text-lg">Find something new to you. Start a trade today.</p>
       </div>
 
@@ -123,5 +161,3 @@ export default function ItemsPage() {
     </div>
   );
 }
-
-    

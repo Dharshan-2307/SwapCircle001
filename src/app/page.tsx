@@ -3,37 +3,16 @@
 
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import ItemCard from "@/components/item-card";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, limit, query } from "firebase/firestore";
-import { useMemoFirebase } from "@/firebase/provider";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useMemo } from "react";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Item } from "@/lib/types";
 import HeroSlider from "@/components/hero-slider";
 import HowItWorks from "@/components/how-it-works";
 
 export default function Home() {
-  const firestore = useFirestore();
-  const featuredItemsQuery = useMemoFirebase(() => 
-    query(collection(firestore, 'items'), limit(4)), 
-    [firestore]
-  );
-  const { data: items, isLoading } = useCollection<Item>(featuredItemsQuery);
-
-  const featuredItems = useMemo(() => {
-    if (!items) return [];
-    // Filter for available items and sort by createdAt descending on the client
-    return items
-      .filter(item => item.status === 'available')
-      .sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
-  }, [items]);
   
   const faqs = [
     {
@@ -64,39 +43,6 @@ export default function Home() {
 
         {/* How It Works Section */}
         <HowItWorks />
-
-        {/* Featured Items Section */}
-        <section className="py-24 bg-card">
-          <div className="container mx-auto px-4 md:px-6">
-            <div className="space-y-4 text-center">
-              <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl">Recently Listed Items</h2>
-              <p className="text-muted-foreground md:text-xl/relaxed">Find your next treasure. New items are added every day.</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
-              {isLoading ? (
-                 Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="space-y-2">
-                    <Skeleton className="h-48 w-full" />
-                    <Skeleton className="h-6 w-3/4" />
-                    <div className="flex justify-between">
-                      <Skeleton className="h-5 w-20" />
-                      <Skeleton className="h-5 w-24" />
-                    </div>
-                  </div>
-                ))
-              ) : (
-                featuredItems && featuredItems.map(item => (
-                  <ItemCard key={item.id} item={item} />
-                ))
-              )}
-            </div>
-            <div className="text-center mt-12">
-              <Button asChild variant="outline">
-                <Link href="/items">View All Items</Link>
-              </Button>
-            </div>
-          </div>
-        </section>
 
         {/* FAQ Section */}
         <section id="faq" className="py-24 bg-background">
