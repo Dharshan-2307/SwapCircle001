@@ -1,13 +1,13 @@
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
-import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat, Phone, MapPin, ChevronsUpDown, Check } from "lucide-react";
-import { useUser, useFirestore, updateDocumentNonBlocking, useDoc } from "@/firebase";
-import { query, collection, where, getDocs, limit, doc } from "firebase/firestore";
+import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from "@/components/ui/card";
+import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat, Phone, MapPin, ChevronsUpDown, Check, Star, Award, MessageSquare } from "lucide-react";
+import { useUser, useFirestore, updateDocumentNonBlocking, useDoc, useCollection } from "@/firebase";
+import { query, collection, where, getDocs, limit, doc, or, orderBy } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { UserProfile } from '@/lib/types';
+import { UserProfile, Item, Review } from '@/lib/types';
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,8 @@ import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, Command
 import { locations } from "@/lib/locations";
 import { cn } from "@/lib/utils";
 import { useMemoFirebase } from "@/firebase/provider";
+import { Textarea } from "@/components/ui/textarea";
+import ItemCard from "@/components/item-card";
 
 
 export default function ProfilePage() {
@@ -36,18 +38,47 @@ export default function ProfilePage() {
     const [displayName, setDisplayName] = useState("");
     const [location, setLocation] = useState("");
     const [phoneNumber, setPhoneNumber] = useState("");
+    const [bio, setBio] = useState("");
 
     const [isUploading, setIsUploading] = useState(false);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [openLocationPopover, setOpenLocationPopover] = useState(false);
 
+    const userId = params.username as string;
+
     const userProfileRef = useMemoFirebase(() => {
-        if (!params?.username || !firestore) return null;
-        return doc(firestore, "users", params.username as string);
-    }, [params?.username, firestore]);
+        if (!userId || !firestore) return null;
+        return doc(firestore, "users", userId);
+    }, [userId, firestore]);
 
     const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+
+    const userItemsQuery = useMemoFirebase(() => {
+        if (!userId || !firestore) return null;
+        return query(collection(firestore, "items"), where("ownerId", "==", userId));
+    }, [userId, firestore]);
+
+    const { data: userItems, isLoading: areItemsLoading } = useCollection<Item>(userItemsQuery);
+
+    const activeTradesQuery = useMemoFirebase(() => {
+        if (!userId || !firestore) return null;
+        return query(
+            collection(firestore, "trades"),
+            or(where("proposerId", "==", userId), where("receiverId", "==", userId)),
+            where("status", "in", ["accepted", "on-loan"])
+        );
+    }, [userId, firestore]);
+
+    const { data: activeTrades, isLoading: areTradesLoading } = useCollection(activeTradesQuery);
+    
+    const reviewsQuery = useMemoFirebase(() => {
+        if (!userId || !firestore) return null;
+        return query(collection(firestore, 'users', userId, 'reviews'), orderBy('createdAt', 'desc'), limit(10));
+    }, [userId, firestore]);
+
+    const { data: reviews, isLoading: areReviewsLoading } = useCollection<Review>(reviewsQuery);
+
 
     useEffect(() => {
         if (!isAuthLoading && !currentUser) {
@@ -56,13 +87,14 @@ export default function ProfilePage() {
     }, [isAuthLoading, currentUser, router, params.username]);
 
     useEffect(() => {
-      setIsLoading(isAuthLoading || isProfileLoading);
+      setIsLoading(isAuthLoading || isProfileLoading || areItemsLoading || areTradesLoading || areReviewsLoading);
         if (userProfile) {
             setDisplayName(userProfile.username);
             setLocation(userProfile.location || "");
             setPhoneNumber(userProfile.phoneNumber || "");
+            setBio(userProfile.bio || "");
         }
-    }, [isAuthLoading, isProfileLoading, userProfile]);
+    }, [isAuthLoading, isProfileLoading, userProfile, areItemsLoading, areTradesLoading, areReviewsLoading]);
 
     const handleFieldUpdate = async (field: string, value: string) => {
         if (!userProfile || !firestore) return;
@@ -90,7 +122,6 @@ export default function ProfilePage() {
 
         const userDocRef = doc(firestore, 'users', userProfile.id);
         updateDocumentNonBlocking(userDocRef, { [field]: value });
-        // setUserProfile(prev => prev ? { ...prev, [field]: value } : null); // This is now handled by the realtime listener
         toast({ title: 'Success', description: `Your ${field.replace(/([A-Z])/g, ' $1').toLowerCase()} has been updated.` });
         setIsEditing(null);
     };
@@ -120,8 +151,6 @@ export default function ProfilePage() {
 
             const userDocRef = doc(firestore, 'users', userProfile.id);
             updateDocumentNonBlocking(userDocRef, { profilePictureUrl: newImageUrl });
-
-            // setUserProfile(prev => prev ? { ...prev, profilePictureUrl: newImageUrl } : null); // This is now handled by the realtime listener
             toast({ title: 'Success!', description: 'Your profile picture has been updated.' });
 
         } catch (error) {
@@ -132,37 +161,7 @@ export default function ProfilePage() {
         }
     };
     
-    const renderEditableField = (
-        field: 'username' | 'phoneNumber', 
-        label: string, 
-        value: string, 
-        setter: (val: string) => void, 
-        icon: React.ReactNode
-    ) => {
-        const isCurrentlyEditing = isEditing === field;
-        return (
-            <div className="space-y-2">
-                <Label className="text-primary text-sm">{label}</Label>
-                <div className="flex items-center gap-2">
-                    {isCurrentlyEditing ? (
-                        <>
-                            <Input value={value} onChange={(e) => setter(e.target.value)} className="text-lg" />
-                            <Button size="icon" variant="ghost" onClick={() => handleFieldUpdate(field, value)}><Save className="h-5 w-5 text-green-600" /></Button>
-                            <Button size="icon" variant="ghost" onClick={() => { setIsEditing(null); setter(userProfile?.[field] || ''); }}><X className="h-5 w-5 text-red-600" /></Button>
-                        </>
-                    ) : (
-                        <>
-                             <div className="flex items-center gap-3 text-muted-foreground flex-grow">
-                                {icon}
-                                <p className="text-lg text-foreground">{userProfile?.[field] || `No ${label.toLowerCase()} set`}</p>
-                            </div>
-                            <Button size="icon" variant="ghost" onClick={() => setIsEditing(field)}><Edit className="h-5 w-5 text-muted-foreground" /></Button>
-                        </>
-                    )}
-                </div>
-            </div>
-        )
-    }
+    const isOwner = currentUser?.uid === userId;
 
     if (isLoading) {
         return <ProfilePageSkeleton />;
@@ -182,148 +181,251 @@ export default function ProfilePage() {
         );
     }
     
-    if (currentUser?.uid !== userProfile.id) {
+    if (!isOwner) {
         // Redirect to public view if not the owner
         router.push(`/users/${userProfile.id}`);
         return <ProfilePageSkeleton />;
     }
 
     return (
-        <div className="w-full bg-secondary/30 pt-8 pb-20">
-            <div className="container mx-auto px-4 md:px-6 flex flex-col items-center gap-4">
-                <Link href="/" className="flex items-center gap-2 text-2xl font-bold">
-                    <Repeat className="h-7 w-7 text-primary" />
-                    <span className="text-foreground">SwapCircle</span>
-                </Link>
-                <Card className="w-full max-w-md shadow-xl overflow-hidden">
-                    <CardHeader className="bg-card p-0">
-                        <div className="relative aspect-square flex items-center justify-center">
-                            <Avatar className="w-48 h-48 mb-4 border-8 border-background shadow-lg">
-                                <AvatarImage src={userProfile.profilePictureUrl} alt={userProfile.username} />
-                                <AvatarFallback className="text-6xl">{userProfile.username.charAt(0).toUpperCase()}</AvatarFallback>
-                            </Avatar>
-                            <Button
-                                size="icon"
-                                className="absolute bottom-12 right-[calc(50%-4.5rem)] rounded-full h-10 w-10 bg-primary hover:bg-primary/90"
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={isUploading}
-                                title="Change profile picture"
-                            >
-                                {isUploading ? <div className="w-5 h-5 border-2 border-t-transparent border-white rounded-full animate-spin" /> : <Camera className="h-5 w-5" />}
-                            </Button>
-                            <input
-                                type="file"
-                                ref={fileInputRef}
-                                className="hidden"
-                                accept="image/*"
-                                onChange={handleProfilePicChange}
-                            />
-                        </div>
-                    </CardHeader>
-                    <CardContent className="p-6 space-y-6">
-                        {renderEditableField('username', 'Username', displayName, setDisplayName, <Mail className="h-5 w-5" />)}
-                        <Separator />
+        <div className="bg-secondary/20">
+            <div className="container mx-auto py-12 px-4 md:px-6">
+                <div className="grid lg:grid-cols-3 gap-8">
+                    {/* Left Column - Profile Card */}
+                    <div className="lg:col-span-1 space-y-8">
+                        <Card className="shadow-lg overflow-hidden">
+                            <CardHeader className="bg-card p-0">
+                                <div className="relative aspect-square flex items-center justify-center">
+                                    <Avatar className="w-48 h-48 mb-4 border-8 border-background shadow-lg">
+                                        <AvatarImage src={userProfile.profilePictureUrl} alt={userProfile.username} />
+                                        <AvatarFallback className="text-6xl">{userProfile.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                    </Avatar>
+                                    {isOwner && (
+                                        <>
+                                            <Button
+                                                size="icon"
+                                                className="absolute bottom-12 right-[calc(50%-4.5rem)] rounded-full h-10 w-10 bg-primary hover:bg-primary/90"
+                                                onClick={() => fileInputRef.current?.click()}
+                                                disabled={isUploading}
+                                                title="Change profile picture"
+                                            >
+                                                {isUploading ? <div className="w-5 h-5 border-2 border-t-transparent border-white rounded-full animate-spin" /> : <Camera className="h-5 w-5" />}
+                                            </Button>
+                                            <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleProfilePicChange} />
+                                        </>
+                                    )}
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-6 space-y-4">
+                                <EditableField
+                                    isEditing={isEditing === 'username'}
+                                    setIsEditing={() => setIsEditing('username')}
+                                    onSave={(value) => handleFieldUpdate('username', value)}
+                                    onCancel={() => { setIsEditing(null); setDisplayName(userProfile.username); }}
+                                    label="Username"
+                                    value={displayName}
+                                    setValue={setDisplayName}
+                                    isOwner={isOwner}
+                                >
+                                    <h1 className="text-2xl font-bold">{userProfile.username}</h1>
+                                </EditableField>
 
-                        {/* Location Combobox */}
-                        <div className="space-y-2">
-                            <Label className="text-primary text-sm">Location</Label>
-                            <Popover open={openLocationPopover} onOpenChange={setOpenLocationPopover}>
-                                <PopoverTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        role="combobox"
-                                        aria-expanded={openLocationPopover}
-                                        className="w-full justify-between text-lg h-auto py-2"
-                                    >
-                                        <span className="truncate">{location || "Select location..."}</span>
-                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[350px] p-0">
-                                    <Command>
-                                        <CommandInput placeholder="Search location..." />
-                                        <CommandEmpty>No location found.</CommandEmpty>
-                                        <CommandList>
-                                            <CommandGroup>
-                                                {locations.map((loc) => (
-                                                    <CommandItem
-                                                        key={loc}
-                                                        value={loc}
-                                                        onSelect={(currentValue) => {
-                                                            const newLocation = currentValue === location ? "" : currentValue;
-                                                            setLocation(newLocation);
-                                                            handleFieldUpdate('location', newLocation);
-                                                            setOpenLocationPopover(false);
-                                                        }}
-                                                    >
-                                                        <Check
-                                                            className={cn(
-                                                                "mr-2 h-4 w-4",
-                                                                location === loc ? "opacity-100" : "opacity-0"
-                                                            )}
-                                                        />
-                                                        {loc}
-                                                    </CommandItem>
-                                                ))}
-                                            </CommandGroup>
-                                        </CommandList>
-                                    </Command>
-                                </PopoverContent>
-                            </Popover>
+                                <EditableField
+                                    isEditing={isEditing === 'bio'}
+                                    setIsEditing={() => setIsEditing('bio')}
+                                    onSave={(value) => handleFieldUpdate('bio', value)}
+                                    onCancel={() => { setIsEditing(null); setBio(userProfile.bio || ''); }}
+                                    label="Bio"
+                                    value={bio}
+                                    setValue={setBio}
+                                    isOwner={isOwner}
+                                    type="textarea"
+                                >
+                                    <p className="text-muted-foreground italic">{userProfile.bio || 'No bio yet.'}</p>
+                                </EditableField>
+
+                            </CardContent>
+                             <Separator />
+                            <CardContent className="p-6 space-y-4">
+                                 <div className="flex items-center gap-3 text-muted-foreground">
+                                    <Mail className="h-5 w-5" />
+                                    <p>{userProfile.email}</p>
+                                </div>
+                                <div className="flex items-center gap-3 text-muted-foreground">
+                                    <MapPin className="h-5 w-5" />
+                                    <p>{userProfile.location || 'No location set'}</p>
+                                </div>
+                                 <div className="flex items-center gap-3 text-muted-foreground">
+                                    <Phone className="h-5 w-5" />
+                                    <p>{userProfile.phoneNumber || 'No phone number set'}</p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                        
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Stats</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="flex justify-between items-center">
+                                    <span className="font-medium">Rating</span>
+                                    <div className="flex items-center gap-1">
+                                        <Star className="w-5 h-5 text-yellow-500 fill-current" />
+                                        <span className="font-bold">{userProfile.rating?.toFixed(1) || 'N/A'}</span>
+                                        <span className="text-muted-foreground text-sm">({userProfile.reviewCount || 0} reviews)</span>
+                                    </div>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="font-medium">Completed Swaps</span>
+                                    <span className="font-bold">{userProfile.swapHistory?.length || 0}</span>
+                                </div>
+                                 <div className="flex justify-between items-center">
+                                    <span className="font-medium">Active Trades</span>
+                                    <span className="font-bold">{activeTrades?.length || 0}</span>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                    </div>
+
+                    {/* Right Column - Items and Reviews */}
+                    <div className="lg:col-span-2 space-y-8">
+                        <div>
+                            <h2 className="text-2xl font-bold mb-4">Items for Swap</h2>
+                            {userItems && userItems.length > 0 ? (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                                    {userItems.map(item => <ItemCard key={item.id} item={item} />)}
+                                </div>
+                            ) : (
+                                <p className="text-muted-foreground">This user hasn't listed any items yet.</p>
+                            )}
                         </div>
 
-                        <Separator />
-                        {renderEditableField('phoneNumber', 'Phone Number', phoneNumber, setPhoneNumber, <Phone className="h-5 w-5" />)}
-                         <Separator />
-                        <div className="space-y-2">
-                             <Label className="text-primary text-sm">Email</Label>
-                             <div className="flex items-center gap-3 text-muted-foreground">
-                                <Mail className="h-5 w-5" />
-                                <p className="text-lg">{userProfile.email}</p>
-                            </div>
+                        <div>
+                            <h2 className="text-2xl font-bold mb-4">Reviews</h2>
+                            {reviews && reviews.length > 0 ? (
+                                <div className="space-y-4">
+                                    {reviews.map(review => (
+                                        <Card key={review.id} className="bg-card">
+                                            <CardContent className="p-4">
+                                                <div className="flex items-start gap-4">
+                                                    <div className="flex-grow">
+                                                        <div className="flex justify-between items-center">
+                                                            <p className="font-semibold">{review.fromUsername}</p>
+                                                            <div className="flex">
+                                                                {[...Array(5)].map((_, i) => (
+                                                                    <Star key={i} className={cn("h-4 w-4", i < review.rating ? "text-yellow-400 fill-yellow-400" : "text-gray-300")}/>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                        <p className="text-sm text-muted-foreground mt-1">{review.comment}</p>
+                                                    </div>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-muted-foreground">No reviews yet.</p>
+                            )}
                         </div>
-                    </CardContent>
-                    <Separator />
-                    <CardFooter className="p-4 bg-muted/50">
-                        <p className="text-sm text-center italic text-muted-foreground w-full">
-                            "One man's trash is another man's treasure."
-                        </p>
-                    </CardFooter>
-                </Card>
+                    </div>
+                </div>
             </div>
         </div>
     );
 }
 
+type EditableFieldProps = {
+    isEditing: boolean;
+    setIsEditing: () => void;
+    onSave: (value: string) => void;
+    onCancel: () => void;
+    label: string;
+    value: string;
+    setValue: (value: string) => void;
+    isOwner: boolean;
+    children: React.ReactNode;
+    type?: 'input' | 'textarea';
+}
+
+const EditableField = ({ isEditing, setIsEditing, onSave, onCancel, label, value, setValue, isOwner, children, type = 'input' }: EditableFieldProps) => {
+    if (isEditing && isOwner) {
+        return (
+            <div className="space-y-2">
+                <Label className="text-primary text-sm">{label}</Label>
+                <div className="flex items-start gap-2">
+                    {type === 'textarea' ? (
+                         <Textarea value={value} onChange={(e) => setValue(e.target.value)} className="text-lg" rows={3}/>
+                    ) : (
+                        <Input value={value} onChange={(e) => setValue(e.target.value)} className="text-lg" />
+                    )}
+                    <Button size="icon" variant="ghost" onClick={() => onSave(value)}><Save className="h-5 w-5 text-green-600" /></Button>
+                    <Button size="icon" variant="ghost" onClick={onCancel}><X className="h-5 w-5 text-red-600" /></Button>
+                </div>
+            </div>
+        )
+    }
+
+    return (
+        <div className="group relative">
+            {children}
+            {isOwner && (
+                 <Button size="icon" variant="ghost" onClick={setIsEditing} className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Edit className="h-5 w-5 text-muted-foreground" />
+                </Button>
+            )}
+        </div>
+    )
+}
+
+
 function ProfilePageSkeleton() {
     return (
         <div className="w-full bg-secondary/30 pt-8 pb-20 animate-pulse">
-             <div className="container mx-auto px-4 md:px-6 flex flex-col items-center gap-4">
-                 <div className="flex items-center gap-2 text-2xl font-bold">
-                    <Skeleton className="h-7 w-7 rounded-full" />
-                    <Skeleton className="h-7 w-40" />
-                </div>
-                <Card className="w-full max-w-md shadow-xl overflow-hidden">
-                    <CardHeader className="bg-card p-0">
-                        <div className="relative aspect-square flex items-center justify-center">
-                           <Skeleton className="w-48 h-48 rounded-full" />
+             <div className="container mx-auto px-4 md:px-6">
+                 <div className="grid lg:grid-cols-3 gap-8">
+                     <div className="lg:col-span-1 space-y-8">
+                        <Card className="w-full max-w-md mx-auto shadow-xl overflow-hidden">
+                            <CardHeader className="bg-card p-0">
+                                <div className="relative aspect-square flex items-center justify-center">
+                                <Skeleton className="w-48 h-48 rounded-full" />
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-6 space-y-8">
+                                <Skeleton className="h-8 w-3/4 mx-auto" />
+                                <Skeleton className="h-4 w-full" />
+                                <Skeleton className="h-4 w-5/6" />
+                            </CardContent>
+                            <Separator />
+                            <CardContent className="p-6 space-y-6">
+                                <Skeleton className="h-6 w-full" />
+                                <Skeleton className="h-6 w-full" />
+                                <Skeleton className="h-6 w-full" />
+                            </CardContent>
+                        </Card>
+                     </div>
+                     <div className="lg:col-span-2 space-y-8">
+                        <div>
+                            <Skeleton className="h-8 w-48 mb-4" />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                                {Array.from({length: 3}).map((_, i) => (
+                                    <div key={i} className="space-y-2">
+                                        <Skeleton className="h-40 w-full" />
+                                        <Skeleton className="h-6 w-3/4" />
+                                    </div>
+                                ))}
+                            </div>
                         </div>
-                    </CardHeader>
-                    <CardContent className="p-6 space-y-8">
-                        <div className="space-y-2">
-                            <Skeleton className="h-4 w-24" />
-                            <Skeleton className="h-8 w-full" />
+                         <div>
+                            <Skeleton className="h-8 w-32 mb-4" />
+                            <div className="space-y-4">
+                                <Skeleton className="h-20 w-full" />
+                                <Skeleton className="h-20 w-full" />
+                            </div>
                         </div>
-                        <div className="space-y-2">
-                            <Skeleton className="h-4 w-20" />
-                            <Skeleton className="h-8 w-full" />
-                        </div>
-                    </CardContent>
-                     <Separator />
-                    <CardFooter className="p-4 bg-muted/50">
-                        <Skeleton className="h-4 w-3/4 mx-auto" />
-                    </CardFooter>
-                </Card>
+                     </div>
+                 </div>
             </div>
         </div>
     );
