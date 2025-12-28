@@ -6,11 +6,11 @@ import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass } from "lucide-react";
+import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer } from "lucide-react";
 import { useFirestore, useCollection } from "@/firebase";
 import { collection, query, orderBy, addDoc, serverTimestamp, doc, writeBatch, getDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ScrollArea } from "./ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
@@ -24,6 +24,43 @@ type ConversationViewProps = {
     onAccept: (trade: Trade) => void;
     onReject: (trade: Trade) => void;
 };
+
+function SwapTimer({ startDate, durationDays }: { startDate: Date, durationDays: number }) {
+    const [timeLeft, setTimeLeft] = useState("");
+
+    useEffect(() => {
+        const calculateTimeLeft = () => {
+            const now = new Date();
+            const endTime = new Date(startDate.getTime() + durationDays * 24 * 60 * 60 * 1000);
+            const difference = endTime.getTime() - now.getTime();
+
+            if (difference <= 0) {
+                setTimeLeft("Time's up! Please arrange to return the items.");
+                return;
+            }
+
+            const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
+            const minutes = Math.floor((difference / 1000 / 60) % 60);
+            const seconds = Math.floor((difference / 1000) % 60);
+
+            setTimeLeft(`${days}d ${hours}h ${minutes}m ${seconds}s remaining`);
+        };
+
+        calculateTimeLeft();
+        const interval = setInterval(calculateTimeLeft, 1000);
+
+        return () => clearInterval(interval);
+    }, [startDate, durationDays]);
+
+    return (
+        <div className="flex items-center gap-3 rounded-lg border bg-card p-4 text-sm font-medium text-amber-600">
+             <Timer className="h-5 w-5 flex-shrink-0" />
+            <p>{timeLeft}</p>
+        </div>
+    );
+}
+
 
 export default function ConversationView({ trade, currentUserId, onAccept, onReject }: ConversationViewProps) {
     const firestore = useFirestore();
@@ -58,51 +95,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const userRoleField = isProposer ? 'proposer' : 'receiver';
     const otherUserRoleField = isProposer ? 'receiver' : 'proposer';
 
-
-    const handleStartSwap = async () => {
-        if (!firestore) return;
-        const tradeRef = doc(firestore, 'trades', trade.id);
-
-        const alreadyAgreed = trade[`${userRoleField}AgreedStart`];
-        if (alreadyAgreed) {
-            toast({ title: "Already Confirmed", description: "You've already confirmed the start of this swap." });
-            return;
-        }
-        
-        const tradeDoc = await getDoc(tradeRef);
-        if (!tradeDoc.exists()) {
-            toast({ variant: "destructive", title: "Error", description: "Trade not found." });
-            return;
-        }
-        const currentTradeData = tradeDoc.data() as Trade;
-        const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedStart`];
-
-        if (otherUserAgreed) {
-            // This is the second user to agree. Start the swap.
-            const batch = writeBatch(firestore);
-            batch.update(tradeRef, { 
-                status: 'on-loan', 
-                [`${userRoleField}AgreedStart`]: true,
-                updatedAt: serverTimestamp() 
-            });
-            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-            batch.update(proposerItemRef, { status: 'on-loan' });
-            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-            batch.update(receiverItemRef, { status: 'on-loan' });
-
-            try {
-                await batch.commit();
-                toast({ title: "Swap Period Started! 🚀", description: "The swap is now active." });
-            } catch (error) {
-                toast({ variant: "destructive", title: "Error", description: "Could not start the swap." });
-            }
-        } else {
-            // This is the first user to agree. Just mark their confirmation.
-            updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedStart`]: true, updatedAt: serverTimestamp() });
-            toast({ title: "Confirmation Sent!", description: "Waiting for the other user to confirm the swap start." });
-        }
-    };
-    
     const handlePermanentComplete = async () => {
         if (!firestore) return;
         const tradeRef = doc(firestore, 'trades', trade.id);
@@ -238,16 +230,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     
     const userAgreedReturn = !!trade[`${userRoleField}AgreedReturn`];
     
-    const getStartButtonState = () => {
-        if (userAgreedStart) {
-            return { text: "Waiting for other user...", disabled: true, icon: <Hourglass className="mr-2 h-4 w-4 animate-spin" /> };
-        }
-        if (otherUserAgreedStart) {
-            return { text: "Confirm Swap Start", disabled: false, icon: <CheckCircle className="mr-2 h-4 w-4" /> };
-        }
-        return { text: "Start Swap Period", disabled: false, icon: <CheckCircle className="mr-2 h-4 w-4" /> };
-    }
-
     const getPermanentCompleteButtonState = () => {
         if (userAgreedStart) {
             return { text: "Waiting for other user...", disabled: true, icon: <Hourglass className="mr-2 h-4 w-4 animate-spin" /> };
@@ -280,21 +262,11 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 return <Button className="w-full mt-4" variant="outline" disabled>Request Sent</Button>
 
             case 'accepted':
-                if (trade.tradeType === 'permanent') {
-                    const { text, disabled, icon } = getPermanentCompleteButtonState();
-                    return (
-                        <Button className="flex-1" variant="secondary" onClick={handlePermanentComplete} disabled={disabled}>
-                            {icon}
-                            {text}
-                        </Button>
-                    );
-                }
-                // Temporary swap logic
-                const { text: startText, disabled: startDisabled, icon: startIcon } = getStartButtonState();
+                const { text, disabled, icon } = getPermanentCompleteButtonState();
                 return (
-                    <Button className="flex-1" variant="secondary" onClick={handleStartSwap} disabled={startDisabled}>
-                        {startIcon}
-                        {startText}
+                    <Button className="flex-1" variant="secondary" onClick={handlePermanentComplete} disabled={disabled}>
+                        {icon}
+                        {text}
                     </Button>
                 );
             
@@ -349,7 +321,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 otherUser={otherUser as {id: string, username: string}}
             />
             <div className="flex flex-col h-full">
-                <header className="p-4 border-b">
+                <header className="p-4 border-b space-y-4">
                      <Card>
                         <CardHeader className="p-4">
                            <div className="flex justify-between items-start">
@@ -383,7 +355,12 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                             </div>
                         </CardContent>
                     </Card>
-                    <div className="flex gap-2 mt-4">
+
+                    {trade.status === 'on-loan' && trade.tradeType === 'temporary' && trade.updatedAt && (
+                        <SwapTimer startDate={trade.updatedAt.toDate()} durationDays={trade.durationDays!} />
+                    )}
+
+                    <div className="flex gap-2">
                        {renderActionButton()}
                     </div>
                 </header>

@@ -96,14 +96,41 @@ export default function InboxPage() {
 
     const handleAccept = async (trade: Trade) => {
         if (!firestore) return;
-        const tradeRef = doc(firestore, 'trades', trade.id);
-        const updateData = { status: 'accepted', updatedAt: serverTimestamp() };
 
-        updateDocumentNonBlocking(tradeRef, updateData);
-        
-        toast({ title: "Trade Accepted!", description: "You can now chat with the other user to arrange the swap." });
-        if(selectedTrade?.id === trade.id) {
-            setSelectedTrade(prev => prev ? {...prev, status: 'accepted'} : null);
+        try {
+            const batch = writeBatch(firestore);
+            const tradeRef = doc(firestore, 'trades', trade.id);
+
+            if (trade.tradeType === 'temporary') {
+                // Immediately start the loan period
+                const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+                const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+                
+                batch.update(tradeRef, { 
+                    status: 'on-loan', 
+                    updatedAt: serverTimestamp() // This timestamp marks the start of the loan
+                });
+                batch.update(proposerItemRef, { status: 'on-loan' });
+                batch.update(receiverItemRef, { status: 'on-loan' });
+                
+                await batch.commit();
+                toast({ title: "Swap Period Started! 🚀", description: "The temporary swap is now active." });
+                if(selectedTrade?.id === trade.id) {
+                     setSelectedTrade(prev => prev ? {...prev, status: 'on-loan', updatedAt: new Date()} : null);
+                }
+
+            } else {
+                // Permanent trade - just accept
+                batch.update(tradeRef, { status: 'accepted', updatedAt: serverTimestamp() });
+                await batch.commit();
+                toast({ title: "Trade Accepted!", description: "You can now chat with the other user to arrange the swap." });
+                 if(selectedTrade?.id === trade.id) {
+                    setSelectedTrade(prev => prev ? {...prev, status: 'accepted'} : null);
+                }
+            }
+        } catch (error) {
+             toast({ variant: "destructive", title: "Error", description: "Could not update the trade." });
+             console.error("Error accepting trade: ", error);
         }
     };
 
