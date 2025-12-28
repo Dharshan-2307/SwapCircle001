@@ -13,8 +13,8 @@ export default function ContactPage() {
         </div>
         <div className="flex items-center justify-center gap-2 pt-4">
             <Mail className="h-5 w-5 text-primary" />
-            <a href="mailto:swapcircle@gmail.com" className="text-lg font-medium text-primary hover:underline">
-                swapcircle@gmail.com
+            <a href="mailto:swapcircle9@gmail.com" className="text-lg font-medium text-primary hover:underline">
+                swapcircle9@gmail.com
             </a>
         </div>
       </div>
