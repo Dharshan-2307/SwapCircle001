@@ -11,7 +11,7 @@ import {
   SheetTrigger,
   SheetClose
 } from "@/components/ui/sheet";
-import { useUser, useAuth, useFirestore, useCollection } from '@/firebase';
+import { useUser, useAuth, useFirestore, useCollection, useDoc } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import {
   DropdownMenu,
@@ -24,9 +24,9 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useRef, useMemo } from 'react';
-import { collection, query, where, or, orderBy, onSnapshot, Unsubscribe, DocumentData } from 'firebase/firestore';
+import { collection, query, where, or, orderBy, onSnapshot, Unsubscribe, doc } from 'firebase/firestore';
 import { useMemoFirebase } from '@/firebase/provider';
-import { Trade, Message } from '@/lib/types';
+import { Trade, Message, UserProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -60,6 +60,14 @@ const Header = () => {
         Object.values(messageUnsubscribesRef.current).forEach(unsub => unsub());
     };
   }, []);
+
+  // Fetch user profile from Firestore
+  const userProfileRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile } = useDoc<UserProfile>(userProfileRef);
 
   // --- QUERIES for NOTIFICATIONS ---
 
@@ -169,7 +177,11 @@ const Header = () => {
             const unsubscribe = onSnapshot(messagesQuery, (snapshot) => {
                 // On initial load, just populate known messages without showing toasts
                 if (initialLoad) {
-                    snapshot.docs.forEach(doc => knownMessagesRef.current.add(doc.id));
+                    snapshot.docs.forEach(doc => {
+                      if (!knownMessagesRef.current.has(doc.id)) {
+                        knownMessagesRef.current.add(doc.id);
+                      }
+                    });
                     initialLoad = false;
                     return; 
                 }
@@ -200,7 +212,7 @@ const Header = () => {
 
     // Unsubscribe from trades that are no longer active or have been removed
     Object.keys(currentListeners).forEach(tradeId => {
-        const tradeExists = allUserTrades.some(t => t.id === tradeId && (t.status === 'accepted' || t.status === 'on-loan'));
+        const tradeExists = allUserTrades.some(t => t.id === tradeId && (t.status === 'accepted' || t.status === 'on-loan' || t.status === 'return-pending'));
         if (!tradeExists) {
             currentListeners[tradeId]();
             delete currentListeners[tradeId];
@@ -356,30 +368,21 @@ const Header = () => {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'User'} />
-                      <AvatarFallback>{getAvatarFallback(user.displayName)}</AvatarFallback>
+                      <AvatarImage src={userProfile?.profilePictureUrl || user.photoURL || undefined} alt={userProfile?.username || user.displayName || 'User'} />
+                      <AvatarFallback>{getAvatarFallback(userProfile?.username || user.displayName)}</AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-56" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">{user.displayName}</p>
+                      <p className="text-sm font-medium leading-none">{userProfile?.username || user.displayName}</p>
                       <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                     <Link href={`/profile/${user.uid}`}><UserIcon className="mr-2" /> Profile</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/inbox"><Inbox className="mr-2" /> Inbox</Link>
-                  </DropdownMenuItem>
-                   <DropdownMenuItem asChild>
-                    <Link href="/my-items"><Package className="mr-2" /> My Items</Link>
-                  </DropdownMenuItem>
-                   <DropdownMenuItem asChild>
-                    <Link href="/items/new"><PlusCircle className="mr-2" /> List New Item</Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
