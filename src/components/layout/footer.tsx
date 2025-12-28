@@ -15,7 +15,7 @@ const Footer = () => {
           <nav className="flex gap-4">
             <Link href="/#contact" className="text-sm text-muted-foreground hover:text-foreground">Contact</Link>
             <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground">Terms of Service</Link>
-            <Link href="#" className="text-sm text-muted-foreground hover:text-foreground">Privacy Policy</Link>
+            <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground">Privacy Policy</Link>
           </nav>
         </div>
       </div>
