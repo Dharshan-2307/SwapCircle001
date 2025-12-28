@@ -24,9 +24,9 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useRef, useMemo } from 'react';
-import { collection, query, where, or } from 'firebase/firestore';
+import { collection, query, where, or, orderBy, onSnapshot, Unsubscribe, DocumentData } from 'firebase/firestore';
 import { useMemoFirebase } from '@/firebase/provider';
-import { Trade } from '@/lib/types';
+import { Trade, Message } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -48,17 +48,21 @@ const Header = () => {
   const [hasMounted, setHasMounted] = useState(false);
   const isMobile = useIsMobile();
 
-  // Refs to store previous state to detect NEW events
   const previousTradesRef = useRef<Trade[]>([]);
   const previousAcceptedTradesRef = useRef<Trade[]>([]);
+  const messageUnsubscribesRef = useRef<Record<string, Unsubscribe>>({});
+  const knownMessagesRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setHasMounted(true);
+    // Cleanup all listeners on unmount
+    return () => {
+        Object.values(messageUnsubscribesRef.current).forEach(unsub => unsub());
+    };
   }, []);
 
   // --- QUERIES for NOTIFICATIONS ---
 
-  // 1. New incoming trade requests for the current user
   const pendingTradesQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
@@ -68,7 +72,6 @@ const Header = () => {
     );
   }, [firestore, user]);
   
-  // 2. Trades proposed by the user that just got accepted
   const acceptedTradesQuery = useMemoFirebase(() => {
     if(!user) return null;
     return query(
@@ -78,13 +81,24 @@ const Header = () => {
     );
   }, [firestore, user]);
 
+  const allUserTradesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+        collection(firestore, 'trades'),
+        or(
+            where('proposerId', '==', user.uid),
+            where('receiverId', '==', user.uid)
+        )
+    );
+  }, [firestore, user]);
+
 
   const { data: pendingTrades } = useCollection<Trade>(pendingTradesQuery);
   const { data: acceptedTrades } = useCollection<Trade>(acceptedTradesQuery);
+  const { data: allUserTrades } = useCollection<Trade>(allUserTradesQuery);
 
   // --- NOTIFICATION LOGIC ---
 
-  // Effect for new trade requests
   useEffect(() => {
     if (hasMounted && pendingTrades) {
       if (pendingTrades.length > (previousTradesRef.current?.length ?? 0)) {
@@ -107,10 +121,8 @@ const Header = () => {
     }
   }, [pendingTrades, hasMounted, toast]);
   
-  // Effect for newly accepted trades
   useEffect(() => {
     if (hasMounted && acceptedTrades) {
-        // Find trades that are now 'accepted' but were 'pending' previously
         const newlyAccepted = acceptedTrades.filter(at => 
             previousAcceptedTradesRef.current.some(pat => pat.id === at.id && pat.status === 'pending')
         );
@@ -127,10 +139,6 @@ const Header = () => {
             });
         });
     }
-
-    // We update the ref with all trades the user proposed, so we can track status changes
-    // This query is not ideal as it grows, a better system would use a dedicated notifications collection.
-    // For now, we snapshot the status of accepted trades to detect the change from pending.
     if(acceptedTrades) {
         const previouslyPending = previousTradesRef.current.filter(t => t.status === 'pending');
         previousAcceptedTradesRef.current = [...acceptedTrades, ...previouslyPending];
@@ -138,7 +146,66 @@ const Header = () => {
   }, [acceptedTrades, hasMounted, toast]);
 
 
-  // Unread notification count is just the number of pending trade requests
+  // Effect for new messages in any of the user's trades
+  useEffect(() => {
+    if (!firestore || !user || !allUserTrades || !hasMounted) {
+        return;
+    }
+
+    const currentListeners = messageUnsubscribesRef.current;
+    
+    // Subscribe to new trades
+    allUserTrades.forEach(trade => {
+        // Only listen on active trades and if not already listening
+        if ((trade.status === 'accepted' || trade.status === 'on-loan' || trade.status === 'return-pending') && !currentListeners[trade.id]) {
+             const messagesQuery = query(
+                collection(firestore, 'trades', trade.id, 'messages'),
+                orderBy('createdAt', 'desc'),
+                where('createdAt', '!=', null) // Ensure we only get messages that have been saved
+            );
+            
+            const unsubscribe = onSnapshot(messagesQuery, (snapshot) => {
+                snapshot.docChanges().forEach((change) => {
+                    if (change.type === 'added') {
+                        const message = { id: change.doc.id, ...change.doc.data() } as Message;
+                        // Avoid notifying for own messages or messages already seen
+                        if (message.senderId !== user.uid && !knownMessagesRef.current.has(message.id!)) {
+                            toast({
+                                title: `New Message from ${message.senderId === trade.proposerId ? trade.proposerUsername : trade.receiverUsername}`,
+                                description: `Regarding your trade for "${message.senderId === trade.proposerId ? trade.receiverItemName : trade.proposerItemName}"`,
+                                action: (
+                                    <Button asChild variant="secondary" size="sm">
+                                        <Link href="/inbox">View Message</Link>
+                                    </Button>
+                                )
+                            });
+                        }
+                         knownMessagesRef.current.add(message.id!);
+                    }
+                });
+
+                // Pre-populate known messages on initial load to prevent old notifications
+                if (!snapshot.metadata.hasPendingWrites) {
+                    snapshot.docs.forEach(doc => knownMessagesRef.current.add(doc.id));
+                }
+            });
+
+            currentListeners[trade.id] = unsubscribe;
+        }
+    });
+
+    // Unsubscribe from trades that are no longer active or have been removed
+    Object.keys(currentListeners).forEach(tradeId => {
+        const tradeExists = allUserTrades.some(t => t.id === tradeId && (t.status === 'accepted' || t.status === 'on-loan'));
+        if (!tradeExists) {
+            currentListeners[tradeId]();
+            delete currentListeners[tradeId];
+        }
+    });
+
+  }, [allUserTrades, firestore, user, hasMounted, toast]);
+
+
   const notificationCount = pendingTrades?.length ?? 0;
   const hasNotifications = notificationCount > 0;
 
