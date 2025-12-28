@@ -40,10 +40,29 @@ function SwapTimer({ startDate, durationDays }: { startDate: Date, durationDays:
 
             const days = Math.floor(difference / (1000 * 60 * 60 * 24));
             const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
-            const minutes = Math.floor((difference / 1000 / 60) % 60);
-            const seconds = Math.floor((difference / 1000) % 60);
 
-            setTimeLeft(`${days}d ${hours}h ${minutes}m ${seconds}s remaining`);
+            let timeString = "";
+            if (days > 0) {
+                timeString += `${days} ${days > 1 ? 'days' : 'day'} `;
+            }
+            if (hours > 0) {
+                timeString += `${hours} ${hours > 1 ? 'hours' : 'hour'} `;
+            }
+            
+            if (timeString === "") {
+                 const minutes = Math.floor((difference / 1000 / 60) % 60);
+                 if(minutes > 0) {
+                    timeString = `${minutes} ${minutes > 1 ? 'minutes' : 'minute'} remaining`;
+                 } else {
+                    const seconds = Math.floor((difference / 1000) % 60);
+                    timeString = `${seconds} ${seconds > 1 ? 'seconds' : 'second'} remaining`;
+                 }
+            } else {
+                timeString += "remaining";
+            }
+
+
+            setTimeLeft(timeString);
         };
 
         calculateTimeLeft();
@@ -55,7 +74,7 @@ function SwapTimer({ startDate, durationDays }: { startDate: Date, durationDays:
     return (
         <div className="flex items-center gap-3 rounded-lg border bg-card p-4 text-sm font-medium text-amber-600">
              <Timer className="h-5 w-5 flex-shrink-0" />
-            <p>{timeLeft}</p>
+            <p><span className="font-bold text-foreground">Trading is active</span> | {timeLeft}</p>
         </div>
     );
 }
