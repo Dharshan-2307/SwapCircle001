@@ -1,10 +1,9 @@
-
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat, Phone, MapPin, ChevronsUpDown, Check } from "lucide-react";
-import { useUser, useFirestore, updateDocumentNonBlocking } from "@/firebase";
+import { useUser, useFirestore, updateDocumentNonBlocking, useDoc } from "@/firebase";
 import { query, collection, where, getDocs, limit, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -21,6 +20,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import { locations } from "@/lib/locations";
 import { cn } from "@/lib/utils";
+import { useMemoFirebase } from "@/firebase/provider";
 
 
 export default function ProfilePage() {
@@ -29,7 +29,6 @@ export default function ProfilePage() {
     const { user: currentUser, isUserLoading: isAuthLoading } = useUser();
     const router = useRouter();
     
-    const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     
     const [isEditing, setIsEditing] = useState<string | null>(null);
@@ -43,45 +42,27 @@ export default function ProfilePage() {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [openLocationPopover, setOpenLocationPopover] = useState(false);
 
+    const userProfileRef = useMemoFirebase(() => {
+        if (!params?.username || !firestore) return null;
+        return doc(firestore, "users", params.username as string);
+    }, [params?.username, firestore]);
+
+    const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
     useEffect(() => {
-        const fetchUserProfile = async () => {
-            if (!params?.username || !firestore) return;
-            
-            if (!isAuthLoading && !currentUser) {
-                router.push(`/login?redirect=/profile/${params.username}`);
-                return;
-            }
-
-            setIsLoading(true);
-            
-            let profile: UserProfile | null = null;
-            
-            const usersCollection = collection(firestore, "users");
-            const q = query(usersCollection, where("id", "==", params.username), limit(1));
-            
-            try {
-                const querySnapshot = await getDocs(q);
-                if (!querySnapshot.empty) {
-                    profile = { id: querySnapshot.docs[0].id, ...querySnapshot.docs[0].data() } as UserProfile;
-                }
-            } catch (error) {
-                console.error("Error fetching user profile:", error);
-            }
-
-            setUserProfile(profile);
-            if (profile) {
-                setDisplayName(profile.username);
-                setLocation(profile.location || "");
-                setPhoneNumber(profile.phoneNumber || "");
-            }
-            setIsLoading(false);
-        };
-
-        if (!isAuthLoading) {
-            fetchUserProfile();
+        if (!isAuthLoading && !currentUser) {
+            router.push(`/login?redirect=/profile/${params.username}`);
         }
-    }, [params?.username, firestore, currentUser, router, isAuthLoading]);
+    }, [isAuthLoading, currentUser, router, params.username]);
+
+    useEffect(() => {
+      setIsLoading(isAuthLoading || isProfileLoading);
+        if (userProfile) {
+            setDisplayName(userProfile.username);
+            setLocation(userProfile.location || "");
+            setPhoneNumber(userProfile.phoneNumber || "");
+        }
+    }, [isAuthLoading, isProfileLoading, userProfile]);
 
     const handleFieldUpdate = async (field: string, value: string) => {
         if (!userProfile || !firestore) return;
@@ -109,7 +90,7 @@ export default function ProfilePage() {
 
         const userDocRef = doc(firestore, 'users', userProfile.id);
         updateDocumentNonBlocking(userDocRef, { [field]: value });
-        setUserProfile(prev => prev ? { ...prev, [field]: value } : null);
+        // setUserProfile(prev => prev ? { ...prev, [field]: value } : null); // This is now handled by the realtime listener
         toast({ title: 'Success', description: `Your ${field.replace(/([A-Z])/g, ' $1').toLowerCase()} has been updated.` });
         setIsEditing(null);
     };
@@ -140,7 +121,7 @@ export default function ProfilePage() {
             const userDocRef = doc(firestore, 'users', userProfile.id);
             updateDocumentNonBlocking(userDocRef, { profilePictureUrl: newImageUrl });
 
-            setUserProfile(prev => prev ? { ...prev, profilePictureUrl: newImageUrl } : null);
+            // setUserProfile(prev => prev ? { ...prev, profilePictureUrl: newImageUrl } : null); // This is now handled by the realtime listener
             toast({ title: 'Success!', description: 'Your profile picture has been updated.' });
 
         } catch (error) {
@@ -183,7 +164,7 @@ export default function ProfilePage() {
         )
     }
 
-    if (isLoading || isAuthLoading) {
+    if (isLoading) {
         return <ProfilePageSkeleton />;
     }
     
@@ -202,7 +183,8 @@ export default function ProfilePage() {
     }
     
     if (currentUser?.uid !== userProfile.id) {
-        // This is a failsafe. Main redirect logic is in useEffect.
+        // Redirect to public view if not the owner
+        router.push(`/users/${userProfile.id}`);
         return <ProfilePageSkeleton />;
     }
 
