@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { Repeat } from "lucide-react";
 
@@ -13,7 +14,7 @@ const Footer = () => {
           <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} SwapCircle. All rights reserved.</p>
           <nav className="flex gap-4">
             <Link href="/#contact" className="text-sm text-muted-foreground hover:text-foreground">Contact</Link>
-            <Link href="#" className="text-sm text-muted-foreground hover:text-foreground">Terms of Service</Link>
+            <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground">Terms of Service</Link>
             <Link href="#" className="text-sm text-muted-foreground hover:text-foreground">Privacy Policy</Link>
           </nav>
         </div>
