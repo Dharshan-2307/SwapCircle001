@@ -33,7 +33,7 @@ export default function ItemsPage() {
     if (!items) return [];
     // Filter for available items and sort by createdAt descending on the client
     return items
-      .filter(item => item.status === 'available')
+      .filter(item => item.status === 'available' && item.createdAt)
       .sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate())
       .slice(0, 4);
   }, [items]);
@@ -49,7 +49,10 @@ export default function ItemsPage() {
       const statusMatch = item.status === 'available';
 
       return searchMatch && locationMatch && categoryMatch && conditionMatch && statusMatch;
-    }).sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
+    }).sort((a, b) => {
+        if (!a.createdAt || !b.createdAt) return 0;
+        return b.createdAt.toDate() - a.createdAt.toDate()
+    });
 
   }, [items, searchTerm, location, category, condition]);
 
