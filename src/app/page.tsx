@@ -39,9 +39,13 @@ export default function Home() {
   ];
 
   return (
-      <main className="relative z-10">
-        <WebGLShader />
-        <HeroSlider />
+      <main>
+        <div className="relative">
+          <WebGLShader />
+          <div className="relative z-10">
+            <HeroSlider />
+          </div>
+        </div>
 
         {/* How It Works Section */}
         <HowItWorks />
@@ -65,7 +69,6 @@ export default function Home() {
             </Accordion>
           </div>
         </section>
-
       </main>
   );
 }

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -51,21 +52,12 @@ export default function HeroSlider() {
     };
     
     if (isLoading) {
-        return <Skeleton className="w-full h-[calc(100vh-4rem)]" />;
+        return <Skeleton className="w-full h-[60vh]" />;
     }
 
     if (!slides || slides.length === 0) {
         return (
-            <section className="relative w-full h-[calc(100vh-4rem)] flex items-center justify-center text-white">
-                <Image
-                    src={"https://picsum.photos/seed/hero/1200/800"}
-                    alt={"People happily swapping items"}
-                    fill
-                    className="object-cover -z-10"
-                    data-ai-hint={"people swapping"}
-                    priority
-                />
-                <div className="absolute inset-0 bg-black/50 -z-10" />
+            <section className="relative w-full py-20 md:py-32 lg:py-40 flex items-center justify-center text-white">
                 <div className="container mx-auto px-4 md:px-6 text-center">
                     <div className="space-y-6">
                         <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter">
@@ -91,7 +83,7 @@ export default function HeroSlider() {
 
     return (
         <section 
-            className="relative w-full h-[calc(100vh-4rem)] overflow-hidden"
+            className="relative w-full h-[60vh] overflow-hidden"
             onMouseEnter={() => setIsHovering(true)}
             onMouseLeave={() => setIsHovering(false)}
         >
@@ -103,14 +95,6 @@ export default function HeroSlider() {
                         slideIndex === currentIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
                     )}
                 >
-                    <Image
-                        src={slide.bgImage}
-                        alt={slide.title}
-                        fill
-                        className="object-cover"
-                        priority={slideIndex === 0}
-                    />
-                    <div className="absolute inset-0 bg-black/50" />
                     <div className="relative z-20 h-full flex items-center justify-center text-white">
                         <div className="container mx-auto px-4 md:px-6 text-center">
                             <div className="space-y-6">
