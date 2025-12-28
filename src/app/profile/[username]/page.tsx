@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from "@/components/ui/card";
 import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat, Phone, MapPin, ChevronsUpDown, Check, Star, Award, MessageSquare } from "lucide-react";
 import { useUser, useFirestore, updateDocumentNonBlocking, useDoc, useCollection } from "@/firebase";
-import { query, collection, where, getDocs, limit, doc, or, orderBy } from "firebase/firestore";
+import { query, collection, where, getDocs, limit, doc, or, orderBy, and } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { UserProfile, Item, Review } from '@/lib/types';
@@ -65,8 +65,10 @@ export default function ProfilePage() {
         if (!userId || !firestore) return null;
         return query(
             collection(firestore, "trades"),
-            or(where("proposerId", "==", userId), where("receiverId", "==", userId)),
-            where("status", "in", ["accepted", "on-loan"])
+            and(
+                or(where("proposerId", "==", userId), where("receiverId", "==", userId)),
+                where("status", "in", ["accepted", "on-loan"])
+            )
         );
     }, [userId, firestore]);
 
