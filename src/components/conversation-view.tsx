@@ -97,7 +97,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const messagesCollection = useMemoFirebase(() => collection(firestore, 'trades', trade.id, 'messages'), [firestore, trade.id]);
 
     const handleSendMessage = () => {
-        if (!newMessage.trim()) return;
+        if (!newMessage.trim() || !messagesCollection) return;
         
         addDocumentNonBlocking(messagesCollection, {
             tradeId: trade.id,
@@ -324,7 +324,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                         </Button>
                     );
                 }
-                // For temporary trades, 'accepted' is a transient state before 'on-loan', so we show nothing.
                 return null;
             
             default:
