@@ -22,8 +22,9 @@ import BackButton from './back-button';
 import { useMemoFirebase } from '@/firebase/provider';
 import { UserProfile } from '@/lib/types';
 import { doc } from 'firebase/firestore';
-import { Sheet, SheetContent, SheetTrigger, SheetClose } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetClose, SheetTitle } from '@/components/ui/sheet';
 import { Separator } from '../ui/separator';
+import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
 
 const Logo = () => (
@@ -86,6 +87,9 @@ const Header = () => {
                     </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="w-[300px] sm:w-[400px] bg-popover text-popover-foreground border-r-border p-0">
+                    <SheetTitle>
+                        <VisuallyHidden>Sidebar Menu</VisuallyHidden>
+                    </SheetTitle>
                     <div className="flex flex-col h-full">
                          <div className="p-4 border-b border-border">
                             <Logo />
