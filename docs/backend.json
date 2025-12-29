@@ -67,6 +67,13 @@
             "items": {
                 "type": "string"
             }
+        },
+        "blockedUsers": {
+          "type": "array",
+          "description": "A list of user IDs that this user has blocked.",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -111,6 +118,21 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["fromUserId", "fromUsername", "toUserId", "tradeId", "rating", "comment", "createdAt"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "A report filed by a user against another user or item.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string", "description": "The UID of the user who filed the report." },
+        "reportedId": { "type": "string", "description": "The UID of the user being reported." },
+        "tradeId": { "type": "string", "description": "The ID of the trade associated with the report." },
+        "reason": { "type": "string", "enum": ["spam", "harassment", "fraud", "inappropriate-item", "other"], "description": "The reason for the report." },
+        "comment": { "type": "string", "description": "An optional detailed comment about the report." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the report was filed." },
+        "status": { "type": "string", "enum": ["pending", "resolved"], "description": "The current status of the report." }
+      },
+      "required": ["reporterId", "reportedId", "tradeId", "reason", "createdAt", "status"]
     },
     "Trade": {
       "title": "Trade",
@@ -273,8 +295,10 @@
     "/hero_slides/{slideId}": {
       "schema": { "$ref": "#/entities/HeroSlide" },
       "description": "Stores content for the homepage hero slider."
+    },
+    "/reports/{reportId}": {
+        "schema": { "$ref": "#/entities/Report" },
+        "description": "Stores user-submitted reports for admin review."
     }
   }
 }
-
-    

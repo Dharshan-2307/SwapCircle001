@@ -34,6 +34,7 @@ export type UserProfile = {
   termsAccepted?: boolean;
   termsAcceptedAt?: any; // Firestore Timestamp
   savedItems?: string[];
+  blockedUsers?: string[];
 };
 
 export type Trade = {
@@ -102,6 +103,17 @@ export type Review = {
     rating: number;
     comment: string;
     createdAt: any; // Firestore Timestamp
+}
+
+export type Report = {
+    id?: string;
+    reporterId: string;
+    reportedId: string;
+    tradeId: string;
+    reason: 'spam' | 'harassment' | 'fraud' | 'inappropriate-item' | 'other';
+    comment?: string;
+    createdAt: any; // Firestore Timestamp
+    status: 'pending' | 'resolved';
 }
 
 export type HeroSlide = {

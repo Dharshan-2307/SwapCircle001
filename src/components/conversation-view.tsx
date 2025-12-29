@@ -1,22 +1,25 @@
 
 'use client';
 
-import { Trade, Message } from "@/lib/types";
+import { Trade, Message, UserProfile } from "@/lib/types";
 import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer, X } from "lucide-react";
-import { useFirestore, useCollection } from "@/firebase";
+import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer, X, MoreVertical, ShieldAlert, UserX, Ban } from "lucide-react";
+import { useFirestore, useCollection, useDoc } from "@/firebase";
 import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { ScrollArea } from "./ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useToast } from "@/hooks/use-toast";
 import ReviewDialog from "./review-dialog";
 import { Badge } from "./ui/badge";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import ReportDialog from "./report-dialog";
+import BlockDialog from "./block-dialog";
 
 type ConversationViewProps = {
     trade: Trade;
@@ -86,6 +89,9 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const firestore = useFirestore();
     const [newMessage, setNewMessage] = useState("");
     const [isReviewDialogOpen, setReviewDialogOpen] = useState(false);
+    const [isReportDialogOpen, setReportDialogOpen] = useState(false);
+    const [isBlockDialogOpen, setBlockDialogOpen] = useState(false);
+
     const { toast } = useToast();
 
     const messagesQuery = useMemoFirebase(() => {
@@ -97,6 +103,19 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
     const { data: messages } = useCollection<Message>(messagesQuery);
     const messagesCollection = useMemoFirebase(() => collection(firestore, 'trades', trade.id, 'messages'), [firestore, trade.id]);
+    
+    const isProposer = currentUserId === trade.proposerId;
+    const otherUser = isProposer ? { id: trade.receiverId, username: trade.receiverUsername } : { id: trade.proposerId, username: trade.proposerUsername };
+    
+    const currentUserProfileRef = useMemoFirebase(() => doc(firestore, 'users', currentUserId), [firestore, currentUserId]);
+    const otherUserProfileRef = useMemoFirebase(() => doc(firestore, 'users', otherUser.id), [firestore, otherUser.id]);
+    
+    const { data: currentUserProfile } = useDoc<UserProfile>(currentUserProfileRef);
+    const { data: otherUserProfile } = useDoc<UserProfile>(otherUserProfileRef);
+
+    const amIBlocked = useMemo(() => otherUserProfile?.blockedUsers?.includes(currentUserId), [otherUserProfile, currentUserId]);
+    const haveIBlocked = useMemo(() => currentUserProfile?.blockedUsers?.includes(otherUser.id), [currentUserProfile, otherUser.id]);
+
 
     const handleSendMessage = () => {
         if (!newMessage.trim() || !messagesCollection) return;
@@ -111,7 +130,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         setNewMessage("");
     };
 
-    const isProposer = currentUserId === trade.proposerId;
     const userRoleField = isProposer ? 'proposer' : 'receiver';
     const otherUserRoleField = isProposer ? 'receiver' : 'proposer';
 
@@ -232,10 +250,12 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
 
     const isReceiver = currentUserId === trade.receiverId;
-    const otherUser = isProposer ? { id: trade.receiverId, username: trade.receiverUsername } : { id: trade.proposerId, username: trade.proposerUsername };
     const hasUserReviewed = (isProposer && trade.reviewedByProposer) || (isReceiver && trade.reviewedByReceiver);
 
     const getChatDisabledMessage = () => {
+        if (haveIBlocked) return 'You have blocked this user. Messaging is disabled.';
+        if (amIBlocked) return 'You have been blocked by this user.';
+        
         switch (trade.status) {
             case 'pending':
                 return 'Chat will be available once the trade is accepted.';
@@ -269,6 +289,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         }
         return { text: "Confirm Item Return", disabled: false, icon: <Undo2 className="mr-2 h-4 w-4" /> };
     }
+
+    const isChatEnabled = (trade.status === 'accepted' || trade.status === 'on-loan' || trade.status === 'return-pending') && !amIBlocked && !haveIBlocked;
 
 
     const renderActionButton = () => {
@@ -336,17 +358,54 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 currentUser={{ uid: currentUserId, displayName: isProposer ? trade.proposerUsername : trade.receiverUsername }}
                 otherUser={otherUser as {id: string, username: string}}
             />
+            <ReportDialog
+                isOpen={isReportDialogOpen}
+                onOpenChange={setReportDialogOpen}
+                trade={trade}
+                reporterId={currentUserId}
+                reportedUser={otherUser}
+            />
+            <BlockDialog
+                isOpen={isBlockDialogOpen}
+                onOpenChange={setBlockDialogOpen}
+                currentUserProfileRef={currentUserProfileRef}
+                userToBlock={otherUser}
+                isBlocked={haveIBlocked}
+            />
             <div className="flex flex-col h-full">
                 <header className="p-4 border-b space-y-4">
                      <Card className="relative">
-                        <Button variant="ghost" size="icon" className="absolute top-2 right-2 h-6 w-6" onClick={onClose}>
-                            <X className="h-4 w-4" />
-                            <span className="sr-only">Close</span>
-                        </Button>
+                        <div className="absolute top-2 right-2 flex items-center gap-1">
+                             <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                        <MoreVertical className="h-5 w-5" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                     <DropdownMenuItem onSelect={() => setReportDialogOpen(true)}>
+                                        <ShieldAlert className="mr-2 h-4 w-4" />
+                                        <span>Report User</span>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => setBlockDialogOpen(true)} className={cn(haveIBlocked && 'text-destructive')}>
+                                        {haveIBlocked ? (
+                                            <UserX className="mr-2 h-4 w-4" />
+                                        ) : (
+                                            <Ban className="mr-2 h-4 w-4" />
+                                        )}
+                                        <span>{haveIBlocked ? 'Unblock' : 'Block'} User</span>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose}>
+                                <X className="h-5 w-5" />
+                                <span className="sr-only">Close</span>
+                            </Button>
+                        </div>
                         <CardHeader className="p-4 pr-10">
                            <div className="flex justify-between items-start">
                                 <div>
-                                    <CardTitle className="capitalize">{trade.tradeType} Trade</CardTitle>
+                                    <CardTitle className="capitalize">{trade.tradeType} Trade with {otherUser.username}</CardTitle>
                                     <CardDescription>Proposed on {new Date(trade.createdAt.seconds * 1000).toLocaleDateString()}</CardDescription>
                                 </div>
                                 {trade.tradeType === 'temporary' && (
@@ -398,7 +457,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 </ScrollArea>
                 
                 <footer className="p-4 border-t">
-                    {trade.status === 'accepted' || trade.status === 'on-loan' || trade.status === 'return-pending' ? (
+                    {isChatEnabled ? (
                         <div className="flex items-center gap-2">
                             <Input 
                                 placeholder="Type your message..." 
@@ -409,8 +468,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                             <Button onClick={handleSendMessage}><Send /></Button>
                         </div>
                     ) : (
-                         <div className="flex items-center justify-center gap-2 text-muted-foreground bg-muted p-3 rounded-md">
-                            <MessageSquareOff className="h-5 w-5" />
+                         <div className={cn("flex items-center justify-center gap-2 text-muted-foreground p-3 rounded-md", haveIBlocked || amIBlocked ? "bg-destructive/20 text-destructive-foreground" : "bg-muted")}>
+                            {haveIBlocked || amIBlocked ? <Ban className="h-5 w-5"/> : <MessageSquareOff className="h-5 w-5" />}
                             <p className="text-sm font-medium">{getChatDisabledMessage()}</p>
                         </div>
                     )}
