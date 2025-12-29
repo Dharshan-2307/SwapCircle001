@@ -20,6 +20,7 @@ import { Badge } from "./ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import ReportDialog from "./report-dialog";
 import BlockDialog from "./block-dialog";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 type ConversationViewProps = {
     trade: Trade;
@@ -157,6 +158,9 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             updateDocumentNonBlocking(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
             toast({ title: "Trade Completed! ✅", description: "This trade will be moved to your history." });
             
+            // Open review dialog immediately
+            setReviewDialogOpen(true);
+
             // Then, after a short delay for the UI to update, archive the trade.
             setTimeout(async () => {
                 const batch = writeBatch(firestore);
@@ -214,7 +218,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
         if (otherUserAgreed) {
             // Second user confirms return. Finalize the trade.
-             const batch = writeBatch(firestore);
+            setReviewDialogOpen(true); // Ask for review on temporary trades too
+            const batch = writeBatch(firestore);
             
             // 1. Create entry in tradeHistory
             const historyRef = doc(firestore, 'tradeHistory', trade.id);
@@ -325,7 +330,17 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 );
 
             case 'completed':
-                return <Button className="w-full mt-4" variant="secondary" disabled>✅ Trade Completed</Button>;
+                return (
+                    <Button 
+                        className="w-full mt-4" 
+                        variant="secondary" 
+                        onClick={() => setReviewDialogOpen(true)}
+                        disabled={hasUserReviewed}
+                    >
+                        <Star className="mr-2 h-4 w-4"/>
+                        {hasUserReviewed ? 'Review Submitted' : 'Leave a Review'}
+                    </Button>
+                );
 
             case 'rejected':
                 return <Button className="w-full mt-4" variant="destructive" disabled>❌ Trade Rejected</Button>;
@@ -478,3 +493,5 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         </>
     );
 }
+
+    

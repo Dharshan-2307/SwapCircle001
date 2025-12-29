@@ -4,14 +4,14 @@
 import { useState } from 'react';
 import { useFirestore } from '@/firebase';
 import { addDoc, collection, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Trade } from '@/lib/types';
-import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
 type ReviewDialogProps = {
   isOpen: boolean;
@@ -28,6 +28,16 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
   const [isSubmitting, setIsSubmitting] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
+
+  const handleClose = () => {
+    onOpenChange(false);
+    // Reset state after a small delay to allow animation to finish
+    setTimeout(() => {
+        setRating(0);
+        setComment('');
+        setHoverRating(0);
+    }, 300);
+  }
 
   const handleSubmitReview = async () => {
     if (rating === 0) {
@@ -72,16 +82,18 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
         });
         
         const isProposer = trade.proposerId === currentUser.uid;
-        transaction.update(tradeRef, {
-            [isProposer ? 'reviewedByProposer' : 'reviewedByReceiver']: true,
-        });
-
+        const tradeHistoryRef = doc(firestore, 'tradeHistory', trade.id);
+        const tradeHistorySnap = await transaction.get(tradeHistoryRef);
+        
+        if (tradeHistorySnap.exists()) {
+             transaction.update(tradeHistoryRef, {
+                [isProposer ? 'reviewedByProposer' : 'reviewedByReceiver']: true,
+            });
+        }
       });
       
       toast({ title: 'Review submitted! 🎉', description: `Thanks for your feedback on ${otherUser.username}.` });
-      onOpenChange(false);
-      setRating(0);
-      setComment('');
+      handleClose();
 
     } catch (error: any) {
       console.error('Error submitting review:', error);
@@ -93,7 +105,7 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Leave a Review for {otherUser.username}</DialogTitle>
           <DialogDescription>How was your swapping experience?</DialogDescription>
@@ -117,15 +129,17 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
             })}
           </div>
           <Textarea
-            placeholder="Share more about your experience..."
+            placeholder="Share more about your experience... (optional)"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             rows={4}
           />
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmitReview} disabled={isSubmitting}>
+            <DialogClose asChild>
+                <Button variant="outline" onClick={handleClose}>Skip for Now</Button>
+            </DialogClose>
+          <Button onClick={handleSubmitReview} disabled={isSubmitting || rating === 0}>
             {isSubmitting ? 'Submitting...' : 'Submit Review'}
           </Button>
         </DialogFooter>
@@ -133,3 +147,5 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
     </Dialog>
   );
 }
+
+    
