@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useUser, useFirestore, useCollection } from "@/firebase";
+import { useUser, useFirestore, useCollection, useDoc } from "@/firebase";
 import { collection, query, where, doc, writeBatch, getDocs, or, documentId } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useRouter } from "next/navigation";
@@ -52,9 +52,9 @@ export default function MyItemsPage() {
     if (!user) return null;
     return doc(firestore, 'users', user.uid);
   }, [firestore, user]);
-  const { data: userProfile, isLoading: profileLoading } = useCollection<UserProfile>(userProfileRef as any);
+  const { data: userProfile, isLoading: profileLoading } = useDoc<UserProfile>(userProfileRef);
 
-  const savedItemIds = useMemo(() => userProfile?.[0]?.savedItems || [], [userProfile]);
+  const savedItemIds = useMemo(() => userProfile?.savedItems || [], [userProfile]);
 
   // Query for saved items
   const savedItemsQuery = useMemoFirebase(() => {
@@ -121,8 +121,8 @@ export default function MyItemsPage() {
   return (
     <div className="container mx-auto py-12 px-4 md:px-6">
       <div className="space-y-4 mb-8">
-        <h1 className="text-4xl font-bold tracking-tight text-primary-text">My Items</h1>
-        <p className="text-muted-text text-lg">Manage items you've listed and saved.</p>
+        <h1 className="text-4xl font-bold tracking-tight">My Items</h1>
+        <p className="text-muted-foreground text-lg">Manage items you've listed and saved.</p>
       </div>
 
        <Tabs defaultValue="listed" className="w-full">
@@ -147,7 +147,7 @@ export default function MyItemsPage() {
                                 </Link>
                             </CardContent>
                             <div className="p-4 flex flex-col flex-grow">
-                                <h3 className="font-semibold text-lg truncate flex-grow text-primary-text">{item.name}</h3>
+                                <h3 className="font-semibold text-lg truncate flex-grow text-foreground">{item.name}</h3>
                                 <p className="text-sm text-secondary-text capitalize">{item.status}</p>
                                 <div className="mt-4 flex gap-2">
                                     <AlertDialog>
@@ -186,9 +186,9 @@ export default function MyItemsPage() {
                     </div>
                 ) : (
                     <div className="text-center py-16 border-2 border-dashed rounded-lg border-border mt-6">
-                        <Package className="mx-auto h-12 w-12 text-muted-text" />
-                        <h3 className="mt-4 text-lg font-semibold text-primary-text">You haven't listed any items yet</h3>
-                        <p className="mt-1 text-sm text-secondary-text">List an item to start swapping with the community.</p>
+                        <Package className="mx-auto h-12 w-12 text-muted-foreground" />
+                        <h3 className="mt-4 text-lg font-semibold text-foreground">You haven't listed any items yet</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">List an item to start swapping with the community.</p>
                         <div className="mt-6">
                             <Button asChild>
                                 <Link href="/items/new">
@@ -209,9 +209,9 @@ export default function MyItemsPage() {
                     </div>
                  ) : (
                     <div className="text-center py-16 border-2 border-dashed rounded-lg border-border mt-6">
-                        <Bookmark className="mx-auto h-12 w-12 text-muted-text" />
-                        <h3 className="mt-4 text-lg font-semibold text-primary-text">Your wishlist is empty</h3>
-                        <p className="mt-1 text-sm text-secondary-text">Save items you're interested in to see them here.</p>
+                        <Bookmark className="mx-auto h-12 w-12 text-muted-foreground" />
+                        <h3 className="mt-4 text-lg font-semibold text-foreground">Your wishlist is empty</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Save items you're interested in to see them here.</p>
                         <div className="mt-6">
                             <Button asChild variant="outline">
                                 <Link href="/items">Browse Items</Link>
@@ -253,5 +253,3 @@ function MyItemsSkeleton() {
     </div>
   );
 }
-
-    
