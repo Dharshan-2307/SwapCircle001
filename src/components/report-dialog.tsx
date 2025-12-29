@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Report, Trade } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
+import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
 type ReportDialogProps = {
   isOpen: boolean;
