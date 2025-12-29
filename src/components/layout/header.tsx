@@ -253,7 +253,7 @@ const Header = () => {
             <Link
               key={`${link.href}-${link.label}`}
               href={link.href}
-              className="flex items-center gap-2 text-base font-medium text-foreground p-2 rounded-md transition-colors hover:bg-accent/10 hover:text-accent-foreground"
+              className="flex items-center gap-2 text-base font-medium text-foreground p-2 rounded-md transition-colors hover:bg-accent/10 hover:text-accent-foreground whitespace-nowrap"
             >
               <link.icon className="h-4 w-4 text-muted-foreground" />
               {link.label}
@@ -416,3 +416,5 @@ const Header = () => {
 };
 
 export default Header;
+
+    

@@ -51,26 +51,25 @@ export default function HeroSlider() {
     };
     
     if (isLoading) {
-        return <Skeleton className="w-full h-[60vh]" />;
+        return <Skeleton className="w-full h-[70vh] md:h-[60vh]" />;
     }
 
     if (!slides || slides.length === 0) {
         return (
-            <section className="relative w-full py-20 md:py-32 lg:py-40 flex items-center justify-center bg-transparent">
+            <section className="relative w-full py-24 md:py-40 lg:py-48 flex items-center justify-center bg-transparent">
                 <div className="container mx-auto px-4 md:px-6 text-center">
                     <div className="space-y-6">
-                        <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter text-primary-foreground">
+                        <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tighter text-foreground">
                             Give Your Things a Second Life
                         </h1>
-                        <p className="text-xl text-secondary-foreground">Trade, treasure, and transform your clutter.</p>
-                        <p className="max-w-xl mx-auto text-lg text-muted-foreground">
+                        <p className="max-w-2xl mx-auto text-lg md:text-xl text-secondary-foreground">
                             Join a community of swappers and trade things you don't need for something you do. It's sustainable, fun, and free.
                         </p>
                         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                            <Button asChild size="lg" className="shadow-lg">
+                            <Button asChild size="lg" className="shadow-lg text-lg px-8 py-6">
                                 <Link href="/items">Browse Items <ArrowRight className="ml-2 h-5 w-5" /></Link>
                             </Button>
-                            <Button asChild size="lg" variant="secondary" className="shadow-lg">
+                            <Button asChild size="lg" variant="secondary" className="shadow-lg text-lg px-8 py-6">
                                 <Link href="/items/new">List an Item</Link>
                             </Button>
                         </div>
@@ -82,7 +81,7 @@ export default function HeroSlider() {
 
     return (
         <section 
-            className="relative w-full h-[60vh] bg-transparent"
+            className="relative w-full h-[70vh] md:h-[60vh] bg-transparent"
             onMouseEnter={() => setIsHovering(true)}
             onMouseLeave={() => setIsHovering(false)}
         >
@@ -94,21 +93,22 @@ export default function HeroSlider() {
                         slideIndex === currentIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
                     )}
                 >
-                    <div className="relative z-20 h-full flex items-center justify-center text-primary-foreground">
+                     <div className="absolute inset-0 bg-black/30 z-10" />
+                    <div className="relative z-20 h-full flex items-center justify-center text-foreground">
                         <div className="container mx-auto px-4 md:px-6 text-center">
                             <div className="space-y-6">
-                                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter">
+                                <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tighter">
                                     {slide.title}
                                 </h1>
-                                <p className="max-w-xl mx-auto text-lg text-muted-foreground">
+                                <p className="max-w-2xl mx-auto text-lg md:text-xl text-secondary-foreground">
                                     {slide.description}
                                 </p>
                                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                                    <Button asChild size="lg" className="shadow-lg">
+                                    <Button asChild size="lg" className="shadow-lg text-lg px-8 py-6">
                                         <Link href={slide.primaryBtnLink}>{slide.primaryBtn}</Link>
                                     </Button>
                                     {slide.secondaryBtn && slide.secondaryBtnLink && (
-                                        <Button asChild size="lg" variant="secondary" className="shadow-lg">
+                                        <Button asChild size="lg" variant="secondary" className="shadow-lg text-lg px-8 py-6">
                                             <Link href={slide.secondaryBtnLink}>{slide.secondaryBtn}</Link>
                                         </Button>
                                     )}
@@ -135,3 +135,5 @@ export default function HeroSlider() {
         </section>
     );
 }
+
+    
