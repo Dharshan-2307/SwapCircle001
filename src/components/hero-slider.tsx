@@ -56,14 +56,14 @@ export default function HeroSlider() {
 
     if (!slides || slides.length === 0) {
         return (
-            <section className="relative w-full py-20 md:py-32 lg:py-40 flex items-center justify-center text-white">
+            <section className="relative w-full py-20 md:py-32 lg:py-40 flex items-center justify-center bg-transparent">
                 <div className="container mx-auto px-4 md:px-6 text-center">
                     <div className="space-y-6">
-                        <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter">
+                        <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter text-primary-foreground">
                             Give Your Things a Second Life
                         </h1>
-                        <p className="text-xl text-slate-200">Trade, treasure, and transform your clutter.</p>
-                        <p className="max-w-xl mx-auto text-lg text-slate-300">
+                        <p className="text-xl text-secondary-foreground">Trade, treasure, and transform your clutter.</p>
+                        <p className="max-w-xl mx-auto text-lg text-muted-foreground">
                             Join a community of swappers and trade things you don't need for something you do. It's sustainable, fun, and free.
                         </p>
                         <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -82,7 +82,7 @@ export default function HeroSlider() {
 
     return (
         <section 
-            className="relative w-full h-[60vh]"
+            className="relative w-full h-[60vh] bg-transparent"
             onMouseEnter={() => setIsHovering(true)}
             onMouseLeave={() => setIsHovering(false)}
         >
@@ -94,13 +94,13 @@ export default function HeroSlider() {
                         slideIndex === currentIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
                     )}
                 >
-                    <div className="relative z-20 h-full flex items-center justify-center text-white">
+                    <div className="relative z-20 h-full flex items-center justify-center text-primary-foreground">
                         <div className="container mx-auto px-4 md:px-6 text-center">
                             <div className="space-y-6">
                                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter">
                                     {slide.title}
                                 </h1>
-                                <p className="max-w-xl mx-auto text-lg text-slate-300">
+                                <p className="max-w-xl mx-auto text-lg text-muted-foreground">
                                     {slide.description}
                                 </p>
                                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -126,7 +126,7 @@ export default function HeroSlider() {
                         onClick={() => goToSlide(slideIndex)}
                         className={cn(
                             "w-3 h-3 rounded-full transition-all",
-                            currentIndex === slideIndex ? 'bg-white scale-125' : 'bg-white/50'
+                            currentIndex === slideIndex ? 'bg-primary scale-125' : 'bg-primary/50'
                         )}
                         aria-label={`Go to slide ${slideIndex + 1}`}
                     />
