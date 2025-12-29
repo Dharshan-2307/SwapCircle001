@@ -20,13 +20,17 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if true; // Allow public read for profiles
+      allow read: if true; 
+      allow list: if true;
       allow create: if isOwner(userId);
       allow update: if isOwner(userId); // Allow users to update their own profile.
 
       match /reviews/{reviewId} {
         allow read: if true;
         allow create: if request.auth != null;
+      }
+       match /notifications/{notificationId} {
+        allow read, list, write: if isOwner(userId);
       }
     }
 
@@ -66,3 +70,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

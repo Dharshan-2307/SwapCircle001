@@ -231,6 +231,20 @@
         "order": { "type": "number" }
       },
       "required": ["title", "description", "bgImage", "primaryBtn", "primaryBtnLink", "order"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Represents a notification for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The ID of the user this notification is for." },
+        "title": { "type": "string", "description": "The title of the notification." },
+        "description": { "type": "string", "description": "The main content of the notification." },
+        "link": { "type": "string", "description": "A URL link related to the notification." },
+        "read": { "type": "boolean", "description": "Indicates if the notification has been read." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the notification was created." }
+      },
+      "required": ["userId", "title", "description", "read", "createdAt"]
     }
   },
   "auth": {
@@ -299,6 +313,12 @@
     "/reports/{reportId}": {
         "schema": { "$ref": "#/entities/Report" },
         "description": "Stores user-submitted reports for admin review."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Stores notifications for a specific user."
     }
   }
 }
+
+    

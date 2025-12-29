@@ -12,7 +12,7 @@ import {
   SheetTrigger,
   SheetClose
 } from "@/components/ui/sheet";
-import { useUser, useAuth, useFirestore, useCollection, useDoc } from '@/firebase';
+import { useUser, useAuth, useFirestore, useCollection, useDoc, addDocumentNonBlocking } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import {
   DropdownMenu,
@@ -30,6 +30,7 @@ import { useMemoFirebase } from '@/firebase/provider';
 import { Trade, Message, UserProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Notifications } from './notifications';
 
 
 const Logo = () => (
@@ -107,28 +108,37 @@ const Header = () => {
   const { data: allUserTrades } = useCollection<Trade>(allUserTradesQuery);
 
   // --- NOTIFICATION LOGIC ---
+  const createNotification = (userId: string, title: string, description: string, link: string) => {
+    if (!firestore) return;
+    const notificationsCollection = collection(firestore, 'users', userId, 'notifications');
+    addDocumentNonBlocking(notificationsCollection, {
+        userId,
+        title,
+        description,
+        link,
+        read: false,
+        createdAt: new Date(),
+    });
+  };
 
   useEffect(() => {
-    if (hasMounted && pendingTrades) {
+    if (hasMounted && pendingTrades && user) {
       if (pendingTrades.length > (previousTradesRef.current?.length ?? 0)) {
         const newTrade = pendingTrades.find(p => !previousTradesRef.current.some(pt => pt.id === p.id));
         if (newTrade) {
-          toast({
-            title: "New Trade Request!",
-            description: `${newTrade.proposerUsername} wants to trade for your ${newTrade.receiverItem.name}.`,
-            action: (
-              <Button asChild variant="secondary" size="sm">
-                <Link href="/inbox">View</Link>
-              </Button>
-            ),
-          });
+            createNotification(
+                user.uid,
+                "New Trade Request!",
+                `${newTrade.proposerUsername} wants to trade for your ${newTrade.receiverItem.name}.`,
+                `/inbox`
+            );
         }
       }
       previousTradesRef.current = pendingTrades;
     } else if (pendingTrades) {
       previousTradesRef.current = pendingTrades;
     }
-  }, [pendingTrades, hasMounted, toast]);
+  }, [pendingTrades, hasMounted, user, firestore]);
   
   useEffect(() => {
     if (hasMounted && acceptedTrades) {
@@ -137,22 +147,19 @@ const Header = () => {
         );
 
         newlyAccepted.forEach(trade => {
-            toast({
-                title: "Trade Accepted! 🎉",
-                description: `${trade.receiverUsername} accepted your trade for ${trade.receiverItem.name}.`,
-                 action: (
-                  <Button asChild variant="secondary" size="sm">
-                    <Link href="/inbox">Chat Now</Link>
-                  </Button>
-                ),
-            });
+            createNotification(
+                trade.proposerId,
+                "Trade Accepted! 🎉",
+                `${trade.receiverUsername} accepted your trade for ${trade.receiverItem.name}.`,
+                `/inbox`
+            );
         });
     }
     if(acceptedTrades) {
         const previouslyPending = previousTradesRef.current.filter(t => t.status === 'pending');
         previousAcceptedTradesRef.current = [...acceptedTrades, ...previouslyPending];
     }
-  }, [acceptedTrades, hasMounted, toast]);
+  }, [acceptedTrades, hasMounted, firestore]);
 
 
   // Effect for new messages in any of the user's trades
@@ -192,15 +199,12 @@ const Header = () => {
                     if (change.type === 'added') {
                         const message = { id: change.doc.id, ...change.doc.data() } as Message;
                         if (message.senderId !== user.uid && !knownMessagesRef.current.has(message.id!)) {
-                            toast({
-                                title: `New Message from ${message.senderId === trade.proposerId ? trade.proposerUsername : trade.receiverUsername}`,
-                                description: `Regarding your trade for "${message.senderId === trade.proposerId ? trade.receiverItemName : trade.proposerItemName}"`,
-                                action: (
-                                    <Button asChild variant="secondary" size="sm">
-                                        <Link href="/inbox">View Message</Link>
-                                    </Button>
-                                )
-                            });
+                            createNotification(
+                                user.uid,
+                                `New Message from ${message.senderId === trade.proposerId ? trade.proposerUsername : trade.receiverUsername}`,
+                                `Regarding your trade for "${message.senderId === trade.proposerId ? trade.receiverItemName : trade.proposerItemName}"`,
+                                `/inbox`
+                            );
                            knownMessagesRef.current.add(message.id!);
                         }
                     }
@@ -369,6 +373,7 @@ const Header = () => {
                   <span className="text-xs font-medium">Inbox</span>
                 </Link>
               </Button>
+               <Notifications />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">

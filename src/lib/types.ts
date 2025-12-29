@@ -127,6 +127,18 @@ export type HeroSlide = {
     secondaryBtnLink?: string;
     order: number;
 }
+
+export type Notification = {
+    id: string;
+    userId: string;
+    title: string;
+    description: string;
+    link: string;
+    read: boolean;
+    createdAt: any; // Firestore Timestamp
+}
+    
+
     
 
     
