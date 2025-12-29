@@ -13,11 +13,13 @@ import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export default function SignupPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
   const auth = useAuth();
@@ -27,6 +29,10 @@ export default function SignupPage() {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!agreed) {
+        setError("You must agree to the terms and conditions to sign up.");
+        return;
+    }
     setError(null);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -44,7 +50,9 @@ export default function SignupPage() {
         profilePictureUrl: user.photoURL || "",
         swapHistory: [],
         rating: 0,
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
+        termsAccepted: true,
+        termsAcceptedAt: serverTimestamp(),
       };
       
       setDocumentNonBlocking(userDocRef, userData, { merge: false });
@@ -72,7 +80,9 @@ export default function SignupPage() {
         profilePictureUrl: user.photoURL || "",
         swapHistory: [],
         rating: 0,
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
+        termsAccepted: true,
+        termsAcceptedAt: serverTimestamp(),
       };
       
       setDocumentNonBlocking(userDocRef, userData, { merge: true });
@@ -132,7 +142,24 @@ export default function SignupPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        <Button type="submit" className="w-full">
+        <div className="flex items-center space-x-2">
+            <Checkbox id="terms" checked={agreed} onCheckedChange={(checked) => setAgreed(checked as boolean)} />
+            <label
+            htmlFor="terms"
+            className="text-sm font-medium leading-none text-muted-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            >
+            I have read and agree to the{' '}
+            <Link href="/terms" target="_blank" className="underline text-primary hover:text-primary/80">
+                Terms & Conditions
+            </Link>{' '}
+            and{' '}
+            <Link href="/privacy" target="_blank" className="underline text-primary hover:text-primary/80">
+                Privacy Policy
+            </Link>
+            .
+            </label>
+        </div>
+        <Button type="submit" className="w-full" disabled={!agreed}>
           Create account
         </Button>
         <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} type="button">

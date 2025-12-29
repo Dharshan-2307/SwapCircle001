@@ -51,6 +51,15 @@
         "phoneNumber": {
             "type": "string",
             "description": "User's phone number."
+        },
+        "termsAccepted": {
+            "type": "boolean",
+            "description": "Whether the user has accepted the terms and conditions."
+        },
+        "termsAcceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp of when the user accepted the terms."
         }
       },
       "required": [

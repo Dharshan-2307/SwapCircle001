@@ -31,6 +31,8 @@ export type UserProfile = {
   reviewCount?: number;
   createdAt?: any; // Firestore Timestamp
   phoneNumber?: string;
+  termsAccepted?: boolean;
+  termsAcceptedAt?: any; // Firestore Timestamp
 };
 
 export type Trade = {
