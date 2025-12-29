@@ -149,11 +149,11 @@ export default function SignupPage() {
             className="text-sm font-medium leading-none text-muted-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
             >
             I have read and agree to the{' '}
-            <Link href="/terms" target="_blank" className="underline text-primary hover:text-primary/80">
+            <Link href="/terms" className="underline text-primary hover:text-primary/80">
                 Terms & Conditions
             </Link>{' '}
             and{' '}
-            <Link href="/privacy" target="_blank" className="underline text-primary hover:text-primary/80">
+            <Link href="/privacy" className="underline text-primary hover:text-primary/80">
                 Privacy Policy
             </Link>
             .
