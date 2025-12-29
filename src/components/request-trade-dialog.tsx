@@ -24,6 +24,7 @@ import { PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { Textarea } from "./ui/textarea";
 import { Label } from "@/components/ui/label";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 type RequestTradeDialogProps = {
   isOpen: boolean;
@@ -70,29 +71,28 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
     setIsSubmitting(true);
 
     try {
-        // Check for existing trades between these two items
-        const existingTradeQuery = query(
+        // Firestore doesn't support complex OR queries on different fields.
+        // We must perform two separate queries and merge the results.
+        const q1 = query(
             tradesCollection,
-            or(
-                where('proposerItemId', '==', proposerItem.id),
-                where('receiverItemId', '==', proposerItem.id)
-            ),
-            or(
-                where('proposerItemId', '==', receiverItem.id),
-                where('receiverItemId', '==', receiverItem.id)
-            )
+            where('proposerItemId', '==', proposerItem.id),
+            where('receiverItemId', '==', receiverItem.id)
+        );
+        const q2 = query(
+            tradesCollection,
+            where('proposerItemId', '==', receiverItem.id),
+            where('receiverItemId', '==', proposerItem.id)
         );
 
-        const existingTradesSnapshot = await getDocs(existingTradeQuery);
-        const activeExistingTrades = existingTradesSnapshot.docs
-            .map(doc => doc.data())
-            .filter(trade => 
-                (trade.proposerItemId === proposerItem.id && trade.receiverItemId === receiverItem.id) ||
-                (trade.proposerItemId === receiverItem.id && trade.receiverItemId === proposerItem.id)
-            )
-            .filter(trade => ['pending', 'accepted', 'on-loan'].includes(trade.status));
+        const [snapshot1, snapshot2] = await Promise.all([getDocs(q1), getDocs(q2)]);
+        
+        const existingTrades = [...snapshot1.docs, ...snapshot2.docs].map(doc => doc.data());
 
-        if (activeExistingTrades.length > 0) {
+        const activeExistingTrade = existingTrades.find(trade => 
+            ['pending', 'accepted', 'on-loan'].includes(trade.status)
+        );
+
+        if (activeExistingTrade) {
             toast({
                 variant: "destructive",
                 title: "Trade Already Exists",
@@ -154,6 +154,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         });
 
     } catch (error) {
+        console.error("Error checking for existing trades:", error);
         toast({ variant: "destructive", title: "Error", description: "Could not check for existing trades. Please try again." });
         setIsSubmitting(false);
     }
@@ -165,13 +166,22 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Request Trade with {receiver.username}</DialogTitle>
-          <DialogDescription>
-            You are requesting a {receiverTradePreference} swap for <span className="font-semibold text-foreground">{receiverItem.name}</span>.
-            {receiverTradePreference === 'temporary' && ` The proposed swap duration is ${receiverItem.loanDurationDays} days.`}
-          </DialogDescription>
+          <VisuallyHidden>
+            <DialogDescription>
+                Propose a trade for {receiverItem.name}. Select one of your items to offer in exchange.
+            </DialogDescription>
+          </VisuallyHidden>
         </DialogHeader>
         
         <div className="space-y-4">
+            <div>
+                <Label>You are requesting:</Label>
+                 <p className="text-sm text-muted-foreground mt-1">
+                    <span className="font-semibold text-foreground">{receiverItem.name}</span> (a {receiverTradePreference} swap)
+                </p>
+                 {receiverTradePreference === 'temporary' && <p className="text-xs text-muted-foreground">Proposed duration: {receiverItem.loanDurationDays} days.</p>}
+
+            </div>
             <div>
                 <Label>Select an item to offer:</Label>
                 <p className="text-sm text-muted-foreground mt-1">
