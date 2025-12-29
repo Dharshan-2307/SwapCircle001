@@ -59,11 +59,14 @@ export default function MyItemsPage() {
   // Query for saved items
   const savedItemsQuery = useMemoFirebase(() => {
     if (!user || savedItemIds.length === 0) return null;
+    // Ensure we don't send an empty array to the 'in' query, which Firestore disallows.
     return query(collection(firestore, 'items'), where(documentId(), 'in', savedItemIds));
   }, [firestore, user, savedItemIds]);
   const { data: savedItems, isLoading: savedItemsLoading } = useCollection<Item>(savedItemsQuery);
 
-  const isLoading = isUserLoading || myItemsLoading || profileLoading || savedItemsLoading;
+
+  const isLoading = isUserLoading || myItemsLoading || profileLoading || (savedItemIds.length > 0 && savedItemsLoading);
+
 
   const handleRemoveItem = async (itemId: string) => {
     if (!firestore) return;

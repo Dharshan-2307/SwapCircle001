@@ -133,5 +133,3 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
     </Dialog>
   );
 }
-
-    
