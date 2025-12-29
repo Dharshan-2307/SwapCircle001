@@ -31,6 +31,7 @@ import { Trade, Message, UserProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Notifications } from './notifications';
+import BackButton from './back-button';
 
 
 const Logo = () => (
@@ -346,6 +347,7 @@ const Header = () => {
   return (
     <header className="bg-card/80 border-b border-border sticky top-0 z-50 backdrop-blur-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
+        <BackButton />
         {hasMounted && isMobile ? <Logo /> : renderDesktopNav()}
         
         <div className="flex items-center gap-4">
@@ -421,5 +423,3 @@ const Header = () => {
 };
 
 export default Header;
-
-    

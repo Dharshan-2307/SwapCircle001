@@ -10,11 +10,17 @@ export default function BackButton() {
   const router = useRouter();
   const pathname = usePathname();
   const [hasHistory, setHasHistory] = useState(false);
+  const [hasMounted, setHasMounted] = useState(false);
 
   useEffect(() => {
+    setHasMounted(true);
     // This check ensures window is defined, and runs only on the client
     setHasHistory(window.history.length > 2);
   }, [pathname]);
+  
+  if (!hasMounted) {
+      return null;
+  }
 
   // Don't render the button on the homepage
   if (pathname === '/') {

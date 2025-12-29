@@ -29,7 +29,6 @@ export default function RootLayout({
         <FirebaseClientProvider>
           <div className="relative z-10 flex flex-col h-full">
             <Header />
-            <BackButton />
             <main className="flex-1">
               {children}
             </main>
