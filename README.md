@@ -1,5 +1,29 @@
-# Firebase Studio
+# SwapCircle - A Modern Bartering Platform
 
-This is a NextJS starter in Firebase Studio.
+This is a Next.js web application built with Firebase that allows users to swap items with others in their community. It provides a modern, secure, and user-friendly platform for bartering goods.
 
-To get started, take a look at src/app/page.tsx.
+## Core Features
+
+### Swapping & Trading
+- **List Items**: Users can easily list items they want to trade, including details like name, category, condition, description, photos, and location.
+- **Advanced Browsing & Filtering**: A comprehensive browse page where users can search, filter by category, condition, location, and swap type (permanent or temporary), and sort items by newest, highest user rating, or most swaps.
+- **Wishlist / Saved Items**: Users can save items to a personal wishlist and easily view them later from their "My Items" page.
+- **Propose Trades**: Initiate a trade by selecting an item to offer in exchange for another user's item.
+- **In-App Messaging**: Once a trade is accepted, users can communicate through a secure, real-time chat to arrange the swap.
+
+### User & Profile Management
+- **Secure Authentication**: Users can sign up and log in using email/password or Google authentication.
+- **Mandatory Consent**: A mandatory consent checkbox on the sign-up page ensures all new users agree to the Terms & Conditions and Privacy Policy.
+- **User Profiles**: Public-facing user profiles display key information, including username, rating, swap history, and currently listed items.
+- **Personal Dashboard**: A "My Items" section where users can manage their own listed items and view their saved items.
+
+### Safety & Trust
+- **Report and Block**: Users can report inappropriate behavior or block other users directly from the chat interface, preventing further communication.
+- **Review System**: After a trade is completed, users can leave a rating and review for each other, building a trustworthy community.
+- **Secure by Design**: Firestore Security Rules are in place to protect user data, ensuring users can only modify their own items, profiles, and trades.
+
+### Modern User Interface
+- **Dynamic Homepage**: An engaging, animated WebGL shader background on the homepage creates a visually appealing entry point.
+- **High-Contrast, Accessible Theme**: A modern color palette ensures all text and UI elements are readable and WCAG-compliant.
+- **Intuitive Navigation**: A persistent global "Back" button allows users to easily navigate through their history, and clear hover effects on navigation items improve usability.
+- **Responsive Design**: The entire application is fully responsive and works seamlessly on desktop, tablet, and mobile devices.
