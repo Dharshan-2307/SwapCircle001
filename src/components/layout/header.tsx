@@ -33,8 +33,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 
 const Logo = () => (
-  <Link href="/" className="flex items-center gap-2 text-xl font-bold text-primary-foreground">
-    <Repeat className="h-6 w-6 text-accent" />
+  <Link href="/" className="flex items-center gap-2 text-xl font-bold text-foreground">
+    <Repeat className="h-6 w-6 text-primary" />
     <span>SwapCircle</span>
   </Link>
 );
@@ -248,11 +248,15 @@ const Header = () => {
   const renderDesktopNav = () => (
     <div className="hidden md:flex items-center gap-8">
         <Logo />
-        <nav className="hidden md:flex items-center gap-6">
+        <nav className="hidden md:flex items-center gap-2">
         {navLinks.map(link => (
-            <Link key={`${link.href}-${link.label}`} href={link.href} className="flex items-center gap-2 text-base font-medium text-primary-foreground hover:text-accent">
-            <link.icon className="h-4 w-4 text-primary-foreground/80" />
-            {link.label}
+            <Link
+              key={`${link.href}-${link.label}`}
+              href={link.href}
+              className="flex items-center gap-2 text-base font-medium text-foreground p-2 rounded-md transition-colors hover:bg-accent/10 hover:text-accent-foreground"
+            >
+              <link.icon className="h-4 w-4 text-muted-foreground" />
+              {link.label}
             </Link>
         ))}
         </nav>
@@ -263,11 +267,11 @@ const Header = () => {
      <div className="md:hidden">
         <Sheet>
         <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="text-primary-foreground hover:bg-white/10 hover:text-white">
-            <Menu className="h-6 w-6" />
+            <Button variant="ghost" size="icon" className="text-foreground hover:bg-accent/10">
+              <Menu className="h-6 w-6" />
             </Button>
         </SheetTrigger>
-        <SheetContent side="right" className="bg-popover text-primary-foreground border-l-border backdrop-blur-md">
+        <SheetContent side="right" className="bg-popover text-popover-foreground border-l-border backdrop-blur-md">
             <SheetHeader className="sr-only">
             <SheetTitle>Navigation Menu</SheetTitle>
             </SheetHeader>
@@ -276,7 +280,7 @@ const Header = () => {
             <nav className="flex flex-col gap-4">
                 {navLinks.map(link => (
                 <SheetClose asChild key={`mobile-${link.href}-${link.label}`}>
-                    <Link href={link.href} className="flex items-center gap-3 text-lg font-medium text-primary-foreground hover:text-accent">
+                    <Link href={link.href} className="flex items-center gap-3 text-lg font-medium text-foreground hover:text-accent-foreground">
                     <link.icon className="h-5 w-5" />
                     {link.label}
                     </Link>
@@ -285,19 +289,19 @@ const Header = () => {
                 {user && (
                     <>
                     <SheetClose asChild>
-                        <Link href={`/profile/${user.uid}`} className="flex items-center gap-3 text-lg font-medium text-primary-foreground hover:text-accent">
+                        <Link href={`/profile/${user.uid}`} className="flex items-center gap-3 text-lg font-medium text-foreground hover:text-accent-foreground">
                             <UserIcon className="h-5 w-5" />
                             Profile
                         </Link>
                     </SheetClose>
                     <SheetClose asChild>
-                        <Link href="/my-items" className="flex items-center gap-3 text-lg font-medium text-primary-foreground hover:text-accent">
+                        <Link href="/my-items" className="flex items-center gap-3 text-lg font-medium text-foreground hover:text-accent-foreground">
                             <Package className="h-5 w-5" />
                             My Items
                         </Link>
                     </SheetClose>
                     <SheetClose asChild>
-                        <Link href="/inbox" className="relative flex items-center gap-3 text-lg font-medium text-primary-foreground hover:text-accent">
+                        <Link href="/inbox" className="relative flex items-center gap-3 text-lg font-medium text-foreground hover:text-accent-foreground">
                            {hasNotifications && (
                                 <div className="absolute -left-1 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-xs text-destructive-foreground">
                                     {notificationCount}
@@ -310,13 +314,13 @@ const Header = () => {
                 </>
                 )}
             </nav>
-            <div className="border-t border-white/10 pt-6 flex flex-col gap-2">
+            <div className="border-t border-border pt-6 flex flex-col gap-2">
                 {user ? (
                     <Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={handleLogout}>Log Out</Button>
                 ) : (
                 <>
                     <SheetClose asChild>
-                    <Button className="w-full text-primary-foreground" variant="ghost" asChild>
+                    <Button className="w-full text-foreground" variant="ghost" asChild>
                         <Link href="/login">Log In</Link>
                     </Button>
                     </SheetClose>
@@ -336,25 +340,25 @@ const Header = () => {
 
 
   return (
-    <header className="bg-transparent border-b border-white/10 sticky top-0 z-50">
+    <header className="bg-card/80 border-b border-border sticky top-0 z-50 backdrop-blur-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
         {hasMounted && isMobile ? <Logo /> : renderDesktopNav()}
         
         <div className="flex items-center gap-4">
           {!hasMounted || isUserLoading ? (
             <div className="flex items-center gap-4">
-              <div className="h-8 w-20 animate-pulse rounded-md bg-white/10" />
-              <div className="h-8 w-8 animate-pulse rounded-full bg-white/10" />
+              <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
+              <div className="h-8 w-8 animate-pulse rounded-full bg-muted" />
             </div>
           ) : user ? (
             <div className="flex items-center gap-2">
-              <Button variant="ghost" asChild className="h-auto px-2 py-1 hidden md:flex flex-col items-center gap-0.5 text-muted-foreground hover:text-accent-foreground">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1 hidden md:flex flex-col items-center gap-0.5 text-muted-foreground hover:bg-accent/10 hover:text-accent-foreground">
                 <Link href="/my-items" title="My Items">
                   <Package className="h-5 w-5" />
                   <span className="text-xs font-medium">My Items</span>
                 </Link>
               </Button>
-              <Button variant="ghost" asChild className="h-auto px-2 py-1 relative mr-2 hidden md:flex flex-col items-center gap-0.5 text-muted-foreground hover:text-accent-foreground">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1 relative mr-2 hidden md:flex flex-col items-center gap-0.5 text-muted-foreground hover:bg-accent/10 hover:text-accent-foreground">
                 <Link href="/inbox" title="Inbox">
                   {hasNotifications && (
                     <div className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-xs text-destructive-foreground">
@@ -395,7 +399,7 @@ const Header = () => {
             </div>
           ) : (
             <div className="hidden md:flex items-center gap-2">
-              <Button variant="ghost" asChild className="text-primary-foreground hover:bg-white/10 hover:text-white">
+              <Button variant="ghost" asChild className="text-foreground hover:bg-accent/10">
                 <Link href="/login">Log In</Link>
               </Button>
               <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90">
