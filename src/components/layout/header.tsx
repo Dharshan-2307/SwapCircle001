@@ -336,7 +336,7 @@ const Header = () => {
 
 
   return (
-    <header className="bg-[#020617] border-b border-border sticky top-0 z-50">
+    <header className="bg-transparent border-b border-white/10 sticky top-0 z-50">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
         {hasMounted && isMobile ? <Logo /> : renderDesktopNav()}
         
@@ -348,13 +348,13 @@ const Header = () => {
             </div>
           ) : user ? (
             <div className="flex items-center gap-2">
-              <Button variant="ghost" asChild className="h-auto px-2 py-1 hidden md:flex flex-col items-center gap-0.5 text-muted-foreground hover:text-accent">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1 hidden md:flex flex-col items-center gap-0.5 text-muted-foreground hover:text-accent-foreground">
                 <Link href="/my-items" title="My Items">
                   <Package className="h-5 w-5" />
                   <span className="text-xs font-medium">My Items</span>
                 </Link>
               </Button>
-              <Button variant="ghost" asChild className="h-auto px-2 py-1 relative mr-2 hidden md:flex flex-col items-center gap-0.5 text-muted-foreground hover:text-accent">
+              <Button variant="ghost" asChild className="h-auto px-2 py-1 relative mr-2 hidden md:flex flex-col items-center gap-0.5 text-muted-foreground hover:text-accent-foreground">
                 <Link href="/inbox" title="Inbox">
                   {hasNotifications && (
                     <div className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-xs text-destructive-foreground">
