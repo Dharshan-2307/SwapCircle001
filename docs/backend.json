@@ -60,6 +60,13 @@
             "type": "string",
             "format": "date-time",
             "description": "Timestamp of when the user accepted the terms."
+        },
+        "savedItems": {
+            "type": "array",
+            "description": "A list of item IDs that the user has saved to their wishlist.",
+            "items": {
+                "type": "string"
+            }
         }
       },
       "required": [
@@ -269,3 +276,5 @@
     }
   }
 }
+
+    

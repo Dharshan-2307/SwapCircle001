@@ -15,8 +15,9 @@ service cloud.firestore {
 
     // Allow users to manage their own profile and notifications.
     match /users/{userId} {
-      // Allow any authenticated user to read a profile, but only the owner can update it.
+      // Allow any authenticated user to read a profile.
       allow read: if request.auth != null;
+      // Allow user to update their own profile, including savedItems.
       allow update: if request.auth != null && request.auth.uid == userId;
       // Allow any authenticated user to create a profile for themselves.
       allow create: if request.auth != null && request.auth.uid == userId;
@@ -66,3 +67,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

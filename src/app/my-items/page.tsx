@@ -1,14 +1,14 @@
 
 'use client';
 
-import { useUser, useFirestore, useCollection, deleteDocumentNonBlocking } from "@/firebase";
-import { collection, query, where, doc, writeBatch, getDocs, or } from "firebase/firestore";
+import { useUser, useFirestore, useCollection } from "@/firebase";
+import { collection, query, where, doc, writeBatch, getDocs, or, documentId } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useRouter } from "next/navigation";
-import { Item } from "@/lib/types";
+import { Item, UserProfile } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Trash2, AlertTriangle, PlusCircle, Package } from "lucide-react";
+import { Trash2, PlusCircle, Package, Bookmark } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,7 +24,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/hooks/use-toast";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ItemCard from "@/components/item-card";
 
 export default function MyItemsPage() {
   const { user, isUserLoading } = useUser();
@@ -38,12 +40,30 @@ export default function MyItemsPage() {
     }
   }, [isUserLoading, user, router]);
 
+  // Query for items owned by the user
   const myItemsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(collection(firestore, "items"), where("ownerId", "==", user.uid));
   }, [firestore, user]);
+  const { data: myItems, isLoading: myItemsLoading } = useCollection<Item>(myItemsQuery);
 
-  const { data: myItems, isLoading } = useCollection<Item>(myItemsQuery);
+  // Memoize user profile to get saved item IDs
+  const userProfileRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+  const { data: userProfile, isLoading: profileLoading } = useCollection<UserProfile>(userProfileRef as any);
+
+  const savedItemIds = useMemo(() => userProfile?.[0]?.savedItems || [], [userProfile]);
+
+  // Query for saved items
+  const savedItemsQuery = useMemoFirebase(() => {
+    if (!user || savedItemIds.length === 0) return null;
+    return query(collection(firestore, 'items'), where(documentId(), 'in', savedItemIds));
+  }, [firestore, user, savedItemIds]);
+  const { data: savedItems, isLoading: savedItemsLoading } = useCollection<Item>(savedItemsQuery);
+
+  const isLoading = isUserLoading || myItemsLoading || profileLoading || savedItemsLoading;
 
   const handleRemoveItem = async (itemId: string) => {
     if (!firestore) return;
@@ -55,11 +75,7 @@ export default function MyItemsPage() {
 
     try {
         const batch = writeBatch(firestore);
-
-        // 1. Reference to the item being deleted
         const itemRef = doc(firestore, 'items', itemId);
-
-        // 2. Find all trades involving this item
         const tradesRef = collection(firestore, 'trades');
         const tradesQuery = query(
             tradesRef,
@@ -69,16 +85,10 @@ export default function MyItemsPage() {
             )
         );
         const tradesSnapshot = await getDocs(tradesQuery);
-
-        // 3. Add deletion of associated trades to the batch
         tradesSnapshot.forEach((tradeDoc) => {
             batch.delete(tradeDoc.ref);
         });
-
-        // 4. Add deletion of the item itself to the batch
         batch.delete(itemRef);
-
-        // 5. Commit the batch
         await batch.commit();
 
         toast({
@@ -98,8 +108,7 @@ export default function MyItemsPage() {
     }
   };
 
-
-  if (isUserLoading || isLoading) {
+  if (isLoading) {
     return <MyItemsSkeleton />;
   }
 
@@ -112,78 +121,106 @@ export default function MyItemsPage() {
   return (
     <div className="container mx-auto py-12 px-4 md:px-6">
       <div className="space-y-4 mb-8">
-        <h1 className="text-4xl font-bold tracking-tight">My Listed Items</h1>
-        <p className="text-muted-foreground text-lg">Manage the items you've shared with the community.</p>
+        <h1 className="text-4xl font-bold tracking-tight text-primary-text">My Items</h1>
+        <p className="text-muted-text text-lg">Manage items you've listed and saved.</p>
       </div>
 
-      {sortedItems && sortedItems.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {sortedItems.map(item => (
-            <Card key={item.id} className="flex flex-col">
-              <CardContent className="p-0">
-                <Link href={`/items/${item.id}`}>
-                  <Image
-                    src={item.thumbnailUrl || item.imageUrl}
-                    alt={item.name}
-                    width={400}
-                    height={300}
-                    className="object-cover w-full h-48"
-                  />
-                </Link>
-              </CardContent>
-              <div className="p-4 flex flex-col flex-grow">
-                 <h3 className="font-semibold text-lg truncate flex-grow">{item.name}</h3>
-                 <p className="text-sm text-muted-foreground capitalize">{item.status}</p>
-                 <div className="mt-4 flex gap-2">
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="sm" className="w-full" disabled={isDeleting === item.id}>
-                          {isDeleting === item.id ? (
-                            <div className="w-4 h-4 border-2 border-t-transparent border-white rounded-full animate-spin mr-2" />
-                          ) : (
-                            <Trash2 className="mr-2 h-4 w-4" />
-                          )}
-                           {isDeleting === item.id ? 'Deleting...' : 'Delete'}
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Are you sure you want to delete this item?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This action cannot be undone. This will permanently remove "{item.name}" and any active or pending trades associated with it.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() => handleRemoveItem(item.id)}
-                            className="bg-destructive hover:bg-destructive/90"
-                          >
-                            Yes, Delete Item
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                 </div>
-              </div>
-            </Card>
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-16 border-2 border-dashed rounded-lg">
-            <Package className="mx-auto h-12 w-12 text-muted-foreground" />
-            <h3 className="mt-4 text-lg font-semibold">You haven't listed any items yet</h3>
-            <p className="mt-1 text-sm text-muted-foreground">List an item to start swapping with the community.</p>
-            <div className="mt-6">
-                <Button asChild>
-                    <Link href="/items/new">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        List Your First Item
-                    </Link>
-                </Button>
-            </div>
-        </div>
-      )}
+       <Tabs defaultValue="listed" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="listed">My Listed Items</TabsTrigger>
+                <TabsTrigger value="saved">My Saved Items</TabsTrigger>
+            </TabsList>
+            <TabsContent value="listed" className="mt-6">
+                {sortedItems && sortedItems.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {sortedItems.map(item => (
+                            <Card key={item.id} className="flex flex-col bg-card/90 backdrop-blur-sm">
+                            <CardContent className="p-0">
+                                <Link href={`/items/${item.id}`}>
+                                <Image
+                                    src={item.thumbnailUrl || item.imageUrl}
+                                    alt={item.name}
+                                    width={400}
+                                    height={300}
+                                    className="object-cover w-full h-48"
+                                />
+                                </Link>
+                            </CardContent>
+                            <div className="p-4 flex flex-col flex-grow">
+                                <h3 className="font-semibold text-lg truncate flex-grow text-primary-text">{item.name}</h3>
+                                <p className="text-sm text-secondary-text capitalize">{item.status}</p>
+                                <div className="mt-4 flex gap-2">
+                                    <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="destructive" size="sm" className="w-full" disabled={isDeleting === item.id}>
+                                        {isDeleting === item.id ? (
+                                            <div className="w-4 h-4 border-2 border-t-transparent border-white rounded-full animate-spin mr-2" />
+                                        ) : (
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                        )}
+                                        {isDeleting === item.id ? 'Deleting...' : 'Delete'}
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>Are you sure you want to delete this item?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            This action cannot be undone. This will permanently remove "{item.name}" and any active or pending trades associated with it.
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction
+                                            onClick={() => handleRemoveItem(item.id)}
+                                            className="bg-destructive hover:bg-destructive/90"
+                                        >
+                                            Yes, Delete Item
+                                        </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                    </AlertDialog>
+                                </div>
+                            </div>
+                            </Card>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="text-center py-16 border-2 border-dashed rounded-lg border-border mt-6">
+                        <Package className="mx-auto h-12 w-12 text-muted-text" />
+                        <h3 className="mt-4 text-lg font-semibold text-primary-text">You haven't listed any items yet</h3>
+                        <p className="mt-1 text-sm text-secondary-text">List an item to start swapping with the community.</p>
+                        <div className="mt-6">
+                            <Button asChild>
+                                <Link href="/items/new">
+                                    <PlusCircle className="mr-2 h-4 w-4" />
+                                    List Your First Item
+                                </Link>
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </TabsContent>
+            <TabsContent value="saved" className="mt-6">
+                 {savedItems && savedItems.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                       {savedItems.map(item => (
+                           <ItemCard key={item.id} item={item} />
+                       ))}
+                    </div>
+                 ) : (
+                    <div className="text-center py-16 border-2 border-dashed rounded-lg border-border mt-6">
+                        <Bookmark className="mx-auto h-12 w-12 text-muted-text" />
+                        <h3 className="mt-4 text-lg font-semibold text-primary-text">Your wishlist is empty</h3>
+                        <p className="mt-1 text-sm text-secondary-text">Save items you're interested in to see them here.</p>
+                        <div className="mt-6">
+                            <Button asChild variant="outline">
+                                <Link href="/items">Browse Items</Link>
+                            </Button>
+                        </div>
+                    </div>
+                 )}
+            </TabsContent>
+        </Tabs>
     </div>
   );
 }
@@ -195,6 +232,10 @@ function MyItemsSkeleton() {
         <Skeleton className="h-10 w-1/3" />
         <Skeleton className="h-6 w-1/2" />
       </div>
+       <div className="grid grid-cols-2 gap-2 mb-6">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         {Array.from({ length: 4 }).map((_, i) => (
           <Card key={i}>
@@ -212,3 +253,5 @@ function MyItemsSkeleton() {
     </div>
   );
 }
+
+    

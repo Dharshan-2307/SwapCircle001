@@ -3,22 +3,28 @@ import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Item } from '@/lib/types';
+import SaveItemButton from './save-item-button';
+import { useUser } from '@/firebase';
 
 type ItemCardProps = {
   item: Item;
 };
 
 const ItemCard = ({ item }: ItemCardProps) => {
+  const { user } = useUser();
   const blurDataURL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mOM+P/9HwAE/gJ/wG0eRgAAAABJRU5ErkJggg==';
   
   // Prioritize the thumbnail URL for faster loading on list pages.
   const imageUrl = item.thumbnailUrl || item.imageUrl;
 
+  // Don't show save button for user's own items
+  const canSave = user && user.uid !== item.ownerId;
+
   return (
-    <Link href={`/items/${item.id}`} className="block">
-      <Card className="overflow-hidden group transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
-        <CardContent className="p-0">
-          <div className="relative">
+    <Card className="overflow-hidden group transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-card/90 backdrop-blur-sm">
+      <CardContent className="p-0">
+        <div className="relative">
+          <Link href={`/items/${item.id}`} className="block">
             <Image
               src={imageUrl}
               alt={item.name}
@@ -29,18 +35,25 @@ const ItemCard = ({ item }: ItemCardProps) => {
               placeholder="blur"
               blurDataURL={blurDataURL}
             />
+          </Link>
+          {canSave && (
+             <div className="absolute top-2 right-2">
+                <SaveItemButton itemId={item.id} />
+             </div>
+          )}
+        </div>
+        <div className="p-4 space-y-2">
+          <h3 className="font-semibold text-lg truncate text-primary-text">{item.name}</h3>
+          <div className="flex justify-between items-center">
+            <Badge variant="secondary">{item.category}</Badge>
+            <Badge variant="outline">{item.condition}</Badge>
           </div>
-          <div className="p-4 space-y-2">
-            <h3 className="font-semibold text-lg truncate">{item.name}</h3>
-            <div className="flex justify-between items-center">
-              <Badge variant="secondary">{item.category}</Badge>
-              <Badge variant="outline">{item.condition}</Badge>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </Link>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 
 export default ItemCard;
+
+    

@@ -17,6 +17,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Item, UserProfile } from "@/lib/types";
 import { useState } from "react";
 import RequestTradeDialog from "@/components/request-trade-dialog";
+import SaveItemButton from "@/components/save-item-button";
 
 export default function ItemDetailPage() {
     const params = useParams<{ id: string }>();
@@ -52,26 +53,7 @@ export default function ItemDetailPage() {
         return <ItemDetailSkeleton />;
     }
 
-    if (!currentUser) {
-        return (
-            <div className="container mx-auto py-12 px-4 md:px-6 text-center">
-                <div className="flex justify-center items-center flex-col gap-4 max-w-md mx-auto">
-                    <LogIn className="h-12 w-12 text-muted-foreground" />
-                    <h1 className="text-2xl font-bold">Please Log In</h1>
-                    <p className="text-muted-foreground">You need to be logged in to view item details and make trade requests.</p>
-                    <Button asChild className="w-full">
-                        <Link href={`/login?redirect=/items/${params.id}`}>Log In to Continue</Link>
-                    </Button>
-                </div>
-            </div>
-        )
-    }
-
-    if (isItemLoading) {
-        return <ItemDetailSkeleton />;
-    }
-
-    if (!item || !owner) {
+    if (!isItemLoading && !item) {
         return (
             <div className="container mx-auto py-12 px-4 md:px-6 text-center">
                 <div className="flex justify-center items-center flex-col gap-4">
@@ -85,65 +67,77 @@ export default function ItemDetailPage() {
             </div>
         )
     }
+    
+    if (!isCurrentUserLoading && !currentUser) {
+        // Allow unauthenticated users to view the page, but with limited functionality
+        // The trade button will prompt login
+    }
+    
+    if (isItemLoading) {
+        return <ItemDetailSkeleton />;
+    }
 
-    const isOwnItem = currentUser?.uid === item.ownerId;
-    const itemLocation = item.location;
-    const profileLink = isOwnItem ? `/profile/${owner.id}` : `/users/${owner.id}`;
+
+    const isOwnItem = currentUser?.uid === item?.ownerId;
+    const itemLocation = item?.location;
+    const profileLink = isOwnItem ? `/profile/${owner?.id}` : `/users/${owner?.id}`;
 
 
     return (
         <div className="container mx-auto py-12 px-4 md:px-6">
-            {item && <RequestTradeDialog isOpen={isTradeDialogOpen} onOpenChange={setIsTradeDialogOpen} receiverItem={item} receiver={owner} />}
+            {item && owner && <RequestTradeDialog isOpen={isTradeDialogOpen} onOpenChange={setIsTradeDialogOpen} receiverItem={item} receiver={owner} />}
             <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
                 <div className="md:col-span-2">
-                    <Card className="overflow-hidden shadow-lg">
+                    <Card className="overflow-hidden shadow-lg bg-card/90">
                         <CardContent className="p-0">
                             <Image
-                                src={item.imageUrl}
-                                alt={item.name}
+                                src={item?.imageUrl || ''}
+                                alt={item?.name || 'Item image'}
                                 width={800}
                                 height={600}
                                 className="w-full object-cover"
-                                data-ai-hint={item.imageHint}
+                                data-ai-hint={item?.imageHint}
                             />
                         </CardContent>
                     </Card>
                 </div>
                 <div className="space-y-6">
                     <div className="space-y-2">
-                        <h1 className="text-3xl font-bold tracking-tight">{item.name}</h1>
+                        <h1 className="text-3xl font-bold tracking-tight text-primary-text">{item?.name}</h1>
                         <div className="flex gap-2 flex-wrap">
-                            <Badge variant="secondary">{item.category}</Badge>
-                            <Badge variant="outline">{item.condition}</Badge>
+                            <Badge variant="secondary">{item?.category}</Badge>
+                            <Badge variant="outline">{item?.condition}</Badge>
                             {itemLocation && <Badge variant="outline" className="flex items-center gap-1"><MapPin className="h-3 w-3"/>{itemLocation}</Badge>}
                         </div>
                     </div>
-                    <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
-                        <CalendarClock className="h-5 w-5 mt-1 text-primary flex-shrink-0" />
-                        <div>
-                            <p className="font-semibold">Trade Preference</p>
-                            {item.tradePreference === 'temporary' ? (
-                                <p className="text-muted-foreground">Temporary Swap ({item.loanDurationDays} days)</p>
-                            ) : (
-                                <p className="text-muted-foreground">Permanent Swap</p>
-                            )}
+                    {item?.tradePreference && (
+                        <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
+                            <CalendarClock className="h-5 w-5 mt-1 text-primary flex-shrink-0" />
+                            <div>
+                                <p className="font-semibold text-primary-text">Trade Preference</p>
+                                {item.tradePreference === 'temporary' ? (
+                                    <p className="text-secondary-text">Temporary Swap ({item.loanDurationDays} days)</p>
+                                ) : (
+                                    <p className="text-secondary-text">Permanent Swap</p>
+                                )}
+                            </div>
                         </div>
-                    </div>
-                    <p className="text-muted-foreground text-base">{item.description}</p>
-                    {item.landmark && (
-                        <div className="flex items-start gap-3 rounded-lg border bg-muted/50 p-4">
+                    )}
+                    <p className="text-secondary-text text-base">{item?.description}</p>
+                    {item?.landmark && (
+                        <div className="flex items-start gap-3 rounded-lg border border-border bg-card/50 p-4">
                            <MapPin className="h-5 w-5 mt-1 text-primary flex-shrink-0" />
                             <div>
-                                <p className="font-semibold">Location Details</p>
-                                <p className="text-muted-foreground">{item.landmark}, {item.location}</p>
+                                <p className="font-semibold text-primary-text">Location Details</p>
+                                <p className="text-secondary-text">{item.landmark}, {item.location}</p>
                             </div>
                         </div>
                     )}
                     
                     <Separator />
 
-                    {owner && (
-                        <Card className="hover:shadow-md transition-shadow">
+                    {isOwnerLoading ? <Skeleton className="h-24 w-full" /> : owner && (
+                        <Card className="hover:shadow-md transition-shadow bg-card/90">
                             <CardContent className="p-4">
                                 <Link href={profileLink} className="flex items-center gap-4 group">
                                     <Avatar className="w-16 h-16">
@@ -151,8 +145,8 @@ export default function ItemDetailPage() {
                                         <AvatarFallback>{owner.username.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                     <div className="flex-grow">
-                                        <p className="font-semibold text-lg group-hover:text-primary">{owner.username}</p>
-                                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                        <p className="font-semibold text-lg group-hover:text-primary text-primary-text">{owner.username}</p>
+                                        <div className="flex items-center gap-1 text-sm text-muted-text">
                                             <Star className="w-4 h-4 text-yellow-500 fill-current" />
                                             <span>{owner.rating?.toFixed(1) || 'N/A'}</span>
                                             <span className="mx-1">·</span>
@@ -160,15 +154,18 @@ export default function ItemDetailPage() {
                                             <span>{owner.swapHistory?.length || 0} swaps</span>
                                         </div>
                                     </div>
-                                    <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform"/>
+                                    <ChevronRight className="h-5 w-5 text-muted-text group-hover:translate-x-1 transition-transform"/>
                                 </Link>
                             </CardContent>
                         </Card>
                     )}
 
-                    {!isOwnItem && (
-                        <div className="flex flex-col gap-3">
-                            <Button size="lg" className="w-full" onClick={handleTradeRequest}>Request a Trade</Button>
+                    {!isOwnItem && item && (
+                        <div className="flex items-center gap-3">
+                            <Button size="lg" className="w-full" onClick={handleTradeRequest} disabled={!currentUser}>
+                                {currentUser ? 'Request a Trade' : 'Log In to Trade'}
+                            </Button>
+                             {currentUser && <SaveItemButton itemId={item.id} />}
                         </div>
                     )}
                 </div>
@@ -209,10 +206,11 @@ function ItemDetailSkeleton() {
                     </Card>
                     <div className="flex flex-col gap-3">
                         <Skeleton className="h-12 w-full" />
-                        <Skeleton className="h-12 w-full" />
                     </div>
                 </div>
             </div>
         </div>
     );
 }
+
+    

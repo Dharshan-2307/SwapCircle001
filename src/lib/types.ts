@@ -33,6 +33,7 @@ export type UserProfile = {
   phoneNumber?: string;
   termsAccepted?: boolean;
   termsAcceptedAt?: any; // Firestore Timestamp
+  savedItems?: string[];
 };
 
 export type Trade = {
