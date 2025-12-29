@@ -3,11 +3,12 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // PUBLIC: Allow anyone to get single items or query the entire collection.
+    // PUBLIC: Allow anyone to get single items.
+    // Allow any authenticated user to query the entire collection.
     // This is secure because write rules are strict.
     match /items/{itemId} {
       allow get: if true;
-      allow list: if true;
+      allow list: if request.auth != null;
       allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
       allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
     }
