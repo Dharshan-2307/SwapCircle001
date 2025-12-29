@@ -13,12 +13,15 @@ import {
   DropdownMenuTrigger,
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu"
-import { useUser, useAuth } from '@/firebase';
+import { useUser, useAuth, useDoc, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useRouter } from 'next/navigation';
 import { Notifications } from './notifications';
 import BackButton from './back-button';
+import { useMemoFirebase } from '@/firebase/provider';
+import { UserProfile } from '@/lib/types';
+import { doc } from 'firebase/firestore';
 
 
 const Logo = () => (
@@ -30,10 +33,19 @@ const Logo = () => (
 
 
 const Header = () => {
-  const { user, isUserLoading } = useUser();
-  const {data: userProfile} = {} as any;
+  const { user, isUserLoading: isAuthLoading } = useUser();
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
+
+  const userProfileRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+
+  const isUserLoading = isAuthLoading || isProfileLoading;
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -75,7 +87,7 @@ const Header = () => {
                    <DropdownMenuGroup>
                     {navLinks.map(link => (
                          <DropdownMenuItem key={link.href} asChild className="focus:bg-accent focus:text-accent-foreground">
-                            <Link href={link.href}><link.icon className="mr-2 h-4 w-4" /> {link.label}</Link>
+                            <Link href={link.href} className="flex items-center"><link.icon className="mr-2 h-4 w-4" /> {link.label}</Link>
                          </DropdownMenuItem>
                     ))}
                   </DropdownMenuGroup>
@@ -85,7 +97,7 @@ const Header = () => {
                     <DropdownMenuGroup>
                         {userLinks.map(link => (
                             <DropdownMenuItem key={link.href} asChild className="focus:bg-accent focus:text-accent-foreground">
-                                <Link href={link.href}><link.icon className="mr-2 h-4 w-4" /> {link.label}</Link>
+                                <Link href={link.href} className="flex items-center"><link.icon className="mr-2 h-4 w-4" /> {link.label}</Link>
                             </DropdownMenuItem>
                         ))}
                     </DropdownMenuGroup>
@@ -124,11 +136,11 @@ const Header = () => {
                   <DropdownMenuSeparator />
                    <DropdownMenuGroup>
                     <DropdownMenuItem asChild className="focus:bg-accent focus:text-accent-foreground">
-                        <Link href={`/profile/${user.uid}`}><UserIcon className="mr-2 h-4 w-4" /> Profile</Link>
+                        <Link href={`/profile/${user.uid}`} className="flex items-center"><UserIcon className="mr-2 h-4 w-4" /> Profile</Link>
                     </DropdownMenuItem>
                    </DropdownMenuGroup>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className="focus:bg-accent focus:text-accent-foreground">
+                  <DropdownMenuItem onClick={handleLogout} className="focus:bg-accent focus:text-accent-foreground flex items-center">
                     <LogOut className="mr-2 h-4 w-4" />
                     Log out
                   </DropdownMenuItem>
