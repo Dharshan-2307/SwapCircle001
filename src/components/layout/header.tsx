@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Repeat, LogOut, User as UserIcon, PlusCircle, Package, Search, HelpCircle, Home, Inbox } from 'lucide-react';
+import { Repeat, LogOut, User as UserIcon, PlusCircle, Package, Search, HelpCircle, Home, Inbox, Menu } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,7 +24,7 @@ import BackButton from './back-button';
 const Logo = () => (
   <Link href="/" className="flex items-center gap-2 text-xl font-bold text-foreground">
     <Repeat className="h-6 w-6 text-primary" />
-    <span>SwapCircle</span>
+    <span className="whitespace-nowrap">SwapCircle</span>
   </Link>
 );
 
@@ -62,9 +62,38 @@ const Header = () => {
   return (
     <header className="bg-card/80 border-b border-border sticky top-0 z-50 backdrop-blur-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-        <div className='flex items-center gap-2'>
+        <div className='flex items-center gap-4'>
             <BackButton />
             <Logo />
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon">
+                        <Menu className="h-6 w-6" />
+                        <span className="sr-only">Open menu</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56 bg-popover text-popover-foreground border-border" align="start" forceMount>
+                   <DropdownMenuGroup>
+                    {navLinks.map(link => (
+                         <DropdownMenuItem key={link.href} asChild className="focus:bg-accent focus:text-accent-foreground">
+                            <Link href={link.href}><link.icon className="mr-2 h-4 w-4" /> {link.label}</Link>
+                         </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                  {user && (
+                    <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                        {userLinks.map(link => (
+                            <DropdownMenuItem key={link.href} asChild className="focus:bg-accent focus:text-accent-foreground">
+                                <Link href={link.href}><link.icon className="mr-2 h-4 w-4" /> {link.label}</Link>
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuGroup>
+                    </>
+                  )}
+                </DropdownMenuContent>
+             </DropdownMenu>
         </div>
         
         <div className="flex items-center gap-2">
@@ -93,23 +122,10 @@ const Header = () => {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
-                    {navLinks.map(link => (
-                         <DropdownMenuItem key={link.href} asChild className="focus:bg-accent focus:text-accent-foreground">
-                            <Link href={link.href}><link.icon className="mr-2 h-4 w-4" /> {link.label}</Link>
-                         </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuGroup>
-                  <DropdownMenuSeparator />
                    <DropdownMenuGroup>
                     <DropdownMenuItem asChild className="focus:bg-accent focus:text-accent-foreground">
                         <Link href={`/profile/${user.uid}`}><UserIcon className="mr-2 h-4 w-4" /> Profile</Link>
                     </DropdownMenuItem>
-                    {userLinks.map(link => (
-                         <DropdownMenuItem key={link.href} asChild className="focus:bg-accent focus:text-accent-foreground">
-                            <Link href={link.href}><link.icon className="mr-2 h-4 w-4" /> {link.label}</Link>
-                         </DropdownMenuItem>
-                    ))}
                    </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="focus:bg-accent focus:text-accent-foreground">
