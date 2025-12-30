@@ -1,11 +1,11 @@
-
 'use client';
 
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Bell, Mail } from "lucide-react";
+import { Bell, Mail, CheckCheck } from "lucide-react";
 import { useUser, useFirestore, useCollection, updateDocumentNonBlocking } from "@/firebase";
-import { collection, query, orderBy, doc } from "firebase/firestore";
+import { collection, query, orderBy, doc, writeBatch } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Notification } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
@@ -13,10 +13,12 @@ import { ScrollArea } from "../ui/scroll-area";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from 'date-fns';
+import { toast } from "@/hooks/use-toast";
 
 export function Notifications() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const [isOpen, setIsOpen] = useState(false);
 
   const notificationsQuery = useMemoFirebase(() => {
     if (!user) return null;
@@ -27,7 +29,8 @@ export function Notifications() {
   }, [firestore, user]);
 
   const { data: notifications } = useCollection<Notification>(notificationsQuery);
-  const unreadCount = notifications?.filter(n => !n.read).length || 0;
+  const unreadNotifications = notifications?.filter(n => !n.read) || [];
+  const unreadCount = unreadNotifications.length;
 
   const handleNotificationClick = (notification: Notification) => {
     if (!user || !firestore) return;
@@ -35,10 +38,28 @@ export function Notifications() {
         const notifRef = doc(firestore, 'users', user.uid, 'notifications', notification.id);
         updateDocumentNonBlocking(notifRef, { read: true });
     }
+    setIsOpen(false);
   };
+  
+  const handleMarkAllAsRead = async () => {
+    if (!user || !firestore || unreadCount === 0) return;
+    
+    const batch = writeBatch(firestore);
+    unreadNotifications.forEach(notif => {
+        const notifRef = doc(firestore, 'users', user.uid, 'notifications', notif.id);
+        batch.update(notifRef, { read: true });
+    });
+
+    try {
+        await batch.commit();
+        toast({ title: "Success", description: "All notifications marked as read." });
+    } catch (error) {
+        toast({ variant: "destructive", title: "Error", description: "Could not mark notifications as read." });
+    }
+  }
 
   return (
-    <Popover>
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
             <Button
               variant="ghost"
@@ -54,9 +75,15 @@ export function Notifications() {
               )}
             </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-80 p-0">
-            <div className="p-2 border-b">
-                <h3 className="font-medium text-sm">Notifications</h3>
+        <PopoverContent className="w-80 p-0 z-[100]">
+            <div className="p-3 border-b flex justify-between items-center">
+                <h3 className="font-medium text-sm text-foreground">Notifications</h3>
+                 {unreadCount > 0 && (
+                    <Button variant="ghost" size="sm" onClick={handleMarkAllAsRead} className="h-auto px-2 py-1 text-xs">
+                        <CheckCheck className="mr-1.5 h-3.5 w-3.5" />
+                        Mark all as read
+                    </Button>
+                )}
             </div>
             <ScrollArea className="h-96">
                 {notifications && notifications.length > 0 ? (
@@ -66,13 +93,13 @@ export function Notifications() {
                              onClick={() => handleNotificationClick(notif)} 
                              className={cn(
                                 "block p-3 hover:bg-accent",
-                                !notif.read && "bg-accent/50"
+                                !notif.read && "bg-blue-500/10 dark:bg-blue-500/20"
                              )}
                            >
                                 <div className="flex items-start gap-3">
-                                    <div className={cn("mt-1 h-2 w-2 rounded-full", !notif.read ? "bg-primary" : "bg-transparent")}></div>
+                                    <div className={cn("mt-1 h-2 w-2 flex-shrink-0 rounded-full", !notif.read ? "bg-primary" : "bg-transparent")}></div>
                                     <div className="flex-1">
-                                        <p className="font-semibold text-sm">{notif.title}</p>
+                                        <p className="font-semibold text-sm text-foreground">{notif.title}</p>
                                         <p className="text-xs text-muted-foreground">{notif.description}</p>
                                         <p className="text-xs text-muted-foreground mt-1">
                                             {formatDistanceToNow(notif.createdAt.toDate(), { addSuffix: true })}
@@ -93,5 +120,3 @@ export function Notifications() {
     </Popover>
   );
 }
-
-    
