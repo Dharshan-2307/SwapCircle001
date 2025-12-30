@@ -8,9 +8,10 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
     
-    function isUserBlocked(userId) {
-      return exists(/databases/$(database)/documents/users/$(userId)) && 
-             request.auth.uid in get(/databases/$(database)/documents/users/$(userId)).data.blockedUsers;
+    // Checks if the currently authenticated user is blocked by the user with `blockedById`.
+    function isBlockedBy(blockedById) {
+      let blockedByProfile = get(/databases/$(database)/documents/users/$(blockedById)).data;
+      return request.auth.uid in blockedByProfile.blockedUsers;
     }
 
     match /items/{itemId} {
@@ -41,11 +42,10 @@ service cloud.firestore {
       match /messages/{messageId} {
           allow read: if request.auth != null && (isOwner(get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId) || isOwner(get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId));
           
-          // Users can't message if they are blocked by the recipient.
+          // Allow message creation if the sender is part of the trade and not blocked by the recipient.
           allow create: if request.auth != null &&
                           (isOwner(get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId) || isOwner(get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId)) &&
-                          !isUserBlocked(get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId) &&
-                          !isUserBlocked(get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId);
+                          (request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId ? !isBlockedBy(get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId) : !isBlockedBy(get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId));
       }
     }
     
