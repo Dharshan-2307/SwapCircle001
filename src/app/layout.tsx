@@ -7,6 +7,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { Inter } from 'next/font/google';
 import { InteractiveMenu, type InteractiveMenuItem } from '@/components/ui/modern-mobile-menu';
 import Footer from '@/components/layout/footer';
+import Header from '@/components/layout/header';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -39,6 +40,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
+            <Header />
             <main className="flex-1">
               {children}
             </main>
