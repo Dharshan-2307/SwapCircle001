@@ -1,148 +1,115 @@
-
 'use client';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import * as THREE from 'three';
 
-type DottedSurfaceProps = Omit<React.ComponentProps<'div'>, 'ref'>;
+export function DottedSurface({ className, ...props }: React.ComponentProps<'div'>) {
+    const { theme } = useTheme();
+    const containerRef = useRef<HTMLDivElement>(null);
+    const requestRef = useRef<number>();
+    
+    // Config - Lower these numbers if it's still laggy
+    const config = useMemo(() => ({
+        amountX: 35, // Reduced from 40
+        amountY: 45, // Reduced from 60
+        separation: 160,
+    }), []);
 
-export function DottedSurface({ className, ...props }: DottedSurfaceProps) {
-	const { theme } = useTheme();
+    useEffect(() => {
+        if (!containerRef.current) return;
 
-	const containerRef = useRef<HTMLDivElement>(null);
-	const sceneRef = useRef<{
-		scene: THREE.Scene;
-		camera: THREE.PerspectiveCamera;
-		renderer: THREE.WebGLRenderer;
-		particles: THREE.Points[];
-		animationId: number;
-		count: number;
-	} | null>(null);
+        const isDark = theme === 'dark';
+        const bgColor = isDark ? 0x09090b : 0xf8fafc;
+        const dotColor = isDark ? new THREE.Color(0x52525b) : new THREE.Color(0x3b82f6); // Zinc-600 vs Blue-500
 
-	useEffect(() => {
-		if (!containerRef.current) return;
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.Fog(bgColor, 2000, 10000);
 
-		const isDark = theme === 'dark';
-		const SEPARATION = 150;
-		const AMOUNTX = 40;
-		const AMOUNTY = 60;
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 10000);
+        camera.position.set(0, 355, 1220);
 
-		const dotColor = isDark ? new THREE.Color(0xcccccc) : new THREE.Color(0x000000);
-    	const bgColor = isDark ? 0x09090b : 0xf8fafc;
+        const renderer = new THREE.WebGLRenderer({ 
+            alpha: true, 
+            antialias: false, // Turned off for performance boost
+            powerPreference: "high-performance" 
+        });
+        
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Cap pixel ratio for 4k monitors
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(bgColor, 1);
+        containerRef.current.appendChild(renderer.domElement);
 
-		const scene = new THREE.Scene();
-		scene.fog = new THREE.Fog(bgColor, 2000, 10000);
+        const numParticles = config.amountX * config.amountY;
+        const positions = new Float32Array(numParticles * 3);
+        const colors = new Float32Array(numParticles * 3);
 
-		const camera = new THREE.PerspectiveCamera(
-			60,
-			window.innerWidth / window.innerHeight,
-			1,
-			10000,
-		);
-		camera.position.set(0, 355, 1220);
+        const geometry = new THREE.BufferGeometry();
+        let i = 0;
+        for (let ix = 0; ix < config.amountX; ix++) {
+            for (let iy = 0; iy < config.amountY; iy++) {
+                positions[i * 3] = ix * config.separation - (config.amountX * config.separation) / 2;
+                positions[i * 3 + 1] = 0;
+                positions[i * 3 + 2] = iy * config.separation - (config.amountY * config.separation) / 2;
 
-		const renderer = new THREE.WebGLRenderer({
-			alpha: true,
-			antialias: true,
-		});
-		renderer.setPixelRatio(window.devicePixelRatio);
-		renderer.setSize(window.innerWidth, window.innerHeight);
-		renderer.setClearColor(bgColor, 1);
+                colors[i * 3] = dotColor.r;
+                colors[i * 3 + 1] = dotColor.g;
+                colors[i * 3 + 2] = dotColor.b;
+                i++;
+            }
+        }
 
-		containerRef.current.appendChild(renderer.domElement);
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
-		const positions: number[] = [];
-		const colors: number[] = [];
-		const geometry = new THREE.BufferGeometry();
+        const material = new THREE.PointsMaterial({
+            size: 6,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.6,
+        });
 
-		for (let ix = 0; ix < AMOUNTX; ix++) {
-			for (let iy = 0; iy < AMOUNTY; iy++) {
-				const x = ix * SEPARATION - (AMOUNTX * SEPARATION) / 2;
-				const y = 0; 
-				const z = iy * SEPARATION - (AMOUNTY * SEPARATION) / 2;
+        const points = new THREE.Points(geometry, material);
+        scene.add(points);
 
-				positions.push(x, y, z);
-				colors.push(dotColor.r, dotColor.g, dotColor.b);
-			}
-		}
+        let count = 0;
+        const animate = () => {
+            requestRef.current = requestAnimationFrame(animate);
+            const positionAttr = geometry.attributes.position;
+            const posArray = positionAttr.array as Float32Array;
 
-		geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-		geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            let i = 0;
+            for (let ix = 0; ix < config.amountX; ix++) {
+                for (let iy = 0; iy < config.amountY; iy++) {
+                    // Optimized Sine Wave calculation
+                    posArray[i * 3 + 1] = (Math.sin((ix + count) * 0.3) * 50) + (Math.sin((iy + count) * 0.5) * 50);
+                    i++;
+                }
+            }
 
-		const material = new THREE.PointsMaterial({
-			size: 8,
-			vertexColors: true,
-			transparent: true,
-			opacity: 0.8,
-			sizeAttenuation: true,
-		});
+            positionAttr.needsUpdate = true;
+            renderer.render(scene, camera);
+            count += 0.05; // Slower, smoother movement
+        };
 
-		const points = new THREE.Points(geometry, material);
-		scene.add(points);
+        const handleResize = () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        };
 
-		let count = 0;
-		let animationId: number;
+        window.addEventListener('resize', handleResize);
+        animate();
 
-		const animate = () => {
-			animationId = requestAnimationFrame(animate);
-			const positionAttribute = geometry.attributes.position;
-			const positions = positionAttribute.array as Float32Array;
+        return () => {
+            window.removeEventListener('resize', handleResize);
+            if (requestRef.current) cancelAnimationFrame(requestRef.current);
+            geometry.dispose();
+            material.dispose();
+            renderer.dispose();
+            if (containerRef.current) containerRef.current.innerHTML = '';
+        };
+    }, [theme, config]);
 
-			let i = 0;
-			for (let ix = 0; ix < AMOUNTX; ix++) {
-				for (let iy = 0; iy < AMOUNTY; iy++) {
-					const index = i * 3;
-					positions[index + 1] =
-						Math.sin((ix + count) * 0.3) * 50 +
-						Math.sin((iy + count) * 0.5) * 50;
-					i++;
-				}
-			}
-
-			positionAttribute.needsUpdate = true;
-			renderer.render(scene, camera);
-			count += 0.1;
-		};
-
-		const handleResize = () => {
-			camera.aspect = window.innerWidth / window.innerHeight;
-			camera.updateProjectionMatrix();
-			renderer.setSize(window.innerWidth, window.innerHeight);
-		};
-
-		window.addEventListener('resize', handleResize);
-		animate();
-
-		sceneRef.current = { scene, camera, renderer, particles: [points], animationId, count };
-
-		return () => {
-			window.removeEventListener('resize', handleResize);
-			if (sceneRef.current) {
-				cancelAnimationFrame(sceneRef.current.animationId);
-				sceneRef.current.scene.traverse((object) => {
-					if (object instanceof THREE.Points) {
-						object.geometry.dispose();
-						if (Array.isArray(object.material)) {
-							object.material.forEach((m) => m.dispose());
-						} else {
-							object.material.dispose();
-						}
-					}
-				});
-				sceneRef.current.renderer.dispose();
-				if (containerRef.current && sceneRef.current.renderer.domElement) {
-					containerRef.current.removeChild(sceneRef.current.renderer.domElement);
-				}
-			}
-		};
-	}, [theme]);
-
-	return (
-		<div
-			ref={containerRef}
-			className={cn('pointer-events-none fixed inset-0 -z-10', className)}
-			{...props}
-		/>
-	);
+    return <div ref={containerRef} className={cn('fixed inset-0 -z-10', className)} {...props} />;
 }
