@@ -8,7 +8,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer, X, MoreVertical, ShieldAlert, UserX, Ban } from "lucide-react";
 import { useFirestore, useCollection, useDoc } from "@/firebase";
-import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc } from "firebase/firestore";
+import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc, arrayUnion } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState, useEffect, useMemo } from "react";
 import { ScrollArea } from "./ui/scroll-area";
@@ -180,6 +180,12 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 batch.update(proposerItemRef, { status: 'traded' });
                 const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
                 batch.update(receiverItemRef, { status: 'traded' });
+                
+                // Update swap history for both users
+                const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
+                const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
+                batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
+                batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
 
                 batch.delete(tradeRef);
                 
@@ -237,7 +243,13 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
             batch.update(receiverItemRef, { status: 'available' });
 
-            // 3. Delete original trade doc
+            // 3. Update swap history for both users
+            const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
+            const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
+            batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
+            batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
+
+            // 4. Delete original trade doc
             batch.delete(tradeRef);
 
             try {

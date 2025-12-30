@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Textarea } from "@/components/ui/textarea";
 import ItemCard from "@/components/item-card";
+import { motion } from "framer-motion";
 
 
 export default function ProfilePage() {
@@ -189,6 +190,8 @@ export default function ProfilePage() {
         router.push(`/users/${userProfile.id}`);
         return <ProfilePageSkeleton />;
     }
+    
+    const completedSwaps = userProfile.swapHistory?.length || 0;
 
     return (
         <div className="bg-secondary/20">
@@ -280,7 +283,15 @@ export default function ProfilePage() {
                                 </div>
                                 <div className="flex justify-between items-center">
                                     <span className="font-medium">Completed Swaps</span>
-                                    <span className="font-bold">{userProfile.swapHistory?.length || 0}</span>
+                                    <motion.span
+                                        key={completedSwaps}
+                                        initial={{ scale: 1.5, color: "#2563eb" }} // blue-600
+                                        animate={{ scale: 1, color: "inherit" }}
+                                        transition={{ duration: 0.4, type: "spring", stiffness: 300, damping: 15 }}
+                                        className="font-bold text-blue-700 dark:text-emerald-400"
+                                    >
+                                        {completedSwaps}
+                                    </motion.span>
                                 </div>
                                  <div className="flex justify-between items-center">
                                     <span className="font-medium">Active Trades</span>
@@ -433,6 +444,3 @@ function ProfilePageSkeleton() {
         </div>
     );
 }
-
-    
-
