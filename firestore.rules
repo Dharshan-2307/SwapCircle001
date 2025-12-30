@@ -12,7 +12,7 @@ service cloud.firestore {
     function isBlockedBy(blockedById) {
       // It's safer to check for the existence of the user document and the blockedUsers field.
       let blockedByProfile = get(/databases/$(database)/documents/users/$(blockedById));
-      return blockedByProfile.data.blockedUsers != null && request.auth.uid in blockedByProfile.data.blockedUsers;
+      return request.auth.uid in get(blockedByProfile.data, "blockedUsers", []);
     }
 
     match /items/{itemId} {
@@ -41,14 +41,7 @@ service cloud.firestore {
       allow update, delete: if request.auth != null && (isOwner(resource.data.proposerId) || isOwner(resource.data.receiverId));
 
       match /messages/{messageId} {
-          function isParticipant(tradeId) {
-            let trade = get(/databases/$(database)/documents/trades/$(tradeId)).data;
-            return request.auth.uid == trade.proposerId || request.auth.uid == trade.receiverId;
-          }
-      
-          allow read: if isParticipant(tradeId);
-          
-          allow create: if isParticipant(tradeId) && request.resource.data.senderId == request.auth.uid;
+          allow read, create: if request.auth != null && (request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId || request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId) && request.resource.data.senderId == request.auth.uid;
       }
     }
     
