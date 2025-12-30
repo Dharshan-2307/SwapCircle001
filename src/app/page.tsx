@@ -1,18 +1,13 @@
-
 'use client';
 
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import HeroSlider from "@/components/hero-slider";
 import HowItWorks from "@/components/how-it-works";
-import { DottedSurface } from "@/components/ui/dotted-surface";
-import { Repeat } from "lucide-react";
+import { Hero } from "@/components/ui/animated-hero";
 
 export default function Home() {
   
@@ -44,7 +39,7 @@ export default function Home() {
         <div className="relative z-10">
           <main>
              <div className="relative">
-                <HeroSlider />
+                <Hero />
             </div>
 
             {/* How It Works Section */}

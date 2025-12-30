@@ -39,7 +39,7 @@ export default function HowItWorks() {
   ];
 
   return (
-    <section className="py-24 bg-transparent">
+    <section id="how-it-works" className="py-24 bg-transparent">
       <div className="container mx-auto px-4 md:px-6">
         <div 
           ref={setHeadingRef}
@@ -83,7 +83,7 @@ const StepCard = ({ index, icon: Icon, title, description }: { index: number, ic
      <div
       ref={cardRef}
       onMouseMove={handleMouseMove}
-      className="opacity-0 group relative w-full rounded-xl border border-white/10 bg-card text-card-foreground shadow-2xl shadow-black/20"
+      className="opacity-0 group relative rounded-xl border border-white/10 bg-card text-card-foreground shadow-2xl shadow-black/20"
     >
       <motion.div
         className="pointer-events-none absolute -inset-px rounded-xl opacity-0 transition duration-300 group-hover:opacity-100"
