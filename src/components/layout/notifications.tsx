@@ -64,7 +64,7 @@ export function Notifications() {
             <Button
               variant="ghost"
               size="icon"
-              className="relative rounded-full"
+              className="relative rounded-full border border-white"
               aria-label="Notifications"
             >
               <Bell size={20} strokeWidth={2} aria-hidden="true" />
