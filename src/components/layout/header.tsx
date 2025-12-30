@@ -55,18 +55,6 @@ const Header = () => {
     router.push('/');
   };
 
-  const navLinks = [
-    { href: '/', label: 'Home', icon: Home },
-    { href: '/items', label: 'Browse', icon: Search },
-    { href: '/items/new', label: 'List Item', icon: PlusCircle },
-    { href: '/#faq', label: 'FAQ', icon: HelpCircle },
-  ];
-  
-  const userLinks = [
-      { href: '/my-items', label: 'My Items', icon: Package },
-      { href: '/inbox', label: 'Inbox', icon: MessageSquare },
-  ]
-
   const getAvatarFallback = (name?: string | null) => {
     if (!name) return 'U';
     const initials = name.split(' ').map(n => n[0]).join('');
@@ -78,47 +66,6 @@ const Header = () => {
     <header className="bg-card/80 border-b border-border sticky top-0 z-50 backdrop-blur-sm">
       <div className="container mx-auto grid grid-cols-3 h-20 items-center px-4 md:px-6">
         <div className='flex items-center gap-2 justify-start'>
-             <Sheet>
-                <SheetTrigger asChild>
-                    <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-6 w-6" />
-                        <span className="sr-only">Open menu</span>
-                    </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="w-[300px] sm:w-[400px] bg-popover text-popover-foreground border-r-border p-0">
-                    <SheetTitle>
-                        <VisuallyHidden>Sidebar Menu</VisuallyHidden>
-                    </SheetTitle>
-                    <div className="flex flex-col h-full">
-                         <div className="p-4 border-b border-border">
-                            <Logo />
-                         </div>
-                         <div className="flex-1 p-4 space-y-2">
-                             {navLinks.map(link => (
-                                 <SheetClose asChild key={link.href}>
-                                    <Link href={link.href} className="flex items-center p-2 rounded-md text-lg font-medium hover:bg-accent hover:text-accent-foreground">
-                                        <link.icon className="mr-3 h-5 w-5" /> 
-                                        {link.label}
-                                    </Link>
-                                 </SheetClose>
-                            ))}
-                            {user && (
-                                <>
-                                    <Separator className="my-4" />
-                                    {userLinks.map(link => (
-                                        <SheetClose asChild key={link.href}>
-                                            <Link href={link.href} className="flex items-center p-2 rounded-md text-lg font-medium hover:bg-accent hover:text-accent-foreground">
-                                                <link.icon className="mr-3 h-5 w-5" /> 
-                                                {link.label}
-                                            </Link>
-                                        </SheetClose>
-                                    ))}
-                                </>
-                            )}
-                         </div>
-                    </div>
-                </SheetContent>
-             </Sheet>
         </div>
         
         <div className="flex justify-center">
