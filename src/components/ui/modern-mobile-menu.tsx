@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Home, Briefcase, Calendar, Shield, Settings, Search, PlusCircle, Package, MessageSquare } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 const iconMap = {
     Home,
@@ -18,7 +19,6 @@ const iconMap = {
 
 type IconName = keyof typeof iconMap;
 
-type IconComponentType = React.ElementType<{ className?: string }>;
 export interface InteractiveMenuItem {
   label: string;
   icon: IconName;
@@ -44,6 +44,7 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor })
   const router = useRouter();
   const pathname = usePathname();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isVisible, setIsVisible] = useState(true);
 
   const finalItems = useMemo(() => {
      const isValid = items && Array.isArray(items) && items.length >= 2 && items.length <= 5;
@@ -97,6 +98,24 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor })
       window.removeEventListener('resize', setLineWidth);
     };
   }, [activeIndex, finalItems]);
+  
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollPosition = window.innerHeight + window.scrollY;
+      // Hide the menu when user is 100px from the bottom
+      const threshold = document.documentElement.scrollHeight - 100;
+      
+      if (scrollPosition >= threshold) {
+        setIsVisible(false);
+      } else {
+        setIsVisible(true);
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
 
   const handleItemClick = (index: number, href: string) => {
     setActiveIndex(index);
@@ -110,7 +129,10 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor })
 
   return (
     <nav
-      className="menu"
+      className={cn(
+        "menu transition-all duration-500 ease-in-out",
+        isVisible ? "translate-y-0 opacity-100" : "translate-y-24 opacity-0"
+      )}
       role="navigation"
       style={navStyle}
     >
