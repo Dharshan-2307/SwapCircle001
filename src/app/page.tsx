@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/accordion";
 import HeroSlider from "@/components/hero-slider";
 import HowItWorks from "@/components/how-it-works";
-import { WebGLShader } from "@/components/ui/web-gl-shader";
+import { DottedSurface } from "@/components/ui/dotted-surface";
 import { Repeat } from "lucide-react";
 
 export default function Home() {
@@ -41,7 +41,6 @@ export default function Home() {
 
   return (
       <div className="relative">
-        <WebGLShader />
         <div className="relative z-10">
           <main>
              <div className="relative">

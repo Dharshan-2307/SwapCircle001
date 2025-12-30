@@ -5,8 +5,9 @@ import { Toaster } from "@/components/ui/toaster";
 import Header from '@/components/layout/header';
 import Footer from '@/components/layout/footer';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
-import { WebGLShader } from '@/components/ui/web-gl-shader';
+import { DottedSurface } from '@/components/ui/dotted-surface';
 import BackButton from '@/components/layout/back-button';
+import { ThemeProvider } from '@/components/theme-provider';
 
 export const metadata: Metadata = {
   title: 'SwapCircle',
@@ -26,16 +27,24 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased h-full flex flex-col bg-slate-900" suppressHydrationWarning>
-        <FirebaseClientProvider>
-          <div className="relative z-10 flex flex-col h-full">
-            <Header />
-            <main className="flex-1">
-              {children}
-            </main>
-            <Footer />
-          </div>
-          <Toaster />
-        </FirebaseClientProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <FirebaseClientProvider>
+            <DottedSurface />
+            <div className="relative z-10 flex flex-col h-full">
+              <Header />
+              <main className="flex-1">
+                {children}
+              </main>
+              <Footer />
+            </div>
+            <Toaster />
+          </FirebaseClientProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
