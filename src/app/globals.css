@@ -35,6 +35,10 @@ body {
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
+    --component-inactive-color: 240 3.8% 46.1%;
+    --component-bg: 0 0% 100%;
+    --component-active-bg: 240 4.8% 95.9%;
+    --component-active-color-default: 240 5.9% 10%;
   }
   .dark {
     --background: 222 47% 11%; /* Dark Background */
@@ -61,6 +65,10 @@ body {
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
+    --component-inactive-color: 240 5% 64.9%;
+    --component-bg: 240 10% 3.9%;
+    --component-active-bg: 240 3.7% 15.9%;
+    --component-active-color-default: 0 0% 98%;
   }
 }
 
@@ -279,4 +287,57 @@ body {
     --border-color-1: hsla(320, 75%, 90%, 0.2);
     --border-color-2: hsla(320, 50%, 90%, 0.75);
   }
+}
+
+/* Modern Mobile Menu Styles */
+.menu {
+  display: flex;
+  width: 100%;
+  max-width: 400px;
+  background-color: hsl(var(--component-bg));
+  padding: 0.75rem;
+  border-radius: 2rem;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  border: 1px solid hsl(var(--border));
+}
+
+.menu__item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.menu__icon {
+  color: hsl(var(--component-inactive-color));
+  transition: color 0.3s;
+}
+
+.menu__text {
+  font-size: 0.7rem;
+  text-transform: capitalize;
+  color: hsl(var(--component-inactive-color));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.menu__item.active .menu__text {
+  opacity: 1;
+  color: var(--component-active-color);
+}
+
+.menu__item.active .menu__icon {
+  animation: iconBounce 0.6s ease;
+  color: var(--component-active-color);
+}
+
+@keyframes iconBounce {
+  0%, 100% { transform: translateY(0); }
+  20% { transform: translateY(-4px); }
+  50% { transform: translateY(0); }
 }

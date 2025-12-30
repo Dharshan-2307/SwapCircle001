@@ -1,0 +1,145 @@
+
+'use client';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { Home, Briefcase, Calendar, Shield, Settings, Search, PlusCircle, Package, MessageSquare } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+
+const iconMap = {
+    Home,
+    Briefcase,
+    Calendar,
+    Shield,
+    Settings,
+    Search,
+    PlusCircle,
+    Package,
+    MessageSquare,
+};
+
+type IconName = keyof typeof iconMap;
+
+type IconComponentType = React.ElementType<{ className?: string }>;
+export interface InteractiveMenuItem {
+  label: string;
+  icon: IconName;
+  href: string;
+}
+
+export interface InteractiveMenuProps {
+  items: InteractiveMenuItem[];
+  accentColor?: string;
+}
+
+const defaultItems: InteractiveMenuItem[] = [
+    { label: 'home', icon: 'Home', href: '/' },
+    { label: 'strategy', icon: 'Briefcase', href: '#' },
+    { label: 'period', icon: 'Calendar', href: '#' },
+    { label: 'security', icon: 'Shield', href: '#' },
+    { label: 'settings', icon: 'Settings', href: '#' },
+];
+
+const defaultAccentColor = 'var(--component-active-color-default)';
+
+const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor }) => {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const finalItems = useMemo(() => {
+     const isValid = items && Array.isArray(items) && items.length >= 2 && items.length <= 5;
+     if (!isValid) {
+        console.warn("InteractiveMenu: 'items' prop is invalid or missing. Using default items.", items);
+        return defaultItems;
+     }
+     return items;
+  }, [items]);
+
+  useEffect(() => {
+    // Find the best match for the current path
+    const matchingItemIndex = finalItems.findIndex(item => pathname === item.href);
+
+    if (matchingItemIndex !== -1) {
+      setActiveIndex(matchingItemIndex);
+    } else {
+        // Fallback for nested routes, e.g. /items/123 should match /items
+        const currentBasePath = pathname.split('/')[1];
+        if (currentBasePath) {
+             const baseMatchIndex = finalItems.findIndex(item => item.href.startsWith(`/${currentBasePath}`));
+             if (baseMatchIndex !== -1) {
+                 setActiveIndex(baseMatchIndex);
+                 return;
+             }
+        }
+        // If no match, default to home if on the root page, otherwise no active index
+        setActiveIndex(pathname === '/' ? 0 : -1);
+    }
+  }, [pathname, finalItems]);
+
+
+  const textRefs = useRef<(HTMLElement | null)[]>([]);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    const setLineWidth = () => {
+      const activeItemElement = itemRefs.current[activeIndex];
+      const activeTextElement = textRefs.current[activeIndex];
+
+      if (activeItemElement && activeTextElement) {
+        const textWidth = activeTextElement.offsetWidth;
+        activeItemElement.style.setProperty('--lineWidth', `${textWidth}px`);
+      }
+    };
+
+    setLineWidth();
+
+    window.addEventListener('resize', setLineWidth);
+    return () => {
+      window.removeEventListener('resize', setLineWidth);
+    };
+  }, [activeIndex, finalItems]);
+
+  const handleItemClick = (index: number, href: string) => {
+    setActiveIndex(index);
+    router.push(href);
+  };
+
+  const navStyle = useMemo(() => {
+      const activeColor = accentColor || defaultAccentColor;
+      return { '--component-active-color': activeColor } as React.CSSProperties;
+  }, [accentColor]); 
+
+  return (
+    <nav
+      className="menu"
+      role="navigation"
+      style={navStyle}
+    >
+      {finalItems.map((item, index) => {
+        const isActive = index === activeIndex;
+        const IconComponent = iconMap[item.icon] || Home;
+
+        return (
+          <button
+            key={item.label}
+            className={`menu__item ${isActive ? 'active' : ''}`}
+            onClick={() => handleItemClick(index, item.href)}
+            ref={(el) => (itemRefs.current[index] = el)}
+            style={{ '--lineWidth': '0px' } as React.CSSProperties} 
+          >
+            <div className="menu__icon">
+              <IconComponent className="icon" />
+            </div>
+            <strong
+              className="menu__text"
+              ref={(el) => (textRefs.current[index] = el)}
+            >
+              {item.label}
+            </strong>
+          </button>
+        );
+      })}
+    </nav>
+  );
+};
+
+export {InteractiveMenu}
