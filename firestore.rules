@@ -10,8 +10,9 @@ service cloud.firestore {
     
     // Checks if the currently authenticated user is blocked by the user with `blockedById`.
     function isBlockedBy(blockedById) {
-      let blockedByProfile = get(/databases/$(database)/documents/users/$(blockedById)).data;
-      return request.auth.uid in blockedByProfile.blockedUsers;
+      // It's safer to check for the existence of the user document and the blockedUsers field.
+      let blockedByProfile = get(/databases/$(database)/documents/users/$(blockedById));
+      return blockedByProfile.data.blockedUsers != null && request.auth.uid in blockedByProfile.data.blockedUsers;
     }
 
     match /items/{itemId} {
@@ -40,12 +41,18 @@ service cloud.firestore {
       allow update, delete: if request.auth != null && (isOwner(resource.data.proposerId) || isOwner(resource.data.receiverId));
 
       match /messages/{messageId} {
-          allow read: if request.auth != null && (isOwner(get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId) || isOwner(get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId));
+          function isParticipant() {
+            let trade = get(/databases/$(database)/documents/trades/$(tradeId)).data;
+            return request.auth.uid == trade.proposerId || request.auth.uid == trade.receiverId;
+          }
+      
+          allow read: if isParticipant();
           
-          // Allow message creation if the sender is part of the trade and not blocked by the recipient.
-          allow create: if request.auth != null &&
-                          (isOwner(get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId) || isOwner(get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId)) &&
-                          (request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId ? !isBlockedBy(get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId) : !isBlockedBy(get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId));
+          // Allow message creation if the sender is a participant and not blocked by the recipient.
+          allow create: if isParticipant() &&
+                          request.resource.data.senderId == request.auth.uid &&
+                          (let trade = get(/databases/$(database)/documents/trades/$(tradeId)).data;
+                           isOwner(trade.proposerId) ? !isBlockedBy(trade.receiverId) : !isBlockedBy(trade.proposerId));
       }
     }
     
