@@ -18,7 +18,6 @@ import { signOut } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useRouter } from 'next/navigation';
 import { Notifications } from './notifications';
-import BackButton from './back-button';
 import { useMemoFirebase } from '@/firebase/provider';
 import { UserProfile } from '@/lib/types';
 import { doc } from 'firebase/firestore';
@@ -120,7 +119,6 @@ const Header = () => {
                     </div>
                 </SheetContent>
              </Sheet>
-            <BackButton />
         </div>
         
         <div className="flex justify-center">

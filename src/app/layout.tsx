@@ -35,6 +35,9 @@ export default function RootLayout({
             <DottedSurface />
             <div className="relative z-10 flex flex-col h-full">
               <Header />
+              <div className="container mx-auto px-4 md:px-6 pt-4">
+                <BackButton />
+              </div>
               <main className="flex-1">
                 {children}
               </main>
