@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useTheme } from "next-themes"
@@ -16,7 +17,8 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
   useEffect(() => setMounted(true), [])
   
   if (!mounted) {
-      return null
+      // Render a placeholder or null on the server and initial client render
+      return <div className={cn("w-16 h-8", className)} />;
   }
 
   const isDark = resolvedTheme === "dark"
