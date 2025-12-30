@@ -69,9 +69,9 @@ export function Notifications() {
             >
               <Bell size={20} strokeWidth={2} aria-hidden="true" />
               {unreadCount > 0 && (
-                <Badge className="absolute -top-1 -right-1 h-5 w-5 justify-center p-0">
+                <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white ring-2 ring-background">
                   {unreadCount > 9 ? "9+" : unreadCount}
-                </Badge>
+                </span>
               )}
             </Button>
         </PopoverTrigger>
@@ -93,7 +93,7 @@ export function Notifications() {
                              onClick={() => handleNotificationClick(notif)} 
                              className={cn(
                                 "block p-3 hover:bg-accent",
-                                !notif.read && "bg-blue-500/10 dark:bg-blue-500/20"
+                                !notif.read && "bg-primary/10"
                              )}
                            >
                                 <div className="flex items-start gap-3">
