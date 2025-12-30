@@ -20,7 +20,7 @@ export default function ActiveFilters({ filters }: ActiveFiltersProps) {
 
     return (
         <div className="flex flex-wrap gap-2 items-center">
-            <span className="text-sm font-medium text-secondary-text">Active Filters:</span>
+            <span className="text-sm font-medium text-muted-foreground">Active Filters:</span>
             {filters.map(filter => (
                 <Badge key={filter.key} variant="secondary" className="pl-3 pr-1 py-1 text-sm">
                     {filter.value}

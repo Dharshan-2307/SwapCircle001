@@ -78,9 +78,9 @@ function SwapTimer({ startDate, durationDays }: { startDate: Date, durationDays:
     }, [startDate, durationDays]);
 
     return (
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-4 text-sm font-medium text-amber-600">
+        <div className="flex items-center gap-3 rounded-lg border bg-card p-4 text-sm font-medium text-amber-600 dark:text-amber-500">
              <Timer className="h-5 w-5 flex-shrink-0" />
-            <p><span className="font-bold text-foreground">Trading is active</span> | {timeLeft}</p>
+            <p><span className="font-bold text-card-foreground">Trading is active</span> | {timeLeft}</p>
         </div>
     );
 }
@@ -435,16 +435,16 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                             <div className="flex items-center gap-2">
                                 <Image src={trade.receiverItem.imageUrl} alt={trade.receiverItem.name} width={50} height={50} className="rounded-md object-cover"/>
                                 <div>
-                                    <p className="text-sm">Their Item</p>
-                                    <p className="font-semibold">{trade.receiverItem.name}</p>
+                                    <p className="text-sm text-muted-foreground">Their Item</p>
+                                    <p className="font-semibold text-card-foreground">{trade.receiverItem.name}</p>
                                 </div>
                             </div>
                             <ArrowRightLeft className="h-6 w-6 text-primary mx-4" />
                             <div className="flex items-center gap-2">
                                 <Image src={trade.proposerItem.imageUrl} alt={trade.proposerItem.name} width={50} height={50} className="rounded-md object-cover"/>
                                 <div>
-                                    <p className="text-sm">{isProposer ? "Your Offer" : "Their Offer"}</p>
-                                    <p className="font-semibold">{trade.proposerItem.name}</p>
+                                    <p className="text-sm text-muted-foreground">{isProposer ? "Your Offer" : "Their Offer"}</p>
+                                    <p className="font-semibold text-card-foreground">{trade.proposerItem.name}</p>
                                 </div>
                             </div>
                         </CardContent>
@@ -463,7 +463,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     <div className="space-y-4">
                         {messages?.map(message => (
                             <div key={message.id} className={cn("flex", message.senderId === currentUserId ? "justify-end" : "justify-start")}>
-                                <div className={cn("rounded-lg px-4 py-2 max-w-sm", message.senderId === currentUserId ? "bg-primary text-primary-foreground" : "bg-muted")}>
+                                <div className={cn("rounded-lg px-4 py-2 max-w-sm", message.senderId === currentUserId ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
                                     <p>{message.text}</p>
                                 </div>
                             </div>
@@ -493,5 +493,3 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         </>
     );
 }
-
-    

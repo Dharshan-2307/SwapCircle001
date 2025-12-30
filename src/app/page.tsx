@@ -54,13 +54,13 @@ export default function Home() {
             <section id="faq" className="py-24 bg-transparent">
               <div className="container mx-auto px-4 md:px-6 max-w-3xl">
                 <div className="space-y-4 text-center mb-12">
-                  <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl text-primary-foreground">Frequently Asked Questions</h2>
+                  <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl text-foreground">Frequently Asked Questions</h2>
                   <p className="text-muted-foreground md:text-xl/relaxed">Have questions? We've got answers.</p>
                 </div>
                 <Accordion type="single" collapsible className="w-full">
                   {faqs.map((faq, i) => (
                     <AccordionItem key={i} value={`item-${i + 1}`}>
-                      <AccordionTrigger className="text-lg font-semibold text-left text-primary-foreground">{faq.question}</AccordionTrigger>
+                      <AccordionTrigger className="text-lg font-semibold text-left text-foreground">{faq.question}</AccordionTrigger>
                       <AccordionContent className="text-base text-muted-foreground">
                         {faq.answer}
                       </AccordionContent>

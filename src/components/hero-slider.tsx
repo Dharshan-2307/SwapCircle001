@@ -62,7 +62,7 @@ export default function HeroSlider() {
                         <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tighter text-foreground">
                             Give Your Things a Second Life
                         </h1>
-                        <p className="max-w-2xl mx-auto text-lg md:text-xl text-secondary-foreground">
+                        <p className="max-w-2xl mx-auto text-lg md:text-xl text-muted-foreground">
                             Join a community of swappers and trade things you don't need for something you do. It's sustainable, fun, and free.
                         </p>
                         <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -94,13 +94,13 @@ export default function HeroSlider() {
                     )}
                 >
                      <div className="absolute inset-0 bg-black/30 z-10" />
-                    <div className="relative z-20 h-full flex items-center justify-center text-foreground">
+                    <div className="relative z-20 h-full flex items-center justify-center text-white">
                         <div className="container mx-auto px-4 md:px-6 text-center">
                             <div className="space-y-6">
                                 <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tighter">
                                     {slide.title}
                                 </h1>
-                                <p className="max-w-2xl mx-auto text-lg md:text-xl text-secondary-foreground">
+                                <p className="max-w-2xl mx-auto text-lg md:text-xl text-slate-200">
                                     {slide.description}
                                 </p>
                                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -135,5 +135,3 @@ export default function HeroSlider() {
         </section>
     );
 }
-
-    

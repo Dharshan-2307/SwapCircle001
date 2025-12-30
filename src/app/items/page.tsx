@@ -122,8 +122,8 @@ export default function ItemsPage() {
         <section className="py-12">
           <div className="container mx-auto px-4 md:px-6">
             <div className="space-y-4 text-center">
-              <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl text-primary-text">Recently Listed Items</h2>
-              <p className="text-secondary-text md:text-xl/relaxed">Find your next treasure. New items are added every day.</p>
+              <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl text-foreground">Recently Listed Items</h2>
+              <p className="text-muted-foreground md:text-xl/relaxed">Find your next treasure. New items are added every day.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
               {isLoading ? (
@@ -147,15 +147,15 @@ export default function ItemsPage() {
         </section>
 
       <div className="space-y-4 mb-8">
-        <h1 className="text-4xl font-bold tracking-tight text-primary-text">Discover All Items</h1>
-        <p className="text-secondary-text text-lg">Find something new to you. Start a trade today.</p>
+        <h1 className="text-4xl font-bold tracking-tight text-foreground">Discover All Items</h1>
+        <p className="text-muted-foreground text-lg">Find something new to you. Start a trade today.</p>
       </div>
 
       {/* Filters */}
       <div className="flex flex-col gap-4 mb-8 p-4 bg-card border border-default rounded-lg shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-text" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input 
                 placeholder="Search for items..." 
                 className="pl-10" 
@@ -207,14 +207,14 @@ export default function ItemsPage() {
         {activeFilters.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-default mt-4">
             <ActiveFilters filters={activeFilters} />
-            <Button variant="ghost" size="sm" onClick={clearAllFilters} className="text-secondary-text hover:text-primary-text">
+            <Button variant="ghost" size="sm" onClick={clearAllFilters} className="text-muted-foreground hover:text-foreground">
                 <X className="mr-2 h-4 w-4" /> Clear All
             </Button>
           </div>
         )}
       </div>
       
-      <div className="mb-4 text-sm text-muted-text">
+      <div className="mb-4 text-sm text-muted-foreground">
         {isLoading ? 'Loading items...' : `${filteredAndSortedItems.length} items found.`}
       </div>
 
@@ -241,7 +241,7 @@ export default function ItemsPage() {
             ))}
           </div>
           {filteredAndSortedItems.length === 0 && (
-            <div className="text-center py-16 text-muted-text">
+            <div className="text-center py-16 text-muted-foreground">
               <p className="text-lg font-semibold">No items found.</p>
               <p>Try adjusting your filters or check back later!</p>
             </div>

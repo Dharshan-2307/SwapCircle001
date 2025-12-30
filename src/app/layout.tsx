@@ -8,6 +8,9 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { DottedSurface } from '@/components/ui/dotted-surface';
 import BackButton from '@/components/layout/back-button';
 import { ThemeProvider } from '@/components/theme-provider';
+import { Inter } from 'next/font/google';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
   title: 'SwapCircle',
@@ -21,12 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet" />
-      </head>
-      <body className="font-body antialiased h-full flex flex-col bg-slate-50 dark:bg-slate-900 transition-colors duration-500" suppressHydrationWarning>
+      <body className={`${inter.variable} font-body antialiased h-full flex flex-col bg-slate-50 dark:bg-slate-900 transition-colors duration-500`} suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

@@ -103,7 +103,7 @@ export default function ItemDetailPage() {
                 </div>
                 <div className="space-y-6">
                     <div className="space-y-2">
-                        <h1 className="text-3xl font-bold tracking-tight text-primary-text">{item?.name}</h1>
+                        <h1 className="text-3xl font-bold tracking-tight text-foreground">{item?.name}</h1>
                         <div className="flex gap-2 flex-wrap">
                             <Badge variant="secondary">{item?.category}</Badge>
                             <Badge variant="outline">{item?.condition}</Badge>
@@ -114,22 +114,22 @@ export default function ItemDetailPage() {
                         <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
                             <CalendarClock className="h-5 w-5 mt-1 text-primary flex-shrink-0" />
                             <div>
-                                <p className="font-semibold text-primary-text">Trade Preference</p>
+                                <p className="font-semibold text-card-foreground">Trade Preference</p>
                                 {item.tradePreference === 'temporary' ? (
-                                    <p className="text-secondary-text">Temporary Swap ({item.loanDurationDays} days)</p>
+                                    <p className="text-muted-foreground">Temporary Swap ({item.loanDurationDays} days)</p>
                                 ) : (
-                                    <p className="text-secondary-text">Permanent Swap</p>
+                                    <p className="text-muted-foreground">Permanent Swap</p>
                                 )}
                             </div>
                         </div>
                     )}
-                    <p className="text-secondary-text text-base">{item?.description}</p>
+                    <p className="text-muted-foreground text-base">{item?.description}</p>
                     {item?.landmark && (
                         <div className="flex items-start gap-3 rounded-lg border border-border bg-card/50 p-4">
                            <MapPin className="h-5 w-5 mt-1 text-primary flex-shrink-0" />
                             <div>
-                                <p className="font-semibold text-primary-text">Location Details</p>
-                                <p className="text-secondary-text">{item.landmark}, {item.location}</p>
+                                <p className="font-semibold text-card-foreground">Location Details</p>
+                                <p className="text-muted-foreground">{item.landmark}, {item.location}</p>
                             </div>
                         </div>
                     )}
@@ -145,8 +145,8 @@ export default function ItemDetailPage() {
                                         <AvatarFallback>{owner.username.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                     <div className="flex-grow">
-                                        <p className="font-semibold text-lg group-hover:text-primary text-primary-text">{owner.username}</p>
-                                        <div className="flex items-center gap-1 text-sm text-muted-text">
+                                        <p className="font-semibold text-lg group-hover:text-primary text-card-foreground">{owner.username}</p>
+                                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
                                             <Star className="w-4 h-4 text-yellow-500 fill-current" />
                                             <span>{owner.rating?.toFixed(1) || 'N/A'}</span>
                                             <span className="mx-1">·</span>
@@ -154,7 +154,7 @@ export default function ItemDetailPage() {
                                             <span>{owner.swapHistory?.length || 0} swaps</span>
                                         </div>
                                     </div>
-                                    <ChevronRight className="h-5 w-5 text-muted-text group-hover:translate-x-1 transition-transform"/>
+                                    <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform"/>
                                 </Link>
                             </CardContent>
                         </Card>
@@ -212,5 +212,3 @@ function ItemDetailSkeleton() {
         </div>
     );
 }
-
-    

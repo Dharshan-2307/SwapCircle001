@@ -43,7 +43,7 @@ const ItemCard = ({ item }: ItemCardProps) => {
           )}
         </div>
         <div className="p-4 space-y-2">
-          <h3 className="font-semibold text-lg truncate text-primary-text">{item.name}</h3>
+          <h3 className="font-semibold text-lg truncate text-card-foreground">{item.name}</h3>
           <div className="flex justify-between items-center">
             <Badge variant="secondary">{item.category}</Badge>
             <Badge variant="outline">{item.condition}</Badge>
@@ -55,5 +55,3 @@ const ItemCard = ({ item }: ItemCardProps) => {
 };
 
 export default ItemCard;
-
-    

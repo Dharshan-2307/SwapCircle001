@@ -150,8 +150,8 @@ export default function MyItemsPage() {
                                 </Link>
                             </CardContent>
                             <div className="p-4 flex flex-col flex-grow">
-                                <h3 className="font-semibold text-lg truncate flex-grow text-foreground">{item.name}</h3>
-                                <p className="text-sm text-secondary-text capitalize">{item.status}</p>
+                                <h3 className="font-semibold text-lg truncate flex-grow text-card-foreground">{item.name}</h3>
+                                <p className="text-sm text-muted-foreground capitalize">{item.status}</p>
                                 <div className="mt-4 flex gap-2">
                                     <AlertDialog>
                                     <AlertDialogTrigger asChild>
