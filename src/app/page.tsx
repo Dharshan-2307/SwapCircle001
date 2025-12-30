@@ -12,6 +12,7 @@ import {
 import HeroSlider from "@/components/hero-slider";
 import HowItWorks from "@/components/how-it-works";
 import { WebGLShader } from "@/components/ui/web-gl-shader";
+import { Repeat } from "lucide-react";
 
 export default function Home() {
   
@@ -43,7 +44,15 @@ export default function Home() {
         <WebGLShader />
         <div className="relative z-10">
           <main>
-            <HeroSlider />
+             <div className="relative">
+                <HeroSlider />
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="flex items-center gap-4 text-white pointer-events-auto bg-black/30 p-6 rounded-lg backdrop-blur-sm">
+                        <Repeat className="h-16 w-16 text-primary" />
+                        <h1 className="text-6xl font-bold tracking-tight">SwapCircle</h1>
+                    </div>
+                </div>
+            </div>
 
             {/* How It Works Section */}
             <HowItWorks />
@@ -72,5 +81,3 @@ export default function Home() {
       </div>
   );
 }
-
-    
