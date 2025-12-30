@@ -1,3 +1,4 @@
+
 'use client';
 import { cn } from '@/lib/utils';
 import { useTheme } from 'next-themes';
@@ -22,12 +23,16 @@ export function DottedSurface({ className, ...props }: DottedSurfaceProps) {
 	useEffect(() => {
 		if (!containerRef.current) return;
 
+		const isDark = theme === 'dark';
 		const SEPARATION = 150;
 		const AMOUNTX = 40;
 		const AMOUNTY = 60;
 
+		const dotColor = isDark ? new THREE.Color(0xcccccc) : new THREE.Color(0x000000);
+    	const bgColor = isDark ? 0x09090b : 0xf8fafc;
+
 		const scene = new THREE.Scene();
-		scene.fog = new THREE.Fog(0xffffff, 2000, 10000);
+		scene.fog = new THREE.Fog(bgColor, 2000, 10000);
 
 		const camera = new THREE.PerspectiveCamera(
 			60,
@@ -43,7 +48,7 @@ export function DottedSurface({ className, ...props }: DottedSurfaceProps) {
 		});
 		renderer.setPixelRatio(window.devicePixelRatio);
 		renderer.setSize(window.innerWidth, window.innerHeight);
-		renderer.setClearColor(scene.fog.color, 0);
+		renderer.setClearColor(bgColor, 1);
 
 		containerRef.current.appendChild(renderer.domElement);
 
@@ -58,11 +63,7 @@ export function DottedSurface({ className, ...props }: DottedSurfaceProps) {
 				const z = iy * SEPARATION - (AMOUNTY * SEPARATION) / 2;
 
 				positions.push(x, y, z);
-				if (theme === 'dark') {
-					colors.push(200, 200, 200);
-				} else {
-					colors.push(0, 0, 0);
-				}
+				colors.push(dotColor.r, dotColor.g, dotColor.b);
 			}
 		}
 

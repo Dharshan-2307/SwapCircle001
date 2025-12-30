@@ -26,7 +26,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet" />
       </head>
-      <body className="font-body antialiased h-full flex flex-col bg-slate-900" suppressHydrationWarning>
+      <body className="font-body antialiased h-full flex flex-col bg-slate-50 dark:bg-slate-900 transition-colors duration-500" suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
