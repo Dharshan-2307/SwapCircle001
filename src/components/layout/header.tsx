@@ -25,6 +25,7 @@ import { doc } from 'firebase/firestore';
 import { Sheet, SheetContent, SheetTrigger, SheetClose, SheetTitle } from '@/components/ui/sheet';
 import { Separator } from '../ui/separator';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
+import CinematicSwitch from '../ui/cinematic-glow-toggle';
 
 
 const Logo = () => (
@@ -126,7 +127,7 @@ const Header = () => {
             <Logo />
         </div>
 
-        <div className="flex items-center gap-2 justify-end">
+        <div className="flex items-center gap-4 justify-end">
           {isUserLoading ? (
             <div className="flex items-center gap-4">
               <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
@@ -134,6 +135,7 @@ const Header = () => {
             </div>
           ) : user ? (
             <>
+              <CinematicSwitch />
               <Notifications />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
