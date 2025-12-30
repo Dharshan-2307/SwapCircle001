@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Repeat, LogOut, User as UserIcon, PlusCircle, Package, Search, HelpCircle, Home, Inbox, Menu, X } from 'lucide-react';
+import { Repeat, LogOut, User as UserIcon, PlusCircle, Package, Search, HelpCircle, Home, Inbox, MoreHorizontal, X } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -82,7 +82,7 @@ const Header = () => {
              <Sheet>
                 <SheetTrigger asChild>
                     <Button variant="ghost" size="icon">
-                        <Menu className="h-6 w-6" />
+                        <MoreHorizontal className="h-6 w-6" />
                         <span className="sr-only">Open menu</span>
                     </Button>
                 </SheetTrigger>
