@@ -6,6 +6,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Inter } from 'next/font/google';
 import { InteractiveMenu, type InteractiveMenuItem } from '@/components/ui/modern-mobile-menu';
+import Footer from '@/components/layout/footer';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -44,6 +45,7 @@ export default function RootLayout({
             <div className="fixed bottom-4 left-0 right-0 z-50 flex justify-center px-4">
               <InteractiveMenu items={navItems} />
             </div>
+            <Footer />
             <Toaster />
           </FirebaseClientProvider>
         </ThemeProvider>
