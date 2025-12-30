@@ -24,7 +24,7 @@ import { doc } from 'firebase/firestore';
 import { Sheet, SheetContent, SheetTrigger, SheetClose, SheetTitle } from '@/components/ui/sheet';
 import { Separator } from '../ui/separator';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import CinematicSwitch from '../ui/cinematic-glow-toggle';
+import { ThemeToggle } from '../ui/theme-toggle';
 
 
 const Logo = () => (
@@ -133,7 +133,7 @@ const Header = () => {
             </div>
           ) : user ? (
             <>
-              <CinematicSwitch />
+              <ThemeToggle />
               <Notifications />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -167,6 +167,7 @@ const Header = () => {
             </>
           ) : (
             <div className="flex items-center gap-2">
+              <ThemeToggle />
               <Button variant="ghost" asChild className="text-foreground hover:bg-accent/10">
                 <Link href="/login">Log In</Link>
               </Button>
