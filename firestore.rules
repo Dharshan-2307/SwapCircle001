@@ -41,7 +41,8 @@ service cloud.firestore {
       allow update, delete: if request.auth != null && (isOwner(resource.data.proposerId) || isOwner(resource.data.receiverId));
 
       match /messages/{messageId} {
-          allow read, create: if request.auth != null && (request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId || request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId) && request.resource.data.senderId == request.auth.uid;
+          allow read: if request.auth != null && (request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId || request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId);
+          allow create: if request.auth != null && (request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerId || request.auth.uid == get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverId) && request.resource.data.senderId == request.auth.uid;
       }
     }
     
