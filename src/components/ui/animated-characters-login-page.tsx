@@ -546,11 +546,6 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
           </div>
         </div>
 
-        <div className="relative z-20 flex items-center gap-8 text-sm text-primary-foreground/60">
-          <Link href="/privacy" className="hover:text-primary-foreground transition-colors">Privacy Policy</Link>
-          <Link href="/terms" className="hover:text-primary-foreground transition-colors">Terms of Service</Link>
-          <Link href="/contact" className="hover:text-primary-foreground transition-colors">Contact</Link>
-        </div>
         <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:20px_20px]" />
         <div className="absolute top-1/4 right-1/4 size-64 bg-primary-foreground/10 rounded-full blur-3xl" />
         <div className="absolute bottom-1/4 left-1/4 size-96 bg-primary-foreground/5 rounded-full blur-3xl" />
@@ -673,3 +668,4 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
   );
 }
 
+    
