@@ -1,9 +1,9 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
 import { motion } from "framer-motion"
 import Link from "next/link"
 import React from "react"
+import { GradientButton } from "./gradient-button";
 
 export function Hero() {
   const titles = [
@@ -43,14 +43,14 @@ export function Hero() {
           faster, and more sustainable than ever.
         </p>
         <div className="mt-10 flex items-center justify-center gap-x-6">
-          <Button asChild>
+          <GradientButton asChild>
             <Link href="#how-it-works">How It Works</Link>
-          </Button>
-          <Button asChild variant="secondary">
+          </GradientButton>
+          <GradientButton asChild variant="variant">
             <Link href="/items">
-              Start Swapping Now <span aria-hidden="true">→</span>
+              Start Swapping Now
             </Link>
-          </Button>
+          </GradientButton>
         </div>
       </div>
     </div>
