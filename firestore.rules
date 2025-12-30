@@ -41,18 +41,14 @@ service cloud.firestore {
       allow update, delete: if request.auth != null && (isOwner(resource.data.proposerId) || isOwner(resource.data.receiverId));
 
       match /messages/{messageId} {
-          function isParticipant() {
+          function isParticipant(tradeId) {
             let trade = get(/databases/$(database)/documents/trades/$(tradeId)).data;
             return request.auth.uid == trade.proposerId || request.auth.uid == trade.receiverId;
           }
       
-          allow read: if isParticipant();
+          allow read: if isParticipant(tradeId);
           
-          // Allow message creation if the sender is a participant and not blocked by the recipient.
-          allow create: if isParticipant() &&
-                          request.resource.data.senderId == request.auth.uid &&
-                          (let trade = get(/databases/$(database)/documents/trades/$(tradeId)).data;
-                           isOwner(trade.proposerId) ? !isBlockedBy(trade.receiverId) : !isBlockedBy(trade.proposerId));
+          allow create: if isParticipant(tradeId) && request.resource.data.senderId == request.auth.uid;
       }
     }
     
