@@ -378,12 +378,6 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
     <div className="min-h-screen grid lg:grid-cols-2">
       <div className="relative hidden lg:flex flex-col justify-between bg-gradient-to-br from-primary/90 via-primary to-primary/80 p-12 text-primary-foreground">
         <div className="relative z-20">
-            <Link href="/" className="flex items-center gap-2 text-lg font-semibold">
-                <div className="size-8 rounded-lg bg-primary-foreground/10 backdrop-blur-sm flex items-center justify-center">
-                    <Repeat className="size-4" />
-                </div>
-                <span>SwapCircle</span>
-            </Link>
         </div>
 
         <div className="relative z-20 flex items-end justify-center h-[500px]">
@@ -667,5 +661,3 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
     </div>
   );
 }
-
-    
