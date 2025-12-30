@@ -2,9 +2,8 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
 
 export default function BackButton() {
   const router = useRouter();
@@ -36,16 +35,12 @@ export default function BackButton() {
   };
 
   return (
-    <div className="container mx-auto px-4 md:px-6 pt-4">
-      <Button
-        variant="ghost"
+    <div className="relative z-20">
+      <InteractiveHoverButton
+        text="Back"
         onClick={handleClick}
-        className="text-muted-foreground hover:text-foreground hover:bg-slate-800"
-        aria-label="Go back"
-      >
-        <ArrowLeft className="mr-2 h-4 w-4" />
-        Back
-      </Button>
+        aria-label="Go back to previous page"
+      />
     </div>
   );
 }
