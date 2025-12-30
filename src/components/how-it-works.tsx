@@ -1,12 +1,9 @@
-
 'use client';
 
-import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { useOnView } from "@/hooks/use-on-view";
-import { cn } from "@/lib/utils";
-import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
 import { List, Search, ArrowRightLeft, CheckCircle } from "lucide-react";
 import React from "react";
+import { MovingBorder, Button as MovingBorderButton } from "./ui/moving-border";
 
 
 export default function HowItWorks() {
@@ -59,51 +56,28 @@ export default function HowItWorks() {
 }
 
 const StepCard = ({ index, icon: Icon, title, description }: { index: number, icon: React.ElementType, title: string, description: string }) => {
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-
-  const cardRef = useOnView((el) => {
-    el.style.animationDelay = `${index * 100}ms`;
-    el.classList.remove('opacity-0');
-    el.classList.add('animate-fade-in-up');
-  });
   
-  function handleMouseMove({
-    currentTarget,
-    clientX,
-    clientY,
-  }: React.MouseEvent<HTMLDivElement>) {
-    if (!currentTarget) return;
-    const { left, top } = currentTarget.getBoundingClientRect();
-    mouseX.set(clientX - left);
-    mouseY.set(clientY - top);
-  }
+    const cardRef = useOnView((el) => {
+        el.style.animationDelay = `${index * 100}ms`;
+        el.classList.remove('opacity-0');
+        el.classList.add('animate-fade-in-up');
+    });
 
   return (
-     <div
-      ref={cardRef}
-      onMouseMove={handleMouseMove}
-      className="opacity-0 group relative rounded-xl border border-white/10 bg-card text-card-foreground shadow-2xl shadow-black/20"
-    >
-      <motion.div
-        className="pointer-events-none absolute -inset-px rounded-xl opacity-0 transition duration-300 group-hover:opacity-100"
-        style={{
-          background: useMotionTemplate`
-            radial-gradient(
-              450px circle at ${mouseX}px ${mouseY}px,
-              rgba(45, 212, 191, 0.15),
-              transparent 80%
-            )
-          `,
-        }}
-      />
-      <div className="relative z-10 flex flex-col p-6 h-full">
-        <div className="flex items-center justify-center h-16 w-16 mb-4 rounded-full bg-primary/10 text-primary">
-          <Icon className="h-8 w-8" />
-        </div>
-        <h3 className="text-xl font-bold mb-2">{title}</h3>
-        <p className="text-muted-foreground text-sm flex-1">{description}</p>
-      </div>
-    </div>
+     <div ref={cardRef} className="opacity-0">
+        <MovingBorderButton
+            borderRadius="1rem"
+            className="bg-card text-card-foreground border-slate-800 h-full w-full"
+            containerClassName="h-full w-full"
+        >
+            <div className="flex flex-col p-6 h-full text-left items-start">
+                <div className="flex items-center justify-center h-16 w-16 mb-4 rounded-full bg-primary/10 text-primary">
+                    <Icon className="h-8 w-8" />
+                </div>
+                <h3 className="text-xl font-bold mb-2">{title}</h3>
+                <p className="text-muted-foreground text-sm flex-1">{description}</p>
+            </div>
+        </MovingBorderButton>
+     </div>
   )
 }
