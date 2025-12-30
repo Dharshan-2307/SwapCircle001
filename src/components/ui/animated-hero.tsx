@@ -3,9 +3,11 @@
 import { motion } from "framer-motion"
 import Link from "next/link"
 import React from "react"
-import { GradientButton } from "./gradient-button";
+import { StardustButton } from "./stardust-button";
+import { useRouter } from "next/navigation";
 
 export function Hero() {
+  const router = useRouter();
   const titles = [
     "amazing",
     "new",
@@ -43,14 +45,9 @@ export function Hero() {
           faster, and more sustainable than ever.
         </p>
         <div className="mt-10 flex items-center justify-center gap-x-6">
-          <GradientButton asChild>
-            <Link href="#how-it-works">How It Works</Link>
-          </GradientButton>
-          <GradientButton asChild variant="variant">
-            <Link href="/items">
+           <StardustButton onClick={() => router.push('/items')}>
               Start Swapping Now
-            </Link>
-          </GradientButton>
+            </StardustButton>
         </div>
       </div>
     </div>
