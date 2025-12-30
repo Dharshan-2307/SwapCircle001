@@ -5,7 +5,6 @@ import { Toaster } from "@/components/ui/toaster";
 import Header from '@/components/layout/header';
 import Footer from '@/components/layout/footer';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
-import { DottedSurface } from '@/components/ui/dotted-surface';
 import BackButton from '@/components/layout/back-button';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Inter } from 'next/font/google';
@@ -32,7 +31,6 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
-            <DottedSurface />
             <div className="relative z-10 flex flex-col h-full">
               <Header />
               <div className="container mx-auto px-4 md:px-6 pt-4">

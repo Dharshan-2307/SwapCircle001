@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -8,6 +9,7 @@ import {
 } from "@/components/ui/accordion";
 import HowItWorks from "@/components/how-it-works";
 import { Hero } from "@/components/ui/animated-hero";
+import { DottedSurface } from "@/components/ui/dotted-surface";
 
 export default function Home() {
   
@@ -36,6 +38,7 @@ export default function Home() {
 
   return (
       <div className="relative">
+        <DottedSurface />
         <div className="relative z-10">
           <main>
              <div className="relative">
