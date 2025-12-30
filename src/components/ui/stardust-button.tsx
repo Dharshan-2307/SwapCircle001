@@ -27,10 +27,10 @@ export const StardustButton = ({
   };
 
   const wrapStyle: React.CSSProperties = {
-    fontSize: '25px',
+    fontSize: '18px',
     fontWeight: 500,
     color: 'rgba(129, 216, 255, 0.9)',
-    padding: '32px 45px',
+    padding: '24px 32px',
     borderRadius: 'inherit',
     position: 'relative',
     overflow: 'hidden',
