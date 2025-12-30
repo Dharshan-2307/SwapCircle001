@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Repeat, LogOut, User as UserIcon, PlusCircle, Package, Search, HelpCircle, Home, MessageSquare, MoreHorizontal, X } from 'lucide-react';
+import { Repeat, LogOut, User as UserIcon } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,10 +21,8 @@ import { Notifications } from './notifications';
 import { useMemoFirebase } from '@/firebase/provider';
 import { UserProfile } from '@/lib/types';
 import { doc } from 'firebase/firestore';
-import { Sheet, SheetContent, SheetTrigger, SheetClose, SheetTitle } from '@/components/ui/sheet';
-import { Separator } from '../ui/separator';
-import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import { ThemeToggle } from '../ui/theme-toggle';
+import BackButton from './back-button';
 
 
 const Logo = () => (
@@ -66,6 +64,7 @@ const Header = () => {
     <header className="bg-card/80 border-b border-border sticky top-0 z-50 backdrop-blur-sm">
       <div className="container mx-auto grid grid-cols-3 h-20 items-center px-4 md:px-6">
         <div className='flex items-center gap-2 justify-start'>
+          <BackButton />
         </div>
         
         <div className="flex justify-center">
