@@ -21,10 +21,12 @@ export function DottedSurface({ className, ...props }: React.ComponentProps<'div
 
         const isDark = theme === 'dark';
         const bgColor = isDark ? 0x09090b : 0xf8fafc;
-        const dotColor = isDark ? new THREE.Color(0x52525b) : new THREE.Color(0x3b82f6); // Zinc-600 vs Blue-500
+        const dotColor = isDark 
+            ? new THREE.Color(0xd4d4d8) // Zinc-300 (Bright Light Gray for Dark Mode)
+            : new THREE.Color(0x000000); // Pure Black (For Light Mode)
 
         const scene = new THREE.Scene();
-        scene.fog = new THREE.Fog(bgColor, 2000, 10000);
+        scene.fog = new THREE.Fog(bgColor, 3000, 10000);
 
         const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 10000);
         camera.position.set(0, 355, 1220);
@@ -63,10 +65,11 @@ export function DottedSurface({ className, ...props }: React.ComponentProps<'div
         geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
         const material = new THREE.PointsMaterial({
-            size: 6,
+            size: 10,
             vertexColors: true,
             transparent: true,
-            opacity: 0.6,
+            opacity: 1.0,
+            sizeAttenuation: true,
         });
 
         const points = new THREE.Points(geometry, material);
