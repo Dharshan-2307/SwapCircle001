@@ -45,32 +45,33 @@ export default function InboxPage() {
         );
     }, [firestore, user]);
     
-    const tradeHistoryQueryProposer = useMemoFirebase(() => {
+    const tradeHistoryQuery = useMemoFirebase(() => {
         if (!user) return null;
         return query(
-            collection(firestore, "tradeHistory"),
-            where("proposerId", "==", user.uid)
+            collection(firestore, 'tradeHistory'),
+            where('proposerId', '==', user.uid)
         );
     }, [firestore, user]);
 
     const tradeHistoryQueryReceiver = useMemoFirebase(() => {
         if (!user) return null;
         return query(
-            collection(firestore, "tradeHistory"),
-            where("receiverId", "==", user.uid)
+            collection(firestore, 'tradeHistory'),
+            where('receiverId', '==', user.uid)
         );
     }, [firestore, user]);
 
     const { data: proposedTrades, isLoading: proposedTradesLoading } = useCollection<Trade>(proposedTradesQuery);
     const { data: receivedTrades, isLoading: receivedTradesLoading } = useCollection<Trade>(receivedTradesQuery);
-    const { data: historyAsProposer, isLoading: historyLoading1 } = useCollection<TradeHistory>(tradeHistoryQueryProposer);
+    const { data: historyAsProposer, isLoading: historyLoading1 } = useCollection<TradeHistory>(tradeHistoryQuery);
     const { data: historyAsReceiver, isLoading: historyLoading2 } = useCollection<TradeHistory>(tradeHistoryQueryReceiver);
     
     const tradeHistory = useMemo(() => {
         if (!historyAsProposer || !historyAsReceiver) return [];
         const combined = [...historyAsProposer, ...historyAsReceiver];
         const unique = Array.from(new Map(combined.map(t => [t.id, t])).values());
-        return unique.sort((a, b) => b.movedAt.toDate() - a.movedAt.toDate());
+        // Ensure movedAt is a valid date before sorting
+        return unique.sort((a, b) => (b.movedAt?.toDate() ?? 0) - (a.movedAt?.toDate() ?? 0));
     }, [historyAsProposer, historyAsReceiver]);
 
 
@@ -86,18 +87,22 @@ export default function InboxPage() {
     const tradesLoading = proposedTradesLoading || receivedTradesLoading || historyLoading1 || historyLoading2;
     
     const selectedTrade = useMemo(() => {
-        if (!selectedTradeId || !trades) return null;
-        return trades.find(t => t.id === selectedTradeId) ?? null;
-    }, [selectedTradeId, trades]);
+        if (!selectedTradeId || (!trades && !tradeHistory)) return null;
+        const allTradesAndHistory = [...(trades || []), ...(tradeHistory || [])];
+        return allTradesAndHistory.find(t => t.id === selectedTradeId) ?? null;
+    }, [selectedTradeId, trades, tradeHistory]);
 
 
     useEffect(() => {
         // If a trade is selected but it disappears from the list (e.g. gets rejected/completed),
         // reset the selection to avoid showing a stale conversation.
         if (selectedTradeId && trades && !trades.find(t => t.id === selectedTradeId)) {
-             setSelectedTradeId(null);
+             // check history as well
+             if (!tradeHistory.find(t => t.id === selectedTradeId)) {
+                setSelectedTradeId(null);
+             }
         }
-    }, [trades, selectedTradeId]);
+    }, [trades, selectedTradeId, tradeHistory]);
 
     const handleAccept = async (trade: Trade) => {
         if (!firestore) return;
@@ -154,7 +159,6 @@ export default function InboxPage() {
     const incomingTrades = trades?.filter(t => t.receiverId === user.uid && t.status === 'pending');
     const sentTrades = trades?.filter(t => t.proposerId === user.uid && t.status === 'pending');
     const activeTrades = trades?.filter(t => t.status === 'accepted' || t.status === 'on-loan' || t.status === 'return-pending');
-    const historicTrades = trades?.filter(t => t.status === 'completed' || t.status === 'rejected');
 
 
     return (
@@ -193,7 +197,7 @@ export default function InboxPage() {
                     </TabsContent>
                      <TabsContent value="history">
                          {tradesLoading ? <TradeListSkeleton /> : (
-                           historicTrades?.length ? historicTrades.map(trade => (
+                           tradeHistory?.length ? tradeHistory.map(trade => (
                                 <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No trade history.</p>
                         )}
@@ -203,7 +207,7 @@ export default function InboxPage() {
             <main className="w-2/3 flex flex-col">
                 {selectedTrade ? (
                     <ConversationView 
-                        trade={selectedTrade} 
+                        trade={selectedTrade as Trade} 
                         currentUserId={user.uid} 
                         onAccept={handleAccept}
                         onReject={handleReject}
