@@ -46,12 +46,6 @@ export default function Home() {
           <main>
              <div className="relative">
                 <HeroSlider />
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="flex items-center gap-4 text-white pointer-events-auto bg-black/30 p-6 rounded-lg backdrop-blur-sm">
-                        <Repeat className="h-16 w-16 text-primary" />
-                        <h1 className="text-6xl font-bold tracking-tight">SwapCircle</h1>
-                    </div>
-                </div>
             </div>
 
             {/* How It Works Section */}
