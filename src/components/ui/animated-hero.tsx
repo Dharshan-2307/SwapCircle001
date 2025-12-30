@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/ui/button"
 import { motion } from "framer-motion"
-import { MoveRight } from "lucide-react"
 import Link from "next/link"
 import React from "react"
 
@@ -24,9 +23,9 @@ export function Hero() {
   }, [titles.length])
 
   return (
-    <div className="relative isolate z-10 mx-auto max-w-7xl px-6 py-24 sm:py-32 lg:flex lg:items-center lg:gap-x-10 lg:px-8 lg:py-40">
-      <div className="mx-auto max-w-2xl lg:mx-0 lg:flex-auto">
-        <h1 className="mt-10 max-w-lg text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
+    <div className="relative isolate z-10 mx-auto max-w-7xl px-6 py-24 sm:py-32 lg:px-8 lg:py-40">
+      <div className="mx-auto max-w-2xl text-center">
+        <h1 className="mt-10 text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
           Swap for something{" "}
           <motion.span
             key={titles[titleIndex]}
@@ -43,7 +42,7 @@ export function Hero() {
           trades, and connect with your community – making exchange easier,
           faster, and more sustainable than ever.
         </p>
-        <div className="mt-10 flex items-center gap-x-6">
+        <div className="mt-10 flex items-center justify-center gap-x-6">
           <Button asChild>
             <Link href="#how-it-works">How It Works</Link>
           </Button>
