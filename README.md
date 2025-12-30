@@ -16,12 +16,13 @@ This is a Next.js web application built with Firebase that allows users to swap 
 - **Wishlist / Saved Items**: Users can save items to a personal wishlist and easily view them later from their "My Items" page.
 - **Propose Trades**: Initiate a trade by selecting an item to offer in exchange for another user's item.
 - **In-App Messaging**: Once a trade is accepted, users can communicate through a secure, real-time chat to arrange the swap.
+- **Temporary Swaps**: In addition to permanent trades, users can propose temporary swaps with a specified loan duration, which are tracked with a countdown timer.
 
 ### User & Profile Management
 - **Secure Authentication**: Users can sign up and log in using email/password or Google authentication.
 - **Mandatory Consent**: A mandatory consent checkbox on the sign-up page ensures all new users agree to the Terms & Conditions and Privacy Policy.
-- **User Profiles**: Public-facing user profiles display key information, including username, rating, swap history, and currently listed items.
-- **Personal Dashboard**: A "My Items" section where users can manage their own listed items and view their saved items.
+- **Editable User Profiles**: Users can manage their own public-facing profiles, updating their username, bio, location, and profile picture.
+- **Personal Dashboard**: A "My Items" section where users can manage their own listed items (including deletion) and view items they've saved to their wishlist.
 
 ### Safety & Trust
 - **Report and Block**: Users can report inappropriate behavior or block other users directly from the chat interface, preventing further communication.
