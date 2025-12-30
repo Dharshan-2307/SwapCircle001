@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -629,11 +630,8 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
             </div>
 
             {pageType === 'login' ? (
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                        <Checkbox id="remember" />
-                        <Label htmlFor="remember" className="text-sm font-normal cursor-pointer">Remember for 30 days</Label>
-                    </div>
+                <div className="flex items-center justify-end">
+                    
                     <Link href="/forgot-password" className="text-sm text-primary hover:underline font-medium">Forgot password?</Link>
                 </div>
             ) : (
@@ -674,3 +672,4 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
     </div>
   );
 }
+
