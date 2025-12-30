@@ -7,10 +7,6 @@ import { cn } from '@/lib/utils';
 
 const iconMap = {
     Home,
-    Briefcase,
-    Calendar,
-    Shield,
-    Settings,
     Search,
     PlusCircle,
     Package,
@@ -32,10 +28,10 @@ export interface InteractiveMenuProps {
 
 const defaultItems: InteractiveMenuItem[] = [
     { label: 'home', icon: 'Home', href: '/' },
-    { label: 'strategy', icon: 'Briefcase', href: '#' },
-    { label: 'period', icon: 'Calendar', href: '#' },
-    { label: 'security', icon: 'Shield', href: '#' },
-    { label: 'settings', icon: 'Settings', href: '#' },
+    { label: 'browse', icon: 'Search', href: '/items' },
+    { label: 'list', icon: 'PlusCircle', href: '/items/new' },
+    { label: 'items', icon: 'Package', href: '/my-items' },
+    { label: 'inbox', icon: 'MessageSquare', href: '/inbox' },
 ];
 
 const defaultAccentColor = 'var(--component-active-color-default)';
@@ -100,10 +96,15 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor })
   }, [activeIndex, finalItems]);
   
   useEffect(() => {
+    if (pathname !== '/') {
+        setIsVisible(true);
+        return;
+    }
+    
     const handleScroll = () => {
       const scrollPosition = window.innerHeight + window.scrollY;
       // Hide the menu when user is 100px from the bottom
-      const threshold = document.documentElement.scrollHeight - 100;
+      const threshold = document.documentElement.scrollHeight - 150;
       
       if (scrollPosition >= threshold) {
         setIsVisible(false);
@@ -114,7 +115,7 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor })
 
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [pathname]);
 
 
   const handleItemClick = (index: number, href: string) => {
