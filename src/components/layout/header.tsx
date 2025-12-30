@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Repeat, LogOut, User as UserIcon, PlusCircle, Package, Search, HelpCircle, Home, Inbox, MoreHorizontal, X } from 'lucide-react';
+import { Repeat, LogOut, User as UserIcon, PlusCircle, Package, Search, HelpCircle, Home, MessageSquare, MoreHorizontal, X } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -64,7 +64,7 @@ const Header = () => {
   
   const userLinks = [
       { href: '/my-items', label: 'My Items', icon: Package },
-      { href: '/inbox', label: 'Inbox', icon: Inbox },
+      { href: '/inbox', label: 'Inbox', icon: MessageSquare },
   ]
 
   const getAvatarFallback = (name?: string | null) => {
