@@ -1,8 +1,9 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from "@/components/ui/card";
-import { Mail, AlertTriangle, Edit, Camera, Save, X, Repeat, Phone, MapPin, ChevronsUpDown, Check, Star, Award, MessageSquare } from "lucide-react";
+import { Mail, AlertTriangle, Edit, Camera, Check, X, Repeat, Phone, MapPin, ChevronsUpDown, Star, Award, MessageSquare } from "lucide-react";
 import { useUser, useFirestore, updateDocumentNonBlocking, useDoc, useCollection } from "@/firebase";
 import { query, collection, where, getDocs, limit, doc, or, orderBy, and } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -362,7 +363,7 @@ const EditableField = ({ isEditing, setIsEditing, onSave, onCancel, label, value
                     ) : (
                         <Input value={value} onChange={(e) => setValue(e.target.value)} className="text-lg" />
                     )}
-                    <Button size="icon" variant="ghost" onClick={() => onSave(value)}><Save className="h-5 w-5 text-green-600" /></Button>
+                    <Button size="icon" variant="ghost" onClick={() => onSave(value)}><Check className="h-5 w-5 text-green-600" /></Button>
                     <Button size="icon" variant="ghost" onClick={onCancel}><X className="h-5 w-5 text-red-600" /></Button>
                 </div>
             </div>
@@ -434,3 +435,4 @@ function ProfilePageSkeleton() {
 }
 
     
+
