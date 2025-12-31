@@ -661,3 +661,5 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
     </div>
   );
 }
+
+    
