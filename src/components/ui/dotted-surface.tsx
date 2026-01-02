@@ -20,10 +20,10 @@ export function DottedSurface({ className, ...props }: React.ComponentProps<'div
         if (!containerRef.current) return;
 
         const isDark = theme === 'dark';
-        const bgColor = isDark ? 0x09090b : 0xf8fafc;
+        const bgColor = isDark ? 0x09090b : 0xfdf2f8;
         const dotColor = isDark 
-            ? new THREE.Color(0xd4d4d8) // Zinc-300 (Bright Light Gray for Dark Mode)
-            : new THREE.Color(0x000000); // Pure Black (For Light Mode)
+            ? new THREE.Color(0x3f3f46) // zinc-700
+            : new THREE.Color(0xd1d5db); // cool-gray-300
 
         const scene = new THREE.Scene();
         scene.fog = new THREE.Fog(bgColor, 3000, 10000);
