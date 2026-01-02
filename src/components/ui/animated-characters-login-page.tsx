@@ -545,7 +545,16 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
         <div className="absolute bottom-1/4 left-1/4 size-96 bg-primary-foreground/5 rounded-full blur-3xl" />
       </div>
 
-      <div className="flex items-center justify-center p-8 bg-background">
+      <div 
+        className="flex items-center justify-center p-8"
+        style={{
+          background: 'rgba(15, 15, 15, 0.75)',
+          backdropFilter: 'blur(18px)',
+          WebkitBackdropFilter: 'blur(18px)',
+          borderLeft: '1px solid rgba(255, 255, 255, 0.08)',
+          boxShadow: '-20px 0 40px rgba(0, 0, 0, 0.6), inset 1px 0 0 rgba(255, 255, 255, 0.04)'
+        }}
+      >
         <div className="w-full max-w-[420px]">
           <div className="lg:hidden flex items-center justify-center gap-2 text-lg font-semibold mb-12">
             <Link href="/" className="flex items-center gap-2">
@@ -662,4 +671,3 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
   );
 }
 
-    
