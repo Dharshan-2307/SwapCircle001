@@ -1,6 +1,6 @@
 
 'use client';
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useTransition } from 'react';
 import { Home, Briefcase, Calendar, Shield, Settings, Search, PlusCircle, Package, MessageSquare } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -41,6 +41,8 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor })
   const pathname = usePathname();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isVisible, setIsVisible] = useState(true);
+  const [isPending, startTransition] = useTransition();
+
 
   const finalItems = useMemo(() => {
      const isValid = items && Array.isArray(items) && items.length >= 2 && items.length <= 5;
@@ -120,7 +122,9 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor })
 
   const handleItemClick = (index: number, href: string) => {
     setActiveIndex(index);
-    router.push(href);
+    startTransition(() => {
+      router.push(href);
+    });
   };
 
   const navStyle = useMemo(() => {
@@ -132,7 +136,8 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor })
     <nav
       className={cn(
         "menu transition-all duration-500 ease-in-out",
-        isVisible ? "translate-y-0 opacity-100" : "translate-y-24 opacity-0"
+        isVisible ? "translate-y-0 opacity-100" : "translate-y-24 opacity-0",
+        isPending && "opacity-70"
       )}
       role="navigation"
       style={navStyle}
@@ -148,6 +153,7 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor })
             onClick={() => handleItemClick(index, item.href)}
             ref={(el) => (itemRefs.current[index] = el)}
             style={{ '--lineWidth': '0px' } as React.CSSProperties} 
+            disabled={isPending}
           >
             <div className="menu__icon">
               <IconComponent className="icon" />
