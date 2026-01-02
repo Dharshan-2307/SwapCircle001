@@ -19,7 +19,7 @@ body {
     --popover: 0 0% 100%;
     --popover-foreground: 240 6% 10%;
 
-    --primary: 203 92% 53%; /* Sky Blue */
+    --primary: 340 84% 53%; /* Electric Pink */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 240 4.8% 95.9%;
@@ -36,7 +36,7 @@ body {
 
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
-    --ring: 203 92% 53%; /* Sky Blue */
+    --ring: 340 84% 53%; /* Electric Pink */
 
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
@@ -55,7 +55,7 @@ body {
     --popover: 240 6% 10%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 203 92% 53%; /* Sky Blue */
+    --primary: 340 84% 53%; /* Electric Pink */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 240 3.7% 15.9%;
@@ -72,7 +72,7 @@ body {
 
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
-    --ring: 203 92% 53%; /* Sky Blue */
+    --ring: 340 84% 53%; /* Electric Pink */
 
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
@@ -97,110 +97,6 @@ body {
   }
 }
 
-@layer base {
-  @property --pos-x {
-    syntax: '<percentage>';
-    initial-value: 11.14%;
-    inherits: false;
-  }
-
-  @property --pos-y {
-    syntax: '<percentage>';
-    initial-value: 140%;
-    inherits: false;
-  }
-
-  @property --spread-x {
-    syntax: '<percentage>';
-    initial-value: 150%;
-    inherits: false;
-  }
-
-  @property --spread-y {
-    syntax: '<percentage>';
-    initial-value: 180.06%;
-    inherits: false;
-  }
-
-  @property --color-1 {
-    syntax: '<color>';
-    initial-value: #000;
-    inherits: false;
-  }
-
-  @property --color-2 {
-    syntax: '<color>';
-    initial-value: #08012c;
-    inherits: false;
-  }
-
-  @property --color-3 {
-    syntax: '<color>';
-    initial-value: #4e1e40;
-    inherits: false;
-  }
-
-  @property --color-4 {
-    syntax: '<color>';
-    initial-value: #70464e;
-    inherits: false;
-  }
-
-  @property --color-5 {
-    syntax: '<color>';
-    initial-value: #88394c;
-    inherits: false;
-  }
-
-  @property --border-angle {
-    syntax: '<angle>';
-    initial-value: 20deg;
-    inherits: true;
-  }
-
-  @property --border-color-1 {
-    syntax: '<color>';
-    initial-value: hsla(340, 75%, 60%, 0.2);
-    inherits: true;
-  }
-
-  @property --border-color-2 {
-    syntax: '<color>';
-    initial-value: hsla(340, 75%, 40%, 0.75);
-    inherits: true;
-  }
-
-  @property --stop-1 {
-    syntax: '<percentage>';
-    initial-value: 37.35%;
-    inherits: false;
-  }
-
-  @property --stop-2 {
-    syntax: '<percentage>';
-    initial-value: 61.36%;
-    inherits: false;
-  }
-
-  @property --stop-3 {
-    syntax: '<percentage>';
-    initial-value: 78.42%;
-    inherits: false;
-  }
-
-  @property --stop-4 {
-    syntax: '<percentage>';
-    initial-value: 89.52%;
-    inherits: false;
-  }
-
-  @property --stop-5 {
-    syntax: '<percentage>';
-    initial-value: 100%;
-    inherits: false;
-  }
-}
-
 @layer components {
   /* Frosted Glass for Cards and Popovers */
   .card, .popover, .dialog-content, .alert-dialog-content {
@@ -210,304 +106,90 @@ body {
   .sheet-content {
       @apply bg-background/80 backdrop-blur-xl border-t border-l border-white/10;
   }
-
-  .gradient-button {
-    @apply relative appearance-none cursor-pointer;
-    background: radial-gradient(
-      var(--spread-x) var(--spread-y) at var(--pos-x) var(--pos-y),
-      var(--color-1) var(--stop-1),
-      var(--color-2) var(--stop-2),
-      var(--color-3) var(--stop-3),
-      var(--color-4) var(--stop-4),
-      var(--color-5) var(--stop-5)
-    );
-    transition:
-      --pos-x 0.5s,
-      --pos-y 0.5s,
-      --spread-x 0.5s,
-      --spread-y 0.5s,
-      --color-1 0.5s,
-      --color-2 0.5s,
-      --color-3 0.5s,
-      --color-4 0.5s,
-      --color-5 0.5s,
-      --border-angle 0.5s,
-      --border-color-1 0.5s,
-      --border-color-2 0.5s,
-      --stop-1 0.5s,
-      --stop-2 0.5s,
-      --stop-3 0.5s,
-      --stop-4 0.5s,
-      --stop-5 0.5s;
-  }
-
-  .gradient-button::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(
-      var(--border-angle),
-      var(--border-color-1),
-      var(--border-color-2)
-    );
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
-  .gradient-button:hover {
-    --pos-x: 0%;
-    --pos-y: 91.51%;
-    --spread-x: 120.24%;
-    --spread-y: 103.18%;
-    --color-1: #c96287;
-    --color-2: #c66c64;
-    --color-3: #cc7d23;
-    --color-4: #37140a;
-    --color-5: #000;
-    --border-angle: 190deg;
-    --border-color-1: hsla(340, 78%, 90%, 0.1);
-    --border-color-2: hsla(340, 75%, 90%, 0.6);
-    --stop-1: 0%;
-    --stop-2: 8.8%;
-    --stop-3: 21.44%;
-    --stop-4: 71.34%;
-    --stop-5: 85.76%;
-  }
-
-  .gradient-button-variant {
-    --color-1: #000022;
-    --color-2: #1f3f6d;
-    --color-3: #469396;
-    --color-4: #f1ffa5;
-    --border-angle: 200deg;
-    --border-color-1: hsla(320, 75%, 90%, 0.6);
-    --border-color-2: hsla(320, 50%, 90%, 0.15);
-  }
-
-  .gradient-button-variant:hover {
-    --pos-x: 0%;
-    --pos-y: 95.51%;
-    --spread-x: 110.24%;
-    --spread-y: 110.2%;
-    --color-1: #000020;
-    --color-2: #f1ffa5;
-    --color-3: #469396;
-    --color-4: #1f3f6d;
-    --color-5: #000;
-    --stop-1: 0%;
-    --stop-2: 10%;
-    --stop-3: 35.44%;
-    --stop-4: 71.34%;
-    --stop-5: 90.76%;
-    --border-angle: 210deg;
-    --border-color-1: hsla(320, 75%, 90%, 0.2);
-    --border-color-2: hsla(320, 50%, 90%, 0.75);
-  }
-
-  .holographic-card {
-    background: rgba(255, 255, 255, 0.5); /* Glass effect */
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.8); /* Silver edge */
-    display: flex;
-    flex-direction: column;
-    padding: 20px;
-    position: relative;
-    overflow: hidden;
-    border-radius: 24px;
-    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-    height: 100%;
-  }
-
-  .holographic-card-title {
-    color: hsl(var(--primary)); /* Use theme primary color */
-    font-size: 1.5rem;
-    font-weight: 700;
-    z-index: 2;
-  }
-
-  .holographic-card::before {
-    content: '';
-    position: absolute;
-    top: -100%;
-    left: -100%;
-    width: 300%;
-    height: 300%;
-    background: linear-gradient(
-      135deg, 
-      transparent, 
-      rgba(255, 255, 255, 0.8) 45%, 
-      hsla(var(--primary) / 0.2) 50%, 
-      transparent 55%
-    );
-    transform: rotate(-35deg);
-    transition: all 0.7s ease;
-    opacity: 0;
-    will-change: transform;
-  }
-
-  .holographic-card:hover {
-    transform: translateY(-10px) scale(1.02);
-    box-shadow: 0 20px 40px hsla(var(--primary) / 0.1);
-  }
-
-  .holographic-card:hover::before {
-    opacity: 1;
-    transform: rotate(-35deg) translate(20%, 20%); /* Sweeping light effect */
-  }
-
-  .hover-underline {
-    position: relative;
-    display: inline-block;
-  }
- 
-  .hover-underline::after, .hover-underline::before {
-    content: '';
-    position: absolute;
-    width: 100%;
-    height: 2px;
-    background: linear-gradient(to right, hsl(var(--primary)), #94a3b8);
-    bottom: -5px;
-    left: 0;
-    transform: scaleX(0);
-    transition: transform 0.4s ease-out;
-  }
-  
-  .hover-underline::after {
-    transform-origin: right;
-  }
-
-  .hover-underline::before {
-    top: -5px;
-    transform-origin: left;
-  }
- 
-  .hover-underline:hover::after, .hover-underline:hover::before {
-    transform: scaleX(1);
-  }
-
 }
 
-/* New Diamond Menu Styles */
-.diamond-menu {
-  display: flex;
-  transform: translateY(0);
-  background: transparent;
-}
-
-.diamond-item {
-  list-style: none;
-  width: 80px;
-  height: 80px;
-  margin: 10px;
-  text-align: center;
-  line-height: 80px;
-  position: relative;
-  overflow: hidden;
-  font-size: 40px;
-  border-radius: 50%;
-  transform: rotate(45deg);
-  border: none;
-  background: none;
-  padding: 0;
-  cursor: pointer;
-}
-
-.diamond-item::before {
-  content: "";
-  width: 50%;
-  height: 100%;
-  position: absolute;
-  top: 0;
-  left: 0;
-  background: #d35400; /* First half color */
-}
-
-.diamond-item .diamond-icon {
-  transform: rotate(-45deg);
-  color: #fff;
-  position: relative;
-  z-index: 2;
-  height: 100%;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.diamond-item::after {
-  content: "";
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  top: 100%;
-  right: 0;
-  opacity: .7;
-  background: #e67e22; /* Second half color on hover */
-  transition: .5s ease-in-out;
-  z-index: 1;
-}
-
-.diamond-item:hover::after, .diamond-item.active::after {
-  top: 0;
-}
-
-/* Previous menu for reference/fallback if needed */
-.menu {
-  display: flex;
-  width: 100%;
-  background-image: linear-gradient(45deg, #E91E63, #FF69B4);
-  backdrop-filter: blur(16px);
-  padding: 0.25rem 0.75rem;
-  padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
-  border-top-left-radius: 2rem;
-  border-top-right-radius: 2rem;
-  box-shadow: 0 -10px 30px -5px hsla(var(--primary) / 0.25);
-  border-top: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.menu__item {
-  flex: 1;
+.holographic-card {
+  background: rgba(255, 255, 255, 0.5); /* Glass effect */
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.8); /* Silver edge */
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  padding: 20px;
   position: relative;
-  background: none;
-  border: none;
-  cursor: pointer;
+  overflow: hidden;
+  border-radius: 24px;
+  transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  height: 100%;
+  will-change: transform;
 }
 
-.menu__icon {
-  color: hsl(var(--component-inactive-color));
-  transition: color 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+.holographic-card-title {
+  color: hsl(var(--primary)); /* Use theme primary color */
+  font-size: 1.5rem;
+  font-weight: 700;
+  z-index: 2;
 }
 
-.menu__text {
-  font-size: 0.7rem;
-  text-transform: capitalize;
-  color: hsl(var(--component-inactive-color));
+.holographic-card::before {
+  content: '';
+  position: absolute;
+  top: -100%;
+  left: -100%;
+  width: 300%;
+  height: 300%;
+  background: linear-gradient(
+    135deg, 
+    transparent, 
+    rgba(255, 255, 255, 0.8) 45%, 
+    hsla(var(--primary) / 0.2) 50%, 
+    transparent 55%
+  );
+  transform: rotate(-35deg);
+  transition: all 0.7s ease;
   opacity: 0;
-  transition: opacity 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+  will-change: transform;
 }
 
-.menu__item.active .menu__text {
+.holographic-card:hover {
+  transform: translateY(-10px) scale(1.02);
+  box-shadow: 0 20px 40px hsla(var(--primary) / 0.1);
+}
+
+.holographic-card:hover::before {
   opacity: 1;
-  color: hsl(var(--primary-foreground));
+  transform: rotate(-35deg) translate(20%, 20%); /* Sweeping light effect */
 }
 
-.menu__item.active .menu__icon {
-  animation: iconBounce 0.6s cubic-bezier(0.23, 1, 0.32, 1);
-  color: hsl(var(--primary-foreground));
+.hover-underline {
+  position: relative;
+  display: inline-block;
 }
 
-@keyframes iconBounce {
-  0%, 100% { transform: translateY(0); }
-  20% { transform: translateY(-4px); }
-  50% { transform: translateY(0); }
+.hover-underline::after, .hover-underline::before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(to right, hsl(var(--primary)), #94a3b8);
+  bottom: -5px;
+  left: 0;
+  transform: scaleX(0);
+  transition: transform 0.4s ease-out;
+  pointer-events: none;
+}
+
+.hover-underline::after {
+  transform-origin: right;
+}
+
+.hover-underline::before {
+  top: -5px;
+  transform-origin: left;
+}
+
+.hover-underline:hover::after, .hover-underline:hover::before {
+  transform: scaleX(1);
 }
 
 .embla__slide {
@@ -516,4 +198,95 @@ body {
 .embla__slide:not(.is-active) {
     opacity: 0.5;
     transform: scale(0.95);
+}
+
+/* Expanding Dual-Line Pill Menu */
+.menu {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.5rem;
+  background: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(10px);
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+  touch-action: manipulation;
+}
+
+.menu__item {
+  list-style: none;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 9999px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: width 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  will-change: width;
+}
+
+.menu__item.active,
+.menu__item:hover {
+  width: 140px;
+  background: hsl(var(--primary));
+}
+
+.menu__icon {
+  position: absolute;
+  color: hsl(var(--primary-foreground));
+  transition: color 0.4s ease;
+}
+
+.menu__item.active .menu__icon,
+.menu__item:hover .menu__icon {
+  color: hsl(var(--primary-foreground));
+}
+
+.menu__item:not(.active):not(:hover) .menu__icon {
+    color: hsl(var(--foreground));
+}
+
+.menu__text {
+  color: hsl(var(--primary-foreground));
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s ease 0.2s; /* Delay opacity transition */
+  position: relative;
+}
+
+.menu__item.active .menu__text,
+.menu__item:hover .menu__text {
+  opacity: 1;
+}
+
+.menu__text::before,
+.menu__text::after {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, #E91E63, #CBD5E1);
+  transform: scaleX(0);
+  transition: transform 0.4s ease-out;
+  pointer-events: none;
+}
+
+.menu__text::before {
+  top: -5px;
+  transform-origin: left;
+}
+.menu__text::after {
+  bottom: -5px;
+  transform-origin: right;
+}
+
+.menu__item.active .menu__text::before,
+.menu__item.active .menu__text::after,
+.menu__item:hover .menu__text::before,
+.menu__item:hover .menu__text::after {
+  transform: scaleX(1);
 }
