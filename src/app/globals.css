@@ -293,12 +293,14 @@ body {
 .menu {
   display: flex;
   width: 100%;
-  max-width: 400px;
-  background-color: hsl(var(--component-bg));
+  background-color: hsla(var(--component-bg) / 0.8);
+  backdrop-filter: blur(12px);
   padding: 0.75rem;
-  border-radius: 2rem;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  border: 1px solid hsl(var(--border));
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  border-top-left-radius: 2rem;
+  border-top-right-radius: 2rem;
+  box-shadow: 0 -10px 30px -5px rgba(0, 0, 0, 0.1);
+  border-top: 1px solid hsl(var(--border));
 }
 
 .menu__item {

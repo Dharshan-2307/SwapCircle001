@@ -44,7 +44,7 @@ export default function RootLayout({
             <main className="flex-1">
               {children}
             </main>
-            <div className="fixed bottom-4 left-0 right-0 z-50 flex justify-center px-4">
+            <div className="fixed bottom-0 left-0 right-0 z-50 flex justify-center">
               <InteractiveMenu items={navItems} />
             </div>
             <ConditionalFooter />
