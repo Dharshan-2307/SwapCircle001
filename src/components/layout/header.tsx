@@ -102,12 +102,12 @@ const Header = () => {
                     <Separator />
                     <div className="flex flex-col gap-2 mt-4">
                        <SheetClose asChild>
-                         <Button variant="ghost" className="justify-start" asChild>
+                         <Button variant="ghost" className="justify-start border p-2" asChild>
                             <Link href={`/profile/${user.uid}`} className="flex items-center"><UserIcon className="mr-2 h-4 w-4" /> Profile</Link>
                           </Button>
                        </SheetClose>
                        <SheetClose asChild>
-                          <Button variant="ghost" onClick={handleLogout} className="justify-start flex items-center">
+                          <Button variant="ghost" onClick={handleLogout} className="justify-start flex items-center border p-2">
                             <LogOut className="mr-2 h-4 w-4" />
                             Log out
                           </Button>
