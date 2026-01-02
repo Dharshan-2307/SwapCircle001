@@ -640,7 +640,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
                         onFocus={() => setIsTyping(true)}
                         onBlur={() => setIsTyping(false)}
                         required
-                        className="h-12 bg-background border-border/60 focus:border-primary"
+                        className="h-12 bg-background border-border/60"
                     />
                 </div>
             )}
@@ -656,7 +656,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
                 onFocus={() => setIsTyping(true)}
                 onBlur={() => setIsTyping(false)}
                 required
-                className="h-12 bg-background border-border/60 focus:border-primary"
+                className="h-12 bg-background border-border/60"
               />
             </div>
             <div className="space-y-2">
@@ -669,7 +669,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
                   value={password}
                   onChange={handlePasswordChange}
                   required
-                  className="h-12 pr-10 bg-background border-border/60 focus:border-primary"
+                  className="h-12 pr-10 bg-background border-border/60"
                 />
                 <button
                   type="button"
