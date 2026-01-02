@@ -14,11 +14,22 @@ service cloud.firestore {
       let blockedByProfile = get(/databases/$(database)/documents/users/$(blockedById));
       return request.auth.uid in get(blockedByProfile.data, "blockedUsers", []);
     }
+    
+    function isTradeParticipant(itemId) {
+      // Allow if the user is a proposer or receiver in a trade involving this item
+      // and the update is only changing the status.
+      let trades = get(/databases/$(database)/documents/trades/{tradeId});
+      return (request.auth.uid == trades.data.proposerId || request.auth.uid == trades.data.receiverId)
+             && (trades.data.proposerItemId == itemId || trades.data.receiverItemId == itemId)
+             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+    }
 
     match /items/{itemId} {
       allow read: if true;
       allow create: if isOwner(request.resource.data.ownerId);
-      allow update, delete: if isOwner(resource.data.ownerId);
+      // Allow owner to update/delete, or a trade participant to update only the status.
+      allow update: if isOwner(resource.data.ownerId) || isTradeParticipant(itemId);
+      allow delete: if isOwner(resource.data.ownerId);
     }
 
     match /users/{userId} {
