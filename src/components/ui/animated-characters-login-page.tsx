@@ -309,20 +309,21 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
     checkPasswordStrength(newPassword);
   };
   
-  const getStrengthColor = () => {
-    switch (passwordStrength) {
-      case 0:
-      case 1:
-        return 'bg-red-500';
-      case 2:
-        return 'bg-yellow-500';
-      case 3:
-      case 4:
-        return 'bg-green-500';
-      default:
-        return 'bg-gray-300';
-    }
-  };
+    const getStrengthBarColorClass = () => {
+        switch (passwordStrength) {
+            case 0:
+            case 1:
+                return 'bg-red-500';
+            case 2:
+                return 'bg-yellow-500';
+            case 3:
+            case 4:
+                return 'bg-green-500';
+            default:
+                return 'bg-muted';
+        }
+    };
+
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -657,13 +658,13 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
                   {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                 </button>
               </div>
-              {pageType === 'signup' && password.length > 0 && (
-                <div className="h-2 w-full bg-gray-200 dark:bg-gray-700 rounded-full mt-2">
-                    <div
-                    className={`h-full rounded-full transition-all duration-300 ${getStrengthColor()}`}
-                    style={{ width: `${(passwordStrength / 4) * 100}%` }}
-                    />
-                </div>
+                {pageType === 'signup' && password.length > 0 && (
+                    <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                        <div
+                            className={`h-full rounded-full transition-all duration-300 ${getStrengthBarColorClass()}`}
+                            style={{ width: `${(passwordStrength / 4) * 100}%` }}
+                        />
+                    </div>
                 )}
             </div>
 
@@ -691,6 +692,9 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
               {isLoading ? (pageType === 'login' ? "Signing in..." : "Creating account...") : (pageType === 'login' ? "Log in" : "Create Account")}
             </Button>
           </form>
+
+          <div className="divider">OR</div>
+
 
           <div className="mt-6">
             <Button onClick={handleGoogleSignIn} variant="outline" className="w-full h-12 bg-background border-border/60 hover:bg-accent" type="button">
