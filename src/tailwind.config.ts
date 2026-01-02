@@ -142,5 +142,3 @@ export default {
     addVariablesForColors,
   ],
 } satisfies Config;
-
-    
