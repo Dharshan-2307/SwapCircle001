@@ -201,6 +201,8 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
   const [isTyping, setIsTyping] = useState(false);
   const [isLookingAtEachOther, setIsLookingAtEachOther] = useState(false);
   const [isPurplePeeking, setIsPurplePeeking] = useState(false);
+  const [passwordStrength, setPasswordStrength] = useState(0);
+
   const purpleRef = useRef<HTMLDivElement>(null);
   const blackRef = useRef<HTMLDivElement>(null);
   const yellowRef = useRef<HTMLDivElement>(null);
@@ -291,6 +293,36 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
   const blackPos = calculatePosition(blackRef);
   const yellowPos = calculatePosition(yellowRef);
   const orangePos = calculatePosition(orangeRef);
+
+  const checkPasswordStrength = (pass: string) => {
+    let score = 0;
+    if (pass.length >= 8) score++;
+    if (/[A-Z]/.test(pass) && /[a-z]/.test(pass)) score++;
+    if (/[0-9]/.test(pass)) score++;
+    if (/[^A-Za-z0-9]/.test(pass)) score++;
+    setPasswordStrength(score);
+  };
+
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newPassword = e.target.value;
+    setPassword(newPassword);
+    checkPasswordStrength(newPassword);
+  };
+  
+  const getStrengthColor = () => {
+    switch (passwordStrength) {
+      case 0:
+      case 1:
+        return 'bg-red-500';
+      case 2:
+        return 'bg-yellow-500';
+      case 3:
+      case 4:
+        return 'bg-green-500';
+      default:
+        return 'bg-gray-300';
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -613,7 +645,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={handlePasswordChange}
                   required
                   className="h-12 pr-10 bg-background border-border/60 focus:border-primary"
                 />
@@ -625,6 +657,14 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
                   {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                 </button>
               </div>
+              {pageType === 'signup' && password.length > 0 && (
+                <div className="h-2 w-full bg-gray-200 dark:bg-gray-700 rounded-full mt-2">
+                    <div
+                    className={`h-full rounded-full transition-all duration-300 ${getStrengthColor()}`}
+                    style={{ width: `${(passwordStrength / 4) * 100}%` }}
+                    />
+                </div>
+                )}
             </div>
 
             {pageType === 'login' ? (
@@ -670,4 +710,3 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
     </div>
   );
 }
-
