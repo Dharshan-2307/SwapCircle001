@@ -1,3 +1,4 @@
+
 import type {Config} from 'tailwindcss';
 
 const defaultTheme = require("tailwindcss/defaultTheme");
@@ -141,3 +142,5 @@ export default {
     addVariablesForColors,
   ],
 } satisfies Config;
+
+    
