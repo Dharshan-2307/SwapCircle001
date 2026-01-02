@@ -14,6 +14,7 @@ import ActiveFilters from '@/components/active-filters';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import Autoplay from "embla-carousel-autoplay";
 import { formatDistanceToNow } from 'date-fns';
+import { useLoading } from '@/hooks/use-loading';
 
 const categories = ['All', 'Electronics', 'Fashion', 'Home', 'Books', 'Sports', 'Tools', 'Hobbies', 'Other'];
 const conditions = ['All', 'New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
@@ -23,6 +24,8 @@ const sortOptions = ['Newest first', 'Highest rated items', 'Most swapped'];
 
 export default function ItemsPage() {
   const firestore = useFirestore();
+  const { showLoader, hideLoader } = useLoading();
+
 
   // State for filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -53,6 +56,14 @@ export default function ItemsPage() {
   }, [users]);
 
   const isLoading = itemsLoading || usersLoading;
+
+  useEffect(() => {
+    if (isLoading) {
+      showLoader();
+    } else {
+      hideLoader();
+    }
+  }, [isLoading, showLoader, hideLoader]);
 
   const [timeSinceMap, setTimeSinceMap] = useState<Map<string, string>>(new Map());
 
@@ -133,6 +144,11 @@ export default function ItemsPage() {
     setSwapType('All');
     setDuration('All');
   }, []);
+  
+  if (isLoading) {
+    return null; // The loading overlay will be shown by the effect
+  }
+
 
   return (
     <div className="container mx-auto py-12 px-4 md:px-6 scroll-snap-align-start">
