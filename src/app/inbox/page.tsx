@@ -105,38 +105,38 @@ export default function InboxPage() {
         }
     }, [trades, selectedTradeId, tradeHistory]);
 
-    const handleAccept = async (trade: Trade) => {
+    const handleAccept = (trade: Trade) => {
         if (!firestore) return;
 
-        try {
-            const batch = writeBatch(firestore);
-            const tradeRef = doc(firestore, 'trades', trade.id);
+        const batch = writeBatch(firestore);
+        const tradeRef = doc(firestore, 'trades', trade.id);
+        
+        let updateData: any;
 
-            if (trade.tradeType === 'temporary') {
-                // Immediately start the loan period
-                const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-                const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-                
-                batch.update(tradeRef, { 
-                    status: 'on-loan', 
-                    updatedAt: serverTimestamp() // This timestamp marks the start of the loan
-                });
-                batch.update(proposerItemRef, { status: 'on-loan' });
-                batch.update(receiverItemRef, { status: 'on-loan' });
-                
-                await batch.commit();
-                toast({ title: "Swap Period Started! 🚀", description: "The temporary swap is now active." });
-
-            } else {
-                // Permanent trade - just accept
-                batch.update(tradeRef, { status: 'accepted', updatedAt: serverTimestamp() });
-                await batch.commit();
-                toast({ title: "Trade Accepted!", description: "You can now chat with the other user to arrange the swap." });
-            }
-        } catch (error) {
-             toast({ variant: "destructive", title: "Error", description: "Could not update the trade." });
-             console.error("Error accepting trade: ", error);
+        if (trade.tradeType === 'temporary') {
+            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+            
+            updateData = { status: 'on-loan', updatedAt: serverTimestamp() };
+            batch.update(tradeRef, updateData);
+            batch.update(proposerItemRef, { status: 'on-loan' });
+            batch.update(receiverItemRef, { status: 'on-loan' });
+            
+            toast({ title: "Swap Period Started! 🚀", description: "The temporary swap is now active." });
+        } else {
+            updateData = { status: 'accepted', updatedAt: serverTimestamp() };
+            batch.update(tradeRef, updateData);
+            toast({ title: "Trade Accepted!", description: "You can now chat with the other user to arrange the swap." });
         }
+
+        batch.commit().catch(error => {
+            const contextualError = new FirestorePermissionError({
+                operation: 'update',
+                path: tradeRef.path,
+                requestResourceData: updateData,
+            });
+            errorEmitter.emit('permission-error', contextualError);
+        });
     };
 
     const handleReject = async (trade: Trade) => {
@@ -269,3 +269,5 @@ function TradeListSkeleton() {
         </div>
     );
 }
+
+    
