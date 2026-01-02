@@ -27,18 +27,20 @@ import { toast } from "@/hooks/use-toast";
 import { useEffect, useState, useMemo } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ItemCard from "@/components/item-card";
+import { useLoading } from "@/hooks/use-loading";
 
 export default function MyItemsPage() {
-  const { user, isUserLoading } = useUser();
+  const { user, isUserLoading: isAuthLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const { showLoader, hideLoader } = useLoading();
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
+    if (!isAuthLoading && !user) {
       router.push('/login?redirect=/my-items');
     }
-  }, [isUserLoading, user, router]);
+  }, [isAuthLoading, user, router]);
 
   // Query for items owned by the user
   const myItemsQuery = useMemoFirebase(() => {
@@ -65,7 +67,15 @@ export default function MyItemsPage() {
   const { data: savedItems, isLoading: savedItemsLoading } = useCollection<Item>(savedItemsQuery);
 
 
-  const isLoading = isUserLoading || myItemsLoading || profileLoading || (savedItemIds.length > 0 && savedItemsLoading);
+  const isLoading = isAuthLoading || myItemsLoading || profileLoading || (savedItemIds.length > 0 && savedItemsLoading);
+
+  useEffect(() => {
+    if (isLoading) {
+      showLoader();
+    } else {
+      hideLoader();
+    }
+  }, [isLoading, showLoader, hideLoader]);
 
 
   const handleRemoveItem = async (itemId: string) => {
@@ -112,7 +122,7 @@ export default function MyItemsPage() {
   };
 
   if (isLoading) {
-    return <MyItemsSkeleton />;
+    return null; // The loading overlay will be shown by the effect
   }
 
   if (!user) {
@@ -224,35 +234,6 @@ export default function MyItemsPage() {
                  )}
             </TabsContent>
         </Tabs>
-    </div>
-  );
-}
-
-function MyItemsSkeleton() {
-  return (
-    <div className="container mx-auto py-12 px-4 md:px-6">
-      <div className="space-y-4 mb-8">
-        <Skeleton className="h-10 w-1/3" />
-        <Skeleton className="h-6 w-1/2" />
-      </div>
-       <div className="grid grid-cols-2 gap-2 mb-6">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i}>
-            <CardContent className="p-0">
-              <Skeleton className="h-48 w-full" />
-            </CardContent>
-            <div className="p-4 space-y-2">
-              <Skeleton className="h-6 w-3/4" />
-              <Skeleton className="h-5 w-1/4" />
-              <Skeleton className="h-9 w-full mt-2" />
-            </div>
-          </Card>
-        ))}
-      </div>
     </div>
   );
 }
