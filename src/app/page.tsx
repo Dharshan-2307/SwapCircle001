@@ -41,18 +41,18 @@ export default function Home() {
         <DottedSurface />
         <div className="relative z-10">
           <main>
-             <div className="relative scroll-snap-align-start h-screen flex items-center">
+             <div className="relative h-screen flex items-center">
                 <Hero />
             </div>
 
             {/* How It Works Section */}
-            <section className="scroll-snap-align-start h-screen flex items-center">
+            <section className="h-screen flex items-center">
                 <HowItWorks />
             </section>
             
 
             {/* FAQ Section */}
-            <section id="faq" className="py-24 bg-transparent scroll-snap-align-start h-screen flex items-center">
+            <section id="faq" className="py-24 bg-transparent h-screen flex items-center">
               <div className="container mx-auto px-4 md:px-6 max-w-3xl">
                 <div className="space-y-4 text-center mb-12">
                   <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl text-foreground">Frequently Asked Questions</h2>
