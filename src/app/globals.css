@@ -10,7 +10,7 @@ body {
 
 @layer base {
   :root {
-    --background: 0 0% 100%; /* Pure White */
+    --background: 336 100% 98%; /* Blush Mist (#FDF2F8) */
     --foreground: 240 10% 3.9%;
 
     --card: 0 0% 100%;
