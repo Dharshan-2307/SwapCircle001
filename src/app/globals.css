@@ -324,14 +324,14 @@ body {
 .menu {
   display: flex;
   width: 100%;
-  background-color: hsla(var(--background) / 0.6);
+  background-color: #D4AF37; /* Metallic Gold */
   backdrop-filter: blur(16px);
-  padding: 0.25rem 0.75rem; /* Reduced height */
+  padding: 0.25rem 0.75rem;
   padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
   border-top-left-radius: 2rem;
   border-top-right-radius: 2rem;
-  box-shadow: 0 -10px 30px -5px rgba(0, 0, 0, 0.1);
-  border-top: 1px solid hsl(var(--border));
+  box-shadow: 0 -10px 30px -5px rgba(0, 0, 0, 0.2);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .menu__item {
