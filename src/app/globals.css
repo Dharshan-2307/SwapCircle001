@@ -10,87 +10,75 @@ body {
 
 @layer base {
   :root {
-    --background: 240 6% 10%; /* Fallback for light theme - will be white */
-    --foreground: 240 5% 95%;
+    --background: 0 0% 100%;
+    --foreground: 240 6% 10%;
 
-    --card: 240 4% 15%;
-    --card-foreground: 240 5% 95%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 6% 10%;
 
-    --popover: 240 4% 10%;
-    --popover-foreground: 240 5% 95%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 6% 10%;
 
-    /* Universal Pink for both themes */
-    --primary: 336 82% 51%; /* #E91E63 */
+    --primary: 349 83% 60%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 240 5% 95%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
 
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
 
-    /* Universal Pink for both themes */
-    --accent: 336 82% 51%;
-    --accent-foreground: 0 0% 100%; 
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 85.7% 97.3%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 336 82% 51%; /* #E91E63 */
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 349 83% 60%;
 
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-
-    --component-inactive-color: 240 5% 64.9%;
-    --component-bg: 240 10% 3.9%;
-    --component-active-bg: 240 3.7% 15.9%;
-    --component-active-color-default: 0 0% 98%;
   }
 
   .dark {
-    --background: 240 6% 10%; /* Deep Zinc/Slate */
-    --foreground: 240 5% 95%; /* Light Pearl */
+    --background: 240 6% 10%;
+    --foreground: 0 0% 98%;
 
-    --card: 240 4% 15%; /* Fallback for cards */
-    --card-foreground: 240 5% 95%;
+    --card: 240 6% 10%;
+    --card-foreground: 0 0% 98%;
 
-    --popover: 240 4% 10%; /* Fallback for popovers */
-    --popover-foreground: 240 5% 95%;
+    --popover: 240 6% 10%;
+    --popover-foreground: 0 0% 98%;
 
-    --primary: 336 82% 51%; /* #E91E63 (Universal) */
+    --primary: 349 83% 60%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 240 5% 95%;
+    --secondary-foreground: 0 0% 98%;
 
     --muted: 240 3.7% 15.9%;
     --muted-foreground: 240 5% 64.9%;
 
-    --accent: 336 82% 51%; /* #E91E63 (Universal) */
-    --accent-foreground: 0 0% 100%; 
+    --accent: 240 3.7% 15.9%;
+    --accent-foreground: 0 0% 98%;
 
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 85.7% 97.3%;
+    --destructive-foreground: 0 0% 98%;
 
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
-    --ring: 336 82% 51%; /* #E91E63 (Universal) */
+    --ring: 349 83% 60%;
 
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-
-    --component-inactive-color: 240 5% 64.9%;
-    --component-bg: 240 10% 3.9%;
-    --component-active-bg: 240 3.7% 15.9%;
-    --component-active-color-default: 0 0% 98%;
   }
 }
 
@@ -216,7 +204,7 @@ body {
 @layer components {
   /* Frosted Glass for Cards and Popovers */
   .card, .popover, .dialog-content, .alert-dialog-content {
-      @apply bg-background/40 backdrop-blur-2xl border border-white/80 shadow-[0_8px_32px_0_rgba(0,0,0,0.03)];
+      @apply bg-background/60 backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.03)];
   }
   
   .sheet-content {
@@ -381,7 +369,7 @@ body {
     position: absolute;
     width: 100%;
     height: 2px;
-    background: linear-gradient(to right, hsl(var(--primary)), #94a3b8); /* Pink to Silver */
+    background: linear-gradient(to right, hsl(var(--primary)), #94a3b8);
     bottom: -5px;
     left: 0;
     transform: scaleX(0);
@@ -403,11 +391,75 @@ body {
 
 }
 
-/* Modern Mobile Menu Styles */
+/* New Diamond Menu Styles */
+.diamond-menu {
+  display: flex;
+  transform: translateY(0);
+  background: transparent;
+}
+
+.diamond-item {
+  list-style: none;
+  width: 80px;
+  height: 80px;
+  margin: 10px;
+  text-align: center;
+  line-height: 80px;
+  position: relative;
+  overflow: hidden;
+  font-size: 40px;
+  border-radius: 50%;
+  transform: rotate(45deg);
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.diamond-item::before {
+  content: "";
+  width: 50%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: #d35400; /* First half color */
+}
+
+.diamond-item .diamond-icon {
+  transform: rotate(-45deg);
+  color: #fff;
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.diamond-item::after {
+  content: "";
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  opacity: .7;
+  background: #e67e22; /* Second half color on hover */
+  transition: .5s ease-in-out;
+  z-index: 1;
+}
+
+.diamond-item:hover::after, .diamond-item.active::after {
+  top: 0;
+}
+
+/* Previous menu for reference/fallback if needed */
 .menu {
   display: flex;
   width: 100%;
-  background-image: linear-gradient(45deg, hsl(var(--primary)), #e91e63);
+  background-image: linear-gradient(45deg, #E91E63, #FF69B4);
   backdrop-filter: blur(16px);
   padding: 0.25rem 0.75rem;
   padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
