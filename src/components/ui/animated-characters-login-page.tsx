@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast";
 import { doc, serverTimestamp } from "firebase/firestore";
 import { setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { useLoading } from "@/hooks/use-loading";
 
 
 interface PupilProps {
@@ -193,7 +194,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
   const [password, setPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [mouseX, setMouseX] = useState<number>(0);
   const [mouseY, setMouseY] = useState<number>(0);
   const [isPurpleBlinking, setIsPurpleBlinking] = useState(false);
@@ -212,6 +213,8 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const { showLoader, hideLoader } = useLoading();
+
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -324,19 +327,29 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
         }
     };
 
+    const handleAuthSuccess = () => {
+        showLoader(); // Show loader immediately
+        setTimeout(() => {
+            hideLoader();
+            router.push('/');
+        }, 2000); // Wait 2 seconds before hiding loader and redirecting
+    };
+
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setIsLoading(true);
+    setIsAuthLoading(true);
+    showLoader();
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast({ title: "Success", description: "Logged in successfully." });
-      router.push('/');
+      handleAuthSuccess();
     } catch (error: any) {
       setError(error.message);
+      hideLoader();
     } finally {
-        setIsLoading(false);
+        setIsAuthLoading(false);
     }
   };
 
@@ -347,7 +360,8 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
         return;
     }
     setError("");
-    setIsLoading(true);
+    setIsAuthLoading(true);
+    showLoader();
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
@@ -368,18 +382,20 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
       };
       setDocumentNonBlocking(userDocRef, userData, { merge: false });
       toast({ title: "Success", description: "Account created successfully." });
-      router.push('/');
+      handleAuthSuccess();
     } catch (error: any) {
       setError(error.message);
+      hideLoader();
     } finally {
-        setIsLoading(false);
+        setIsAuthLoading(false);
     }
   };
 
    const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
     setError("");
-    setIsLoading(true);
+    setIsAuthLoading(true);
+    showLoader();
     try {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
@@ -399,11 +415,12 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
       };
       setDocumentNonBlocking(userDocRef, userData, { merge: true });
       toast({ title: "Success", description: "Signed in with Google successfully." });
-      router.push('/');
+      handleAuthSuccess();
     } catch (error: any) {
       setError(error.message);
+      hideLoader();
     } finally {
-        setIsLoading(false);
+        setIsAuthLoading(false);
     }
   };
 
@@ -692,8 +709,8 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
               </div>
             )}
 
-            <Button type="submit" className="w-full h-12 text-base font-medium" size="lg" disabled={isLoading || (pageType === 'signup' && !agreed)}>
-              {isLoading ? (pageType === 'login' ? "Signing in..." : "Creating account...") : (pageType === 'login' ? "Log in" : "Create Account")}
+            <Button type="submit" className="w-full h-12 text-base font-medium" size="lg" disabled={isAuthLoading || (pageType === 'signup' && !agreed)}>
+              {isAuthLoading ? (pageType === 'login' ? "Signing in..." : "Creating account...") : (pageType === 'login' ? "Log in" : "Create Account")}
             </Button>
           </form>
 

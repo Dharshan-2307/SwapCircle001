@@ -325,3 +325,108 @@ body {
   right: 0;
   transform: scaleX(-1);
 }
+
+/* Box Loader styles */
+.boxes {
+  --size: 32px;
+  --duration: 800ms;
+  height: calc(var(--size) * 2);
+  width: calc(var(--size) * 3);
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(-30deg) rotateY(45deg);
+  margin-top: calc(var(--size) * 1.5);
+}
+
+.box {
+  width: var(--size);
+  height: var(--size);
+  top: 0;
+  left: 0;
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+.box .face {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  border: 2px solid hsl(var(--primary));
+  background: hsla(var(--primary) / 0.5);
+}
+
+.box .face-front {
+  transform: translateZ(calc(var(--size) / 2));
+}
+
+.box .face-back {
+  transform: translateZ(calc(var(--size) / -2)) rotateY(180deg);
+}
+
+.box .face-right {
+  transform: rotateY(90deg) translateZ(calc(var(--size) / 2));
+}
+
+.box .face-top {
+  transform: rotateX(90deg) translateZ(calc(var(--size) / 2));
+}
+
+.box-1 {
+  transform: translate(100%, 0);
+  animation: box1 var(--duration) linear infinite;
+}
+.box-2 {
+  transform: translate(0, 100%);
+  animation: box2 var(--duration) linear infinite;
+}
+.box-3 {
+  transform: translate(100%, 100%);
+  animation: box3 var(--duration) linear infinite;
+}
+.box-4 {
+  transform: translate(200%, 0);
+  animation: box4 var(--duration) linear infinite;
+}
+
+@keyframes box1 {
+  0%, 50% {
+    transform: translate(100%, 0);
+  }
+  100% {
+    transform: translate(200%, 0);
+  }
+}
+
+@keyframes box2 {
+  0% {
+    transform: translate(0, 100%);
+  }
+  50% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(100%, 0);
+  }
+}
+
+@keyframes box3 {
+  0%, 50% {
+    transform: translate(100%, 100%);
+  }
+  100% {
+    transform: translate(0, 100%);
+  }
+}
+
+@keyframes box4 {
+  0% {
+    transform: translate(200%, 0);
+  }
+  50% {
+    transform: translate(200%, 100%);
+  }
+  100% {
+    transform: translate(100%, 100%);
+  }
+}
+

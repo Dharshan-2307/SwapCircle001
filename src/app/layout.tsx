@@ -13,6 +13,8 @@ import ConditionalFooter from '@/components/layout/conditional-footer';
 import { useScrollDirection } from '@/hooks/use-scroll-direction';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
+import { LoadingProvider } from '@/hooks/use-loading';
+import LoadingOverlay from '@/components/ui/loading-overlay';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -57,20 +59,23 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
-            <Header />
-            <main className="flex-1">
-              {children}
-            </main>
-            {showNav && (
-              <div className={cn(
-                "fixed bottom-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out",
-                scrollDirection === 'down' ? 'translate-y-full' : 'translate-y-0'
-              )}>
-                <InteractiveMenu items={navItems} />
-              </div>
-            )}
-            <ConditionalFooter />
-            <Toaster />
+            <LoadingProvider>
+              <LoadingOverlay />
+              <Header />
+              <main className="flex-1">
+                {children}
+              </main>
+              {showNav && (
+                <div className={cn(
+                  "fixed bottom-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out",
+                  scrollDirection === 'down' ? 'translate-y-full' : 'translate-y-0'
+                )}>
+                  <InteractiveMenu items={navItems} />
+                </div>
+              )}
+              <ConditionalFooter />
+              <Toaster />
+            </LoadingProvider>
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>
