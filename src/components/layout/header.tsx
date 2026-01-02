@@ -120,10 +120,10 @@ const Header = () => {
           ) : (
             <div className="flex items-center gap-2">
               <ThemeToggle />
-              <Button variant="ghost" asChild className="text-foreground hover:bg-accent/10">
+              <Button variant="ghost" asChild className="text-foreground hover:bg-accent/10 rounded-full">
                 <Link href="/login">Log In</Link>
               </Button>
-              <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90">
+              <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full">
                 <Link href="/signup">Sign Up</Link>
               </Button>
             </div>
