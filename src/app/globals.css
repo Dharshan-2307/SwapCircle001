@@ -115,9 +115,9 @@ body {
 }
 
 .holographic-card {
-  background: rgba(255, 255, 255, 0.5); /* Glass effect */
+  background: rgba(255, 255, 255, 0.1); /* Slightly more visible glass */
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.8); /* Silver edge */
+  border: 1px solid rgba(255, 255, 255, 0.2); /* Silver edge */
   display: flex;
   flex-direction: column;
   padding: 20px;
@@ -125,7 +125,7 @@ body {
   overflow: hidden;
   border-radius: 28px;
   transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
   height: 100%;
   will-change: transform;
 }
@@ -147,8 +147,8 @@ body {
   background: linear-gradient(
     135deg, 
     transparent, 
-    rgba(255, 255, 255, 0.8) 45%, 
-    hsla(var(--primary) / 0.2) 50%, 
+    hsla(var(--primary) / 0.3) 45%, 
+    hsla(var(--primary) / 0.15) 50%, 
     transparent 55%
   );
   transform: rotate(-35deg);
@@ -159,7 +159,7 @@ body {
 
 .holographic-card:hover {
   transform: translateY(-10px) scale(1.02);
-  box-shadow: 0 20px 40px hsla(var(--primary) / 0.1);
+  box-shadow: 0 20px 40px hsla(var(--primary) / 0.15);
 }
 
 .holographic-card:hover::before {
