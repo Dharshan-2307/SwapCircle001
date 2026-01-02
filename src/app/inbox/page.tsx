@@ -163,7 +163,7 @@ export default function InboxPage() {
 
 
     return (
-        <div className="h-[calc(100vh-5rem)] flex md:grid md:grid-cols-3">
+        <div className="h-[calc(100vh-8.5rem)] max-h-[calc(100vh-8.5rem)] flex md:grid md:grid-cols-3">
             {/* Sidebar for trades list - hidden on mobile when a convo is active */}
             <aside className={cn(
                 "w-full md:w-auto md:col-span-1 md:flex flex-col border-r overflow-y-auto transition-transform duration-300 ease-in-out",
