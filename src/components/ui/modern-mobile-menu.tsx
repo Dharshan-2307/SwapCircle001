@@ -34,7 +34,7 @@ const defaultItems: InteractiveMenuItem[] = [
     { label: 'inbox', icon: 'MessageSquare', href: '/inbox' },
 ];
 
-const defaultAccentColor = 'var(--component-active-color-default)';
+const defaultAccentColor = 'hsl(var(--primary-foreground))';
 
 const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor }) => {
   const router = useRouter();
@@ -172,3 +172,5 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items, accentColor })
 };
 
 export {InteractiveMenu}
+
+    

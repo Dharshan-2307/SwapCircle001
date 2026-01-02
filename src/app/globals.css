@@ -324,14 +324,14 @@ body {
 .menu {
   display: flex;
   width: 100%;
-  background-color: #D4AF37; /* Metallic Gold */
+  background-image: linear-gradient(45deg, #e91e63, #ff69b4);
   backdrop-filter: blur(16px);
   padding: 0.25rem 0.75rem;
   padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
   border-top-left-radius: 2rem;
   border-top-right-radius: 2rem;
-  box-shadow: 0 -10px 30px -5px rgba(0, 0, 0, 0.2);
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 -10px 30px -5px rgba(233, 30, 99, 0.25);
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .menu__item {
@@ -361,12 +361,12 @@ body {
 
 .menu__item.active .menu__text {
   opacity: 1;
-  color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
 }
 
 .menu__item.active .menu__icon {
   animation: iconBounce 0.6s cubic-bezier(0.23, 1, 0.32, 1);
-  color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
 }
 
 @keyframes iconBounce {
