@@ -55,7 +55,7 @@ body {
     --popover: 240 6% 10%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 340 84% 53%; /* Electric Pink */
+    --primary: 198 93% 60%; /* sky blue */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 240 3.7% 15.9%;
@@ -72,7 +72,7 @@ body {
 
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
-    --ring: 340 84% 53%; /* Electric Pink */
+    --ring: 198 93% 60%; /* sky blue */
 
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
