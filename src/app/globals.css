@@ -509,3 +509,11 @@ body {
   20% { transform: translateY(-4px); }
   50% { transform: translateY(0); }
 }
+
+.embla__slide {
+    transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
+}
+.embla__slide:not(.is-active) {
+    opacity: 0.5;
+    transform: scale(0.95);
+}

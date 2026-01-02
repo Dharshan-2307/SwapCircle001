@@ -6,11 +6,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Search, X } from 'lucide-react';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, limit } from 'firebase/firestore';
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMemoFirebase } from '@/firebase/provider';
 import { Item, UserProfile } from '@/lib/types';
 import ActiveFilters from '@/components/active-filters';
+import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
+import Autoplay from "embla-carousel-autoplay";
+import { formatDistanceToNow } from 'date-fns';
 
 const categories = ['All', 'Electronics', 'Fashion', 'Home', 'Books', 'Sports', 'Tools', 'Hobbies', 'Other'];
 const conditions = ['All', 'New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
@@ -51,12 +54,27 @@ export default function ItemsPage() {
 
   const isLoading = itemsLoading || usersLoading;
 
+  const [timeSinceMap, setTimeSinceMap] = useState<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    if (items) {
+      const newMap = new Map();
+      items.forEach(item => {
+        if (item.createdAt) {
+          newMap.set(item.id, formatDistanceToNow(item.createdAt.toDate(), { addSuffix: true }));
+        }
+      });
+      setTimeSinceMap(newMap);
+    }
+  }, [items]);
+  
+
   const featuredItems = useMemo(() => {
     if (!items) return [];
     return items
       .filter(item => item.status === 'available' && item.createdAt)
       .sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate())
-      .slice(0, 4);
+      .slice(0, 10);
   }, [items]);
   
   const filteredAndSortedItems = useMemo(() => {
@@ -125,24 +143,45 @@ export default function ItemsPage() {
               <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl text-foreground">Recently Listed Items</h2>
               <p className="text-muted-foreground md:text-xl/relaxed">Find your next treasure. New items are added every day.</p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
-              {isLoading ? (
-                 Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="space-y-2">
-                    <Skeleton className="h-48 w-full" />
-                    <Skeleton className="h-6 w-3/4" />
-                    <div className="flex justify-between">
-                      <Skeleton className="h-5 w-20" />
-                      <Skeleton className="h-5 w-24" />
-                    </div>
-                  </div>
-                ))
-              ) : (
-                featuredItems && featuredItems.map(item => (
-                  <ItemCard key={item.id} item={item} />
-                ))
-              )}
-            </div>
+            <Carousel 
+              opts={{
+                align: "start",
+                loop: true,
+              }}
+              plugins={[
+                Autoplay({
+                  delay: 3000,
+                  stopOnInteraction: true,
+                  stopOnMouseEnter: true,
+                }),
+              ]}
+              className="w-full mt-12"
+            >
+              <CarouselContent>
+                 {isLoading ? (
+                   Array.from({ length: 5 }).map((_, i) => (
+                    <CarouselItem key={i} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/4">
+                       <div className="space-y-2 p-1">
+                          <Skeleton className="h-60 w-full rounded-2xl" />
+                          <Skeleton className="h-6 w-3/4" />
+                          <div className="flex justify-between">
+                            <Skeleton className="h-5 w-20" />
+                            <Skeleton className="h-5 w-24" />
+                          </div>
+                        </div>
+                    </CarouselItem>
+                  ))
+                ) : (
+                  featuredItems.map(item => (
+                    <CarouselItem key={item.id} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/4">
+                      <div className="p-1">
+                        <ItemCard item={item} postedAt={timeSinceMap.get(item.id)} />
+                      </div>
+                    </CarouselItem>
+                  ))
+                )}
+              </CarouselContent>
+            </Carousel>
           </div>
         </section>
 
@@ -237,7 +276,7 @@ export default function ItemsPage() {
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {filteredAndSortedItems.map(item => (
-              <ItemCard key={item.id} item={item} />
+              <ItemCard key={item.id} item={item} postedAt={timeSinceMap.get(item.id)} />
             ))}
           </div>
           {filteredAndSortedItems.length === 0 && (
