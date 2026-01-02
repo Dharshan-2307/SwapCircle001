@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { FirestorePermissionError } from "@/firebase/errors";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { cn } from "@/lib/utils";
 
 export default function InboxPage() {
     const { user, isUserLoading } = useUser();
@@ -162,8 +163,12 @@ export default function InboxPage() {
 
 
     return (
-        <div className="h-[calc(100vh-4rem)] flex">
-            <aside className="w-1/3 border-r overflow-y-auto">
+        <div className="h-[calc(100vh-5rem)] flex md:grid md:grid-cols-3">
+            {/* Sidebar for trades list - hidden on mobile when a convo is active */}
+            <aside className={cn(
+                "w-full md:w-auto md:col-span-1 md:flex flex-col border-r overflow-y-auto transition-transform duration-300 ease-in-out",
+                selectedTradeId ? "-translate-x-full md:translate-x-0" : "translate-x-0"
+            )}>
                 <div className="p-4">
                     <h1 className="text-2xl font-bold">Inbox</h1>
                 </div>
@@ -204,7 +209,12 @@ export default function InboxPage() {
                     </TabsContent>
                 </Tabs>
             </aside>
-            <main className="w-2/3 flex flex-col">
+            
+            {/* Conversation view - positioned absolutely for mobile overlay */}
+            <main className={cn(
+                "absolute inset-0 bg-background md:static md:col-span-2 flex flex-col transition-transform duration-300 ease-in-out",
+                selectedTradeId ? "translate-x-0" : "translate-x-full md:translate-x-0"
+            )}>
                 {selectedTrade ? (
                     <ConversationView 
                         trade={selectedTrade as Trade} 
@@ -214,7 +224,7 @@ export default function InboxPage() {
                         onClose={handleCloseConversation}
                     />
                 ) : (
-                    <div className="flex-1 flex items-center justify-center text-muted-foreground">
+                    <div className="hidden md:flex flex-1 items-center justify-center text-muted-foreground">
                         {tradesLoading ? <p>Loading...</p> : <p>Select a trade to view the conversation.</p>}
                     </div>
                 )}
@@ -226,8 +236,8 @@ export default function InboxPage() {
 
 function InboxSkeleton() {
     return (
-        <div className="h-[calc(100vh-4rem)] flex animate-pulse">
-            <aside className="w-1/3 border-r p-4 space-y-4">
+        <div className="h-[calc(100vh-5rem)] flex animate-pulse">
+            <aside className="w-full md:w-1/3 border-r p-4 space-y-4">
                 <Skeleton className="h-8 w-1/2" />
                 <div className="grid grid-cols-4 gap-2">
                     <Skeleton className="h-10 w-full" />
@@ -237,7 +247,7 @@ function InboxSkeleton() {
                 </div>
                 <TradeListSkeleton />
             </aside>
-            <main className="w-2/3 flex items-center justify-center">
+            <main className="hidden md:flex w-2/3 items-center justify-center">
                  <p className="text-muted-foreground">Loading trades...</p>
             </main>
         </div>

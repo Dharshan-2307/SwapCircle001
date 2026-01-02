@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer, X, MoreVertical, ShieldAlert, UserX, Ban } from "lucide-react";
+import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer, X, MoreVertical, ShieldAlert, UserX, Ban, ArrowLeft } from "lucide-react";
 import { useFirestore, useCollection, useDoc } from "@/firebase";
 import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc, arrayUnion } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
@@ -400,9 +400,13 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 isBlocked={haveIBlocked}
             />
             <div className="flex flex-col h-full">
-                <header className="p-4 border-b space-y-4">
+                <header className="p-4 border-b space-y-4 shrink-0">
                      <Card className="relative">
                         <div className="absolute top-2 right-2 flex items-center gap-1">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 md:hidden" onClick={onClose}>
+                                <ArrowLeft className="h-5 w-5" />
+                                <span className="sr-only">Back</span>
+                            </Button>
                              <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -424,12 +428,12 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 hidden md:inline-flex" onClick={onClose}>
                                 <X className="h-5 w-5" />
                                 <span className="sr-only">Close</span>
                             </Button>
                         </div>
-                        <CardHeader className="p-4 pr-10">
+                        <CardHeader className="p-4 pr-20">
                            <div className="flex justify-between items-start">
                                 <div>
                                     <CardTitle className="capitalize">{trade.tradeType} Trade with {otherUser.username}</CardTitle>
@@ -483,7 +487,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     </div>
                 </ScrollArea>
                 
-                <footer className="p-4 border-t">
+                <footer className="p-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm">
                     {isChatEnabled ? (
                         <div className="flex items-center gap-2">
                             <Input 
