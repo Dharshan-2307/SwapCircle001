@@ -1,3 +1,4 @@
+
 import type {Config} from 'tailwindcss';
 
 const defaultTheme = require("tailwindcss/defaultTheme");
@@ -119,8 +120,8 @@ export default {
           '100%': { opacity: '1', transform: 'translateX(0)' },
         },
         'glow-pulse': {
-          '0%, 100%': { boxShadow: '0 0 20px rgba(212, 175, 55, 0.2)' },
-          '50%': { boxShadow: '0 0 35px rgba(212, 175, 55, 0.4)' },
+          '0%, 100%': { boxShadow: '0 0 20px hsl(var(--primary) / 0.2)' },
+          '50%': { boxShadow: '0 0 35px hsl(var(--primary) / 0.4)' },
         }
       },
       animation: {
@@ -141,5 +142,3 @@ export default {
     addVariablesForColors,
   ],
 } satisfies Config;
-
-    

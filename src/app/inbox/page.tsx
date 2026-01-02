@@ -163,11 +163,11 @@ export default function InboxPage() {
 
 
     return (
-        <div className="h-[calc(100vh-5rem)] max-h-[calc(100vh-5rem)] flex md:grid md:grid-cols-3">
+        <div className="h-[calc(100vh-5rem)] flex md:grid md:grid-cols-3">
             {/* Sidebar for trades list - hidden on mobile when a convo is active */}
             <aside className={cn(
                 "w-full md:w-auto md:col-span-1 md:flex flex-col border-r overflow-y-auto transition-transform duration-300 ease-in-out",
-                selectedTradeId ? "-translate-x-full md:translate-x-0" : "translate-x-0"
+                selectedTradeId ? "hidden md:flex" : "flex"
             )}>
                 <div className="p-4">
                     <h1 className="text-2xl font-bold">Inbox</h1>
@@ -210,10 +210,10 @@ export default function InboxPage() {
                 </Tabs>
             </aside>
             
-            {/* Conversation view - positioned absolutely for mobile overlay */}
+            {/* Conversation view - hidden on mobile unless a convo is active */}
             <main className={cn(
-                "absolute inset-0 bg-background md:static md:col-span-2 flex flex-col transition-transform duration-300 ease-in-out",
-                selectedTradeId ? "translate-x-0" : "translate-x-full md:translate-x-0"
+                "md:col-span-2 flex-col",
+                selectedTradeId ? "flex" : "hidden md:flex"
             )}>
                 {selectedTrade ? (
                     <ConversationView 
@@ -224,7 +224,7 @@ export default function InboxPage() {
                         onClose={handleCloseConversation}
                     />
                 ) : (
-                    <div className="hidden md:flex flex-1 items-center justify-center text-muted-foreground">
+                    <div className="flex-1 items-center justify-center text-muted-foreground hidden md:flex">
                         {tradesLoading ? <p>Loading...</p> : <p>Select a trade to view the conversation.</p>}
                     </div>
                 )}
@@ -269,5 +269,3 @@ function TradeListSkeleton() {
         </div>
     );
 }
-
-    

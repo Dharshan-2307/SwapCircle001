@@ -19,7 +19,7 @@ body {
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
 
-    --primary: 205 90% 55%; /* Sky Blue */
+    --primary: 336 100% 50%; /* #FF007A Deep Pink */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 240 4.8% 95.9%;
@@ -28,15 +28,15 @@ body {
     --muted: 240 4.8% 95.9%;
     --muted-foreground: 240 3.8% 46.1%;
 
-    --accent: 205 90% 55%; /* Sky Blue */
-    --accent-foreground: 240 10% 3.9%;
+    --accent: 336 100% 50%; /* Deep Pink */
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
-    --ring: 205 90% 55%; /* Sky Blue */
+    --ring: 336 100% 50%; /* Deep Pink */
 
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
@@ -62,7 +62,7 @@ body {
     --popover: 240 4% 10%; /* Fallback for popovers */
     --popover-foreground: 240 5% 95%;
 
-    --primary: 205 90% 55%; /* Sky Blue */
+    --primary: 336 100% 50%; /* #FF007A Deep Pink (Universal) */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 240 3.7% 15.9%;
@@ -71,7 +71,7 @@ body {
     --muted: 240 3.7% 15.9%;
     --muted-foreground: 240 5% 64.9%;
 
-    --accent: 205 90% 55%; /* Sky Blue */
+    --accent: 336 100% 50%; /* Deep Pink (Universal) */
     --accent-foreground: 0 0% 100%; 
 
     --destructive: 0 62.8% 30.6%;
@@ -79,7 +79,7 @@ body {
 
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
-    --ring: 205 90% 55%; /* Sky Blue */
+    --ring: 336 100% 50%; /* Deep Pink (Universal) */
 
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
@@ -377,7 +377,7 @@ body {
 .menu {
   display: flex;
   width: 100%;
-  background-image: linear-gradient(45deg, #0ea5e9, #38bdf8); /* Sky blue gradient */
+  background-image: linear-gradient(45deg, hsl(var(--primary)), hsl(var(--primary) / 0.7));
   backdrop-filter: blur(16px);
   padding: 0.25rem 0.75rem;
   padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
@@ -427,5 +427,3 @@ body {
   20% { transform: translateY(-4px); }
   50% { transform: translateY(0); }
 }
-
-    
