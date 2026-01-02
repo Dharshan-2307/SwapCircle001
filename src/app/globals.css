@@ -168,3 +168,41 @@ body {
     opacity: 0.5;
     transform: scale(0.95);
 }
+
+.menu {
+  display: flex;
+  width: 100%;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0.5rem;
+  background-color: hsl(var(--card));
+  border-top: 1px solid hsl(var(--border));
+}
+
+.menu-item {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background-color: transparent;
+  border: none;
+  color: hsl(var(--muted-foreground));
+}
+
+.menu-item.active {
+  background-color: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+}
+
+.menu-item:hover:not(.active) {
+  background-color: hsl(var(--accent));
+}
+
+.menu-icon {
+  width: 24px;
+  height: 24px;
+}
