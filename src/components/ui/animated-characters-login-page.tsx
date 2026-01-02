@@ -602,7 +602,11 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
             <h1 className="text-3xl font-bold tracking-tight mb-2">
               {pageType === 'login' ? 'Welcome back!' : 'Join SwapCircle'}
             </h1>
-            <p className="text-muted-foreground text-sm">Please enter your details</p>
+            <p className="text-muted-foreground text-sm">
+                {pageType === 'login' 
+                    ? "Sign in to continue your swapping adventure." 
+                    : "Create your account in under 30 seconds."}
+            </p>
           </div>
 
           <form onSubmit={pageType === 'login' ? handleLogin : handleSignUp} className="space-y-5">
@@ -659,7 +663,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
                 </button>
               </div>
                 {pageType === 'signup' && password.length > 0 && (
-                    <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-muted rounded-full overflow-hidden mt-2">
                         <div
                             className={`h-full rounded-full transition-all duration-300 ${getStrengthBarColorClass()}`}
                             style={{ width: `${(passwordStrength / 4) * 100}%` }}
