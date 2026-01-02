@@ -3,8 +3,6 @@
 import { useOnView } from "@/hooks/use-on-view";
 import { List, Search, ArrowRightLeft, CheckCircle } from "lucide-react";
 import React from "react";
-import { MovingBorder, Button as MovingBorderButton } from "./ui/moving-border";
-
 
 export default function HowItWorks() {
   const setHeadingRef = useOnView((el) => {
@@ -64,20 +62,12 @@ const StepCard = ({ index, icon: Icon, title, description }: { index: number, ic
     });
 
   return (
-     <div ref={cardRef} className="opacity-0">
-        <MovingBorderButton
-            borderRadius="1rem"
-            className="bg-card text-card-foreground border-slate-800 h-full w-full"
-            containerClassName="h-full w-full"
-        >
-            <div className="flex flex-col p-6 h-full text-left items-start">
-                <div className="flex items-center justify-center h-16 w-16 mb-4 rounded-full bg-primary/10 text-primary">
-                    <Icon className="h-8 w-8" />
-                </div>
-                <h3 className="text-xl font-bold mb-2">{title}</h3>
-                <p className="text-muted-foreground text-sm flex-1">{description}</p>
-            </div>
-        </MovingBorderButton>
+     <div ref={cardRef} className="opacity-0 holographic-card">
+        <div className="flex items-center justify-center h-16 w-16 mb-4 rounded-full bg-primary/10 text-primary z-10">
+            <Icon className="h-8 w-8" />
+        </div>
+        <h3 className="holographic-card-title">{title}</h3>
+        <p className="text-muted-foreground text-sm flex-1 z-10 mt-2">{description}</p>
      </div>
   )
 }
