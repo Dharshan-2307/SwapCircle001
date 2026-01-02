@@ -389,7 +389,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
                 left: '70px',
                 width: '180px',
                 height: (isTyping || (password.length > 0 && !showPassword)) ? '440px' : '400px',
-                backgroundColor: '#6C3FF5',
+                backgroundColor: '#A78BFA', /* Light Purple */
                 borderRadius: '10px 10px 0 0',
                 zIndex: 1,
                 transform: (password.length > 0 && showPassword)
@@ -437,7 +437,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
                 left: '240px',
                 width: '120px',
                 height: '310px',
-                backgroundColor: '#2D2D2D',
+                backgroundColor: '#3B82F6', /* Blue */
                 borderRadius: '8px 8px 0 0',
                 zIndex: 2,
                 transform: (password.length > 0 && showPassword)
@@ -488,7 +488,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
                 width: '240px',
                 height: '200px',
                 zIndex: 3,
-                backgroundColor: '#FF9B6B',
+                backgroundColor: '#FDBA74', /* Light Orange */
                 borderRadius: '120px 120px 0 0',
                 transform: (password.length > 0 && showPassword) ? `skewX(0deg)` : `skewX(${orangePos.bodySkew || 0}deg)`,
                 transformOrigin: 'bottom center',
@@ -512,7 +512,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
                 left: '310px',
                 width: '140px',
                 height: '230px',
-                backgroundColor: '#E8D754',
+                backgroundColor: '#6EE7B7', /* Light Green */
                 borderRadius: '70px 70px 0 0',
                 zIndex: 4,
                 transform: (password.length > 0 && showPassword) ? `skewX(0deg)` : `skewX(${yellowPos.bodySkew || 0}deg)`,

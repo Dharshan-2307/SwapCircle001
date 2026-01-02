@@ -34,7 +34,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="text-primary dark:text-cyan-400 inline-block"
+            className="text-primary dark:text-sky-400 inline-block"
           >
             {titles[titleIndex]}
           </motion.span>
@@ -53,3 +53,5 @@ export function Hero() {
     </div>
   )
 }
+
+    
