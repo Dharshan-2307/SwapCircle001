@@ -132,7 +132,7 @@ export default function MyItemsPage() {
   const sortedItems = myItems?.sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
 
   return (
-    <div className="container mx-auto py-12 px-4 md:px-6 scroll-snap-align-start">
+    <div className="container mx-auto py-12 px-4 md:px-6">
       <div className="space-y-4 mb-8">
         <h1 className="text-4xl font-bold tracking-tight">My Items</h1>
         <p className="text-muted-foreground text-lg">Manage items you've listed and saved.</p>
