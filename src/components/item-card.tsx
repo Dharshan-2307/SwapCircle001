@@ -27,7 +27,7 @@ const ItemCard = React.memo(function ItemCard({ item, postedAt }: ItemCardProps)
     <Card className="overflow-hidden group transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-card/90 backdrop-blur-sm rounded-2xl">
       <CardContent className="p-0">
         <div className="relative">
-          <Link href={`/items/${item.id}`} className="block">
+          <Link href={`/items/${item.id}`} className="block overflow-hidden">
             <Image
               src={imageUrl}
               alt={item.name}
@@ -38,7 +38,7 @@ const ItemCard = React.memo(function ItemCard({ item, postedAt }: ItemCardProps)
               placeholder="blur"
               blurDataURL={blurDataURL}
             />
-             <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-black/60 to-transparent" />
+             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-80 group-hover:opacity-100 transition-opacity duration-300" />
              {postedAt && (
                 <Badge variant="secondary" className="absolute top-2 left-2 flex items-center gap-1">
                     <Clock className="h-3 w-3" />
