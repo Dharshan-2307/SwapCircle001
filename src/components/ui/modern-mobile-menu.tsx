@@ -37,7 +37,10 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items }) => {
   const router = useRouter();
   const pathname = usePathname();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [clickedIndex, setClickedIndex] = useState<number | null>(null);
   const [isPending, startTransition] = useTransition();
+  const menuRef = useRef<HTMLElement>(null);
+
 
   const finalItems = useMemo(() => {
      const isValid = items && Array.isArray(items) && items.length >= 2 && items.length <= 5;
@@ -64,28 +67,51 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items }) => {
         setActiveIndex(pathname === '/' ? 0 : -1);
     }
   }, [pathname, finalItems]);
+  
+  useEffect(() => {
+      const handleClickOutside = (event: MouseEvent) => {
+          if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+              setClickedIndex(null);
+          }
+      };
+
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => {
+          document.removeEventListener('mousedown', handleClickOutside);
+      };
+  }, [menuRef]);
 
   const handleItemClick = (index: number, href: string) => {
-    setActiveIndex(index);
-    startTransition(() => {
-      router.push(href);
-    });
+    if (clickedIndex === index) {
+      // If already active, navigate
+      startTransition(() => {
+        router.push(href);
+      });
+    } else {
+      // If not active, just expand it
+      setClickedIndex(index);
+    }
   };
 
   return (
-    <nav className={cn("menu", isPending && "opacity-70")} role="navigation">
+    <nav className={cn("menu", isPending && "opacity-70")} role="navigation" ref={menuRef}>
       {finalItems.map((item, index) => {
-        const isActive = index === activeIndex;
+        const isRouteActive = index === activeIndex;
+        const isClickedActive = index === clickedIndex;
         const IconComponent = iconMap[item.icon] || Home;
 
         return (
           <button
             key={item.label}
-            className={cn('menu-item', { 'active': isActive })}
+            className={cn('menu-item', { 
+                'route-active': isRouteActive,
+                'active': isClickedActive 
+            })}
             onClick={() => handleItemClick(index, item.href)}
             title={item.label}
           >
             <IconComponent className="menu-icon" />
+            <span className="menu-title">{item.label}</span>
           </button>
         );
       })}
