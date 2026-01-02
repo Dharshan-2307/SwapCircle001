@@ -5,14 +5,13 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Repeat, LogOut, User as UserIcon } from 'lucide-react';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  DropdownMenuGroup,
-} from "@/components/ui/dropdown-menu"
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetClose,
+} from "@/components/ui/sheet"
 import { useUser, useAuth, useDoc, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -23,6 +22,7 @@ import { UserProfile } from '@/lib/types';
 import { doc } from 'firebase/firestore';
 import { ThemeToggle } from '../ui/theme-toggle';
 import BackButton from './back-button';
+import { Separator } from '../ui/separator';
 
 
 const Logo = () => (
@@ -81,35 +81,41 @@ const Header = () => {
             <>
               <ThemeToggle />
               <Notifications />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
+              <Sheet>
+                <SheetTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={userProfile?.profilePictureUrl || user.photoURL || undefined} alt={userProfile?.username || user.displayName || 'User'} />
                       <AvatarFallback>{getAvatarFallback(userProfile?.username || user.displayName)}</AvatarFallback>
                     </Avatar>
                   </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56 bg-popover text-popover-foreground border-border" align="end" forceMount>
-                  <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-1">
+                </SheetTrigger>
+                <SheetContent className="w-[300px] sm:w-[400px] bg-popover text-popover-foreground border-border">
+                  <SheetHeader>
+                    <SheetTitle>My Account</SheetTitle>
+                  </SheetHeader>
+                  <div className="py-4">
+                     <div className="flex flex-col space-y-1 font-normal mb-4">
                       <p className="text-sm font-medium leading-none">{userProfile?.username || user.displayName}</p>
                       <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
                     </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                   <DropdownMenuGroup>
-                    <DropdownMenuItem asChild className="focus:bg-accent focus:text-accent-foreground">
-                        <Link href={`/profile/${user.uid}`} className="flex items-center"><UserIcon className="mr-2 h-4 w-4" /> Profile</Link>
-                    </DropdownMenuItem>
-                   </DropdownMenuGroup>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className="focus:bg-accent focus:text-accent-foreground flex items-center">
-                    <LogOut className="mr-2 h-4 w-4" />
-                    Log out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <Separator />
+                    <div className="flex flex-col gap-2 mt-4">
+                       <SheetClose asChild>
+                         <Button variant="ghost" className="justify-start" asChild>
+                            <Link href={`/profile/${user.uid}`} className="flex items-center"><UserIcon className="mr-2 h-4 w-4" /> Profile</Link>
+                          </Button>
+                       </SheetClose>
+                       <SheetClose asChild>
+                          <Button variant="ghost" onClick={handleLogout} className="justify-start flex items-center">
+                            <LogOut className="mr-2 h-4 w-4" />
+                            Log out
+                          </Button>
+                       </SheetClose>
+                    </div>
+                  </div>
+                </SheetContent>
+              </Sheet>
             </>
           ) : (
             <div className="flex items-center gap-2">
