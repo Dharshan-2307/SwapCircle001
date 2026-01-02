@@ -16,6 +16,20 @@ type ItemCardProps = {
   postedAt?: string;
 };
 
+const getConditionClass = (condition: string) => {
+    switch (condition) {
+        case 'New':
+        case 'Used - Like New':
+            return 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-700';
+        case 'Used - Good':
+            return 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-sky-900/50 dark:text-sky-300 dark:border-sky-700';
+        case 'Used - Fair':
+            return 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 dark:border-yellow-700';
+        default:
+            return 'bg-secondary text-secondary-foreground border-border';
+    }
+};
+
 const ItemCard = React.memo(function ItemCard({ item, postedAt }: ItemCardProps) {
   const { user } = useUser();
   const blurDataURL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mOM+P/9HwAE/gJ/wG0eRgAAAABJRU5ErkJggg==';
@@ -53,15 +67,19 @@ const ItemCard = React.memo(function ItemCard({ item, postedAt }: ItemCardProps)
           )}
         </div>
         <div className="p-4 space-y-3">
-          <h3 className="font-semibold text-lg truncate text-card-foreground">{item.name}</h3>
+          <h3 className="font-bold text-lg leading-tight truncate text-card-foreground">{item.name}</h3>
+          
           <div className="flex justify-between items-center text-sm">
-            <Badge variant="outline">{item.condition}</Badge>
-            <div className="flex items-center gap-1 text-muted-foreground">
-                <MapPin className="h-4 w-4"/>
-                <span className="truncate">{item.location}</span>
-            </div>
+            <p className="text-muted-foreground text-xs truncate">{item.category}</p>
+            <Badge className={cn("text-xs", getConditionClass(item.condition))}>{item.condition}</Badge>
           </div>
-           <div className="text-xs text-muted-foreground pt-2 border-t border-border">
+
+          <div className="flex items-center gap-1 text-muted-foreground text-xs pt-2 border-t border-border">
+                <MapPin className="h-3.5 w-3.5"/>
+                <span className="truncate">{item.location}</span>
+          </div>
+
+           <div className="text-xs text-muted-foreground">
               Trade: <span className="font-medium text-foreground capitalize">{item.tradePreference}</span>
               {item.tradePreference === 'temporary' && ` (${item.loanDurationDays} days)`}
             </div>
