@@ -135,7 +135,7 @@ export default function ItemsPage() {
   }, []);
 
   return (
-    <div className="container mx-auto py-12 px-4 md:px-6">
+    <div className="container mx-auto py-12 px-4 md:px-6 scroll-snap-align-start">
       {/* Featured Items Section */}
         <section className="py-12">
           <div className="container mx-auto px-4 md:px-6">
