@@ -645,7 +645,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
 
           <div className="mt-6">
             <Button onClick={handleGoogleSignIn} variant="outline" className="w-full h-12 bg-background border-border/60 hover:bg-accent" type="button">
-              <Mail className="mr-2 size-5" />
+              <svg className="mr-2 size-5" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 381.5 512 244 512 111.3 512 0 398.5 0 256S111.3 0 244 0c69.8 0 130.8 28.5 173.4 72.6l-65.7 64.2C335.5 113.5 293.1 88 244 88c-88.8 0-160.1 72.3-160.1 161.4s71.3 161.4 160.1 161.4c100.2 0 138-70.4 142.8-107.4H244V261.8h244z"></path></svg>
               {pageType === 'login' ? "Log in with Google" : "Sign up with Google"}
             </Button>
           </div>
