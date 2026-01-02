@@ -12,6 +12,7 @@ import Header from '@/components/layout/header';
 import ConditionalFooter from '@/components/layout/conditional-footer';
 import { useScrollDirection } from '@/hooks/use-scroll-direction';
 import { cn } from '@/lib/utils';
+import { usePathname } from 'next/navigation';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -37,10 +38,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const scrollDirection = useScrollDirection();
+  const pathname = usePathname();
+
+  const authRoutes = ['/login', '/signup', '/forgot-password'];
+  const showNav = !authRoutes.includes(pathname);
+
 
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
-      <body className={`${inter.variable} font-body antialiased h-full flex flex-col bg-slate-50 dark:bg-slate-900 transition-colors duration-500 pb-24 sm:pb-28`} suppressHydrationWarning>
+      <body className={cn(
+        `${inter.variable} font-body antialiased h-full flex flex-col bg-slate-50 dark:bg-slate-900 transition-colors duration-500`,
+        showNav && "pb-24 sm:pb-28"
+      )} suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
@@ -52,12 +61,14 @@ export default function RootLayout({
             <main className="flex-1">
               {children}
             </main>
-            <div className={cn(
-              "fixed bottom-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out",
-              scrollDirection === 'down' ? 'translate-y-full' : 'translate-y-0'
-            )}>
-              <InteractiveMenu items={navItems} />
-            </div>
+            {showNav && (
+              <div className={cn(
+                "fixed bottom-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out",
+                scrollDirection === 'down' ? 'translate-y-full' : 'translate-y-0'
+              )}>
+                <InteractiveMenu items={navItems} />
+              </div>
+            )}
             <ConditionalFooter />
             <Toaster />
           </FirebaseClientProvider>
