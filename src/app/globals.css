@@ -10,46 +10,46 @@ body {
 
 @layer base {
   :root {
-    --background: 0 0% 100%; /* Pure White */
-    --foreground: 240 10% 3.9%;
+    --background: 240 6% 10%; /* Fallback for light theme - will be white */
+    --foreground: 240 5% 95%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card: 240 4% 15%;
+    --card-foreground: 240 5% 95%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
+    --popover: 240 4% 10%;
+    --popover-foreground: 240 5% 95%;
 
-    --primary: 336 100% 50%; /* #FF007A Deep Pink */
+    /* Universal Pink for both themes */
+    --primary: 336 82% 51%; /* #E91E63 */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 240 5% 95%;
 
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
 
-    --accent: 336 100% 50%; /* Deep Pink */
-    --accent-foreground: 0 0% 100%;
+    /* Universal Pink for both themes */
+    --accent: 336 82% 51%;
+    --accent-foreground: 0 0% 100%; 
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 85.7% 97.3%;
 
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 336 100% 50%; /* Deep Pink */
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 336 82% 51%; /* #E91E63 */
 
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    
-    --radius: 0.5rem;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
 
-    --component-inactive-color: 240 3.8% 46.1%;
-    --component-bg: 0 0% 100%;
-    --component-active-bg: 240 4.8% 95.9%;
-    --component-active-color-default: 240 5.9% 10%;
+    --component-inactive-color: 240 5% 64.9%;
+    --component-bg: 240 10% 3.9%;
+    --component-active-bg: 240 3.7% 15.9%;
+    --component-active-color-default: 0 0% 98%;
   }
 
   .dark {
@@ -62,7 +62,7 @@ body {
     --popover: 240 4% 10%; /* Fallback for popovers */
     --popover-foreground: 240 5% 95%;
 
-    --primary: 336 100% 50%; /* #FF007A Deep Pink (Universal) */
+    --primary: 336 82% 51%; /* #E91E63 (Universal) */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 240 3.7% 15.9%;
@@ -71,7 +71,7 @@ body {
     --muted: 240 3.7% 15.9%;
     --muted-foreground: 240 5% 64.9%;
 
-    --accent: 336 100% 50%; /* Deep Pink (Universal) */
+    --accent: 336 82% 51%; /* #E91E63 (Universal) */
     --accent-foreground: 0 0% 100%; 
 
     --destructive: 0 62.8% 30.6%;
@@ -79,7 +79,7 @@ body {
 
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
-    --ring: 336 100% 50%; /* Deep Pink (Universal) */
+    --ring: 336 82% 51%; /* #E91E63 (Universal) */
 
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
@@ -371,13 +371,43 @@ body {
     transform: rotate(-35deg) translate(20%, 20%); /* Sweeping light effect */
   }
 
+  .hover-underline {
+    position: relative;
+    display: inline-block;
+  }
+ 
+  .hover-underline::after, .hover-underline::before {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(to right, hsl(var(--primary)), #94a3b8); /* Pink to Silver */
+    bottom: -5px;
+    left: 0;
+    transform: scaleX(0);
+    transition: transform 0.4s ease-out;
+  }
+  
+  .hover-underline::after {
+    transform-origin: right;
+  }
+
+  .hover-underline::before {
+    top: -5px;
+    transform-origin: left;
+  }
+ 
+  .hover-underline:hover::after, .hover-underline:hover::before {
+    transform: scaleX(1);
+  }
+
 }
 
 /* Modern Mobile Menu Styles */
 .menu {
   display: flex;
   width: 100%;
-  background-image: linear-gradient(45deg, hsl(var(--primary)), hsl(var(--primary) / 0.7));
+  background-image: linear-gradient(45deg, hsl(var(--primary)), #e91e63);
   backdrop-filter: blur(16px);
   padding: 0.25rem 0.75rem;
   padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));

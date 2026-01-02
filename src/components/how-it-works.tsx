@@ -41,7 +41,7 @@ export default function HowItWorks() {
           ref={setHeadingRef}
           className="space-y-4 text-center mb-12 opacity-0"
         >
-          <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl text-foreground">How It Works</h2>
+          <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl text-foreground hover-underline">How It Works</h2>
           <p className="md:text-xl/relaxed text-muted-foreground">Swapping made simple in four easy steps.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
