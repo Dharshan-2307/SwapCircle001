@@ -295,8 +295,8 @@ body {
   width: 100%;
   background-color: hsla(var(--component-bg) / 0.8);
   backdrop-filter: blur(12px);
-  padding: 0.75rem;
-  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  padding: 0.5rem 0.75rem;
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
   border-top-left-radius: 2rem;
   border-top-right-radius: 2rem;
   box-shadow: 0 -10px 30px -5px rgba(0, 0, 0, 0.1);
