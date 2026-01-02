@@ -118,14 +118,22 @@ export default {
           '0%': { opacity: '0', transform: 'translateX(20px)' },
           '100%': { opacity: '1', transform: 'translateX(0)' },
         },
+        'glow-pulse': {
+          '0%, 100%': { boxShadow: '0 0 20px rgba(212, 175, 55, 0.2)' },
+          '50%': { boxShadow: '0 0 35px rgba(212, 175, 55, 0.4)' },
+        }
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
-        'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
-        'fade-in-left': 'fade-in-left 0.5s ease-out forwards',
-        'fade-in-right': 'fade-in-right 0.5s ease-out forwards',
+        'fade-in-up': 'fade-in-up 0.5s cubic-bezier(0.23, 1, 0.32, 1)',
+        'fade-in-left': 'fade-in-left 0.5s cubic-bezier(0.23, 1, 0.32, 1)',
+        'fade-in-right': 'fade-in-right 0.5s cubic-bezier(0.23, 1, 0.32, 1)',
+        'glow-pulse': 'glow-pulse 3s infinite ease-in-out',
       },
+      transitionTimingFunction: {
+        'springy': 'cubic-bezier(0.23, 1, 0.32, 1)',
+      }
     },
   },
   plugins: [
@@ -133,3 +141,5 @@ export default {
     addVariablesForColors,
   ],
 } satisfies Config;
+
+    
