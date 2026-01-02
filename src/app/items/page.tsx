@@ -260,7 +260,7 @@ export default function ItemsPage() {
 
       {/* Items Grid */}
       {isLoading ? (
-         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="space-y-2">
               <Skeleton className="h-48 w-full" />
@@ -274,7 +274,7 @@ export default function ItemsPage() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
             {filteredAndSortedItems.map(item => (
               <ItemCard key={item.id} item={item} postedAt={timeSinceMap.get(item.id)} />
             ))}

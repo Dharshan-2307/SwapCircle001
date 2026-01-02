@@ -126,7 +126,7 @@ body {
   padding: 20px;
   position: relative;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: 28px;
   transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
   height: 100%;
@@ -293,4 +293,3 @@ body {
 .condition-badge-warning {
     @apply bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 dark:border-yellow-700;
 }
-

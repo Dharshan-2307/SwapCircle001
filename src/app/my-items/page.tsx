@@ -135,7 +135,7 @@ export default function MyItemsPage() {
             </TabsList>
             <TabsContent value="listed" className="mt-6">
                 {sortedItems && sortedItems.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
                         {sortedItems.map(item => (
                             <Card key={item.id} className="flex flex-col bg-card/90 backdrop-blur-sm">
                             <CardContent className="p-0">
@@ -205,7 +205,7 @@ export default function MyItemsPage() {
             </TabsContent>
             <TabsContent value="saved" className="mt-6">
                  {savedItems && savedItems.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
                        {savedItems.map(item => (
                            <ItemCard key={item.id} item={item} />
                        ))}
@@ -239,7 +239,7 @@ function MyItemsSkeleton() {
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
         </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
         {Array.from({ length: 4 }).map((_, i) => (
           <Card key={i}>
             <CardContent className="p-0">
