@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useOptimistic } from 'react';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, updateDoc, arrayUnion, arrayRemove, getDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,12 @@ export default function SaveItemButton({ itemId }: SaveItemButtonProps) {
   const [isSaved, setIsSaved] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Optimistic state
+  const [optimisticIsSaved, setOptimisticIsSaved] = useOptimistic(
+    isSaved,
+    (currentState, optimisticValue: boolean) => optimisticValue
+  );
+
   useEffect(() => {
     const checkIfSaved = async () => {
       if (!user || !firestore) {
@@ -31,7 +37,8 @@ export default function SaveItemButton({ itemId }: SaveItemButtonProps) {
         const userSnap = await getDoc(userRef);
         if (userSnap.exists()) {
           const userData = userSnap.data() as UserProfile;
-          setIsSaved(userData.savedItems?.includes(itemId) || false);
+          const saved = userData.savedItems?.includes(itemId) || false;
+          setIsSaved(saved);
         }
       } catch (error) {
         console.error("Error checking saved status:", error);
@@ -46,7 +53,7 @@ export default function SaveItemButton({ itemId }: SaveItemButtonProps) {
   }, [user, isUserLoading, firestore, itemId]);
 
   const handleToggleSave = async (e: React.MouseEvent) => {
-    e.preventDefault(); // Prevent navigation when clicking the button on a card
+    e.preventDefault(); 
     e.stopPropagation();
 
     if (!user || !firestore) {
@@ -58,23 +65,22 @@ export default function SaveItemButton({ itemId }: SaveItemButtonProps) {
       return;
     }
 
-    setIsLoading(true);
     const userRef = doc(firestore, 'users', user.uid);
+    const newOptimisticState = !isSaved;
+    
+    // Immediately update UI optimistically
+    setOptimisticIsSaved(newOptimisticState);
 
     try {
-      if (isSaved) {
-        await updateDoc(userRef, {
-          savedItems: arrayRemove(itemId),
-        });
-        toast({ title: 'Item removed from your wishlist.' });
-        setIsSaved(false);
-      } else {
-        await updateDoc(userRef, {
-          savedItems: arrayUnion(itemId),
-        });
+      if (newOptimisticState) {
+        await updateDoc(userRef, { savedItems: arrayUnion(itemId) });
         toast({ title: 'Item added to your wishlist!' });
-        setIsSaved(true);
+      } else {
+        await updateDoc(userRef, { savedItems: arrayRemove(itemId) });
+        toast({ title: 'Item removed from your wishlist.' });
       }
+      // Sync real state with optimistic state after successful update
+      setIsSaved(newOptimisticState);
     } catch (error) {
       console.error('Error updating wishlist:', error);
       toast({
@@ -82,8 +88,8 @@ export default function SaveItemButton({ itemId }: SaveItemButtonProps) {
         title: 'Error',
         description: 'Could not update your wishlist. Please try again.',
       });
-    } finally {
-      setIsLoading(false);
+      // On error, revert the optimistic change immediately
+      setOptimisticIsSaved(isSaved); 
     }
   };
 
@@ -102,20 +108,14 @@ export default function SaveItemButton({ itemId }: SaveItemButtonProps) {
       onClick={handleToggleSave}
       disabled={isLoading}
       className="rounded-full bg-black/40 text-white hover:bg-black/60 hover:text-white backdrop-blur-sm"
-      aria-label={isSaved ? 'Unsave item' : 'Save item'}
+      aria-label={optimisticIsSaved ? 'Unsave item' : 'Save item'}
     >
-      {isLoading ? (
-         <div className="w-4 h-4 border-2 border-t-transparent border-white rounded-full animate-spin" />
-      ) : (
-        <Bookmark
-            className={cn(
-            'h-5 w-5 transition-all',
-            isSaved ? 'fill-amber-400 text-amber-400' : 'text-white'
-            )}
-        />
-      )}
+      <Bookmark
+          className={cn(
+          'h-5 w-5 transition-all',
+          optimisticIsSaved ? 'fill-amber-400 text-amber-400' : 'text-white'
+          )}
+      />
     </Button>
   );
 }
-
-    

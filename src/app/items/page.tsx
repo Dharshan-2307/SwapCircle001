@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Search, X } from 'lucide-react';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, limit } from 'firebase/firestore';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMemoFirebase } from '@/firebase/provider';
 import { Item, UserProfile } from '@/lib/types';
@@ -107,14 +107,14 @@ export default function ItemsPage() {
     return filters;
   }, [category, condition, swapType, location, duration]);
   
-  const clearAllFilters = () => {
+  const clearAllFilters = useCallback(() => {
     setSearchTerm('');
     setCategory('All');
     setCondition('All');
     setLocation('');
     setSwapType('All');
     setDuration('All');
-  };
+  }, []);
 
   return (
     <div className="container mx-auto py-12 px-4 md:px-6">

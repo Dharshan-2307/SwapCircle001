@@ -1,3 +1,5 @@
+
+'use client';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
@@ -5,12 +7,13 @@ import { Badge } from '@/components/ui/badge';
 import { Item } from '@/lib/types';
 import SaveItemButton from './save-item-button';
 import { useUser } from '@/firebase';
+import React from 'react';
 
 type ItemCardProps = {
   item: Item;
 };
 
-const ItemCard = ({ item }: ItemCardProps) => {
+const ItemCard = React.memo(function ItemCard({ item }: ItemCardProps) {
   const { user } = useUser();
   const blurDataURL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mOM+P/9HwAE/gJ/wG0eRgAAAABJRU5ErkJggg==';
   
@@ -52,6 +55,6 @@ const ItemCard = ({ item }: ItemCardProps) => {
       </CardContent>
     </Card>
   );
-};
+});
 
 export default ItemCard;
