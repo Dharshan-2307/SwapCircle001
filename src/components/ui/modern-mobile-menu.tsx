@@ -73,25 +73,22 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items }) => {
   };
 
   return (
-    <nav className={cn("flex justify-center w-full", isPending && "opacity-70")} role="navigation">
-      <ul className="menu">
-        {finalItems.map((item, index) => {
-          const isActive = index === activeIndex;
-          const IconComponent = iconMap[item.icon] || Home;
+    <nav className={cn("menu", isPending && "opacity-70")} role="navigation">
+      {finalItems.map((item, index) => {
+        const isActive = index === activeIndex;
+        const IconComponent = iconMap[item.icon] || Home;
 
-          return (
-            <li
-              key={item.label}
-              className={cn('menu__item', { 'active': isActive })}
-              onClick={() => handleItemClick(index, item.href)}
-              title={item.label}
-            >
-              <IconComponent className="menu__icon" size={24} />
-              <span className="menu__text">{item.label}</span>
-            </li>
-          );
-        })}
-      </ul>
+        return (
+          <button
+            key={item.label}
+            className={cn('menu-item', { 'active': isActive })}
+            onClick={() => handleItemClick(index, item.href)}
+            title={item.label}
+          >
+            <IconComponent className="menu-icon" />
+          </button>
+        );
+      })}
     </nav>
   );
 };
