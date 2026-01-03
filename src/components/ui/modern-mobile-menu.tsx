@@ -72,7 +72,7 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items }) => {
 
   const handleItemClick = (href: string) => {
     if (pathname === href) return;
-    showLoader();
+    showLoader(3000); // Show loader with a 3-second timeout
     startTransition(() => {
       router.push(href);
     });
