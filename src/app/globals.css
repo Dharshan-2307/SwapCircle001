@@ -199,39 +199,37 @@ body {
   background-color: transparent;
   border: none;
   color: hsl(var(--muted-foreground));
-  overflow: visible; /* Allow title to show outside */
 }
 
 .menu-item .menu-icon {
   font-size: 1.75em;
-  transition: color 0.3s ease;
+  transition: color 0.3s ease, opacity 0.3s ease;
+  position: absolute;
 }
 
 .menu-item .menu-title {
   position: absolute;
-  bottom: -25px; /* Position below the icon */
-  left: 50%;
-  transform: translateX(-50%) translateY(0);
-  background: hsl(var(--primary) / 0.9);
-  color: hsl(var(--primary-foreground));
-  padding: 3px 10px;
   font-size: 0.8rem;
-  font-weight: 500;
-  border-radius: 6px;
+  font-weight: 600;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
+  color: hsl(var(--primary));
+  transform: translateY(10px);
   transition: opacity 0.3s ease, transform 0.3s ease;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
 }
 
 .menu-item:hover {
   background-color: hsl(var(--accent));
 }
 
+.menu-item:hover .menu-icon {
+    opacity: 0;
+}
+
 .menu-item:hover .menu-title {
   opacity: 1;
-  transform: translateX(-50%) translateY(-5px); /* Lift effect */
+  transform: translateY(0);
 }
 
 .menu-item.route-active .menu-icon {
