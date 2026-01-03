@@ -233,7 +233,12 @@ body {
 }
 
 .menu-item.route-active .menu-icon {
-  color: hsl(var(--primary));
+  opacity: 0;
+}
+
+.menu-item.route-active .menu-title {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .menu-item.route-active::after {
