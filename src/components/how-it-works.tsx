@@ -44,13 +44,10 @@ export default function HowItWorks() {
           <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl text-foreground hover-underline">How It Works</h2>
           <p className="md:text-xl/relaxed text-muted-foreground">Swapping made simple in four easy steps.</p>
         </div>
-        <div className="how-it-works-flow">
-            <div className="flow-border"></div>
-            <div className="cards-grid">
-              {steps.map((step, index) => (
-                <StepCard key={index} index={index} icon={step.icon} title={step.title} description={step.description} />
-              ))}
-            </div>
+        <div className="cards-grid">
+          {steps.map((step, index) => (
+            <StepCard key={index} index={index} icon={step.icon} title={step.title} description={step.description} />
+          ))}
         </div>
       </div>
     </section>
@@ -67,6 +64,7 @@ const StepCard = ({ index, icon: Icon, title, description }: { index: number, ic
 
   return (
      <div ref={cardRef} className="opacity-0 holographic-card">
+        <div className="flow-border"></div>
         <div className="flex items-center justify-center h-16 w-16 mb-4 rounded-full bg-primary/10 text-primary z-10">
             <Icon className="h-8 w-8" />
         </div>
