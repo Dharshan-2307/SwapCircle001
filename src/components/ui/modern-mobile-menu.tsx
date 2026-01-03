@@ -1,4 +1,3 @@
-
 'use client';
 import React, { useState, useRef, useEffect, useMemo, useTransition } from 'react';
 import { Home, Search, PlusCircle, Package, MessageSquare } from 'lucide-react';
@@ -72,7 +71,7 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items }) => {
 
   const handleItemClick = (href: string) => {
     if (pathname === href) return;
-    showLoader(3000); // Show loader with a 3-second timeout
+    showLoader(5000); // Show loader with a 5-second timeout
     startTransition(() => {
       router.push(href);
     });
