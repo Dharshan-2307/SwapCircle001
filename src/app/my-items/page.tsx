@@ -147,54 +147,38 @@ export default function MyItemsPage() {
                 {sortedItems && sortedItems.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
                         {sortedItems.map(item => (
-                            <Card key={item.id} className="flex flex-col bg-card/90 backdrop-blur-sm">
-                            <CardContent className="p-0">
-                                <Link href={`/items/${item.id}`}>
-                                <Image
-                                    src={item.thumbnailUrl || item.imageUrl}
-                                    alt={item.name}
-                                    width={400}
-                                    height={300}
-                                    className="object-cover w-full h-48"
-                                />
-                                </Link>
-                            </CardContent>
-                            <div className="p-4 flex flex-col flex-grow">
-                                <h3 className="font-semibold text-lg truncate flex-grow text-card-foreground">{item.name}</h3>
-                                <p className="text-sm text-muted-foreground capitalize">{item.status}</p>
-                                <div className="mt-4 flex gap-2">
-                                    <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="destructive" size="sm" className="w-full" disabled={isDeleting === item.id}>
-                                        {isDeleting === item.id ? (
-                                            <div className="w-4 h-4 border-2 border-t-transparent border-white rounded-full animate-spin mr-2" />
-                                        ) : (
-                                            <Trash2 className="mr-2 h-4 w-4" />
-                                        )}
-                                        {isDeleting === item.id ? 'Deleting...' : 'Delete'}
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                        <AlertDialogTitle>Are you sure you want to delete this item?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            This action cannot be undone. This will permanently remove "{item.name}" and any active or pending trades associated with it.
-                                        </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction
-                                            onClick={() => handleRemoveItem(item.id)}
-                                            className="bg-destructive hover:bg-destructive/90"
-                                        >
-                                            Yes, Delete Item
-                                        </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                    </AlertDialog>
-                                </div>
+                           <div key={item.id} className="space-y-2">
+                                <ItemCard item={item} />
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <Button variant="destructive" size="sm" className="w-full" disabled={isDeleting === item.id}>
+                                      {isDeleting === item.id ? (
+                                        <div className="w-4 h-4 border-2 border-t-transparent border-white rounded-full animate-spin mr-2" />
+                                      ) : (
+                                        <Trash2 className="mr-2 h-4 w-4" />
+                                      )}
+                                      {isDeleting === item.id ? 'Deleting...' : 'Delete'}
+                                    </Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Are you sure you want to delete this item?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        This action cannot be undone. This will permanently remove "{item.name}" and any active or pending trades associated with it.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction
+                                        onClick={() => handleRemoveItem(item.id)}
+                                        className="bg-destructive hover:bg-destructive/90"
+                                      >
+                                        Yes, Delete Item
+                                      </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
                             </div>
-                            </Card>
                         ))}
                     </div>
                 ) : (
