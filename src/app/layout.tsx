@@ -43,7 +43,8 @@ export default function RootLayout({
   const pathname = usePathname();
 
   const authRoutes = ['/login', '/signup', '/forgot-password'];
-  const showNav = !authRoutes.includes(pathname);
+  const noNavRoutes = [...authRoutes, '/inbox'];
+  const showNav = !noNavRoutes.includes(pathname);
 
 
   return (
