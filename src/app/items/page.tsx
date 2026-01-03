@@ -1,3 +1,4 @@
+
 'use client';
 import ItemCard from '@/components/item-card';
 import { Button } from '@/components/ui/button';
@@ -151,7 +152,7 @@ export default function ItemsPage() {
 
 
   return (
-    <div className="container mx-auto py-12 px-4 md:px-6 scroll-snap-align-start">
+    <div className="container mx-auto py-12 px-4 md:px-6">
       {/* Featured Items Section */}
         <section className="py-12">
           <div className="container mx-auto px-4 md:px-6">
@@ -290,3 +291,5 @@ export default function ItemsPage() {
     </div>
   );
 }
+
+    
