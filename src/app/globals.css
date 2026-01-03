@@ -426,3 +426,74 @@ body {
     transform: translate(100%, 100%);
   }
 }
+
+.how-it-works-flow {
+  position: relative;
+  padding: 40px;
+  border-radius: 20px;
+}
+
+.how-it-works-flow:hover .flow-border {
+  animation-play-state: paused;
+}
+
+/* Animated line */
+.flow-border {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  padding: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    hsl(var(--primary)),
+    transparent
+  );
+  animation: flow 4s linear infinite;
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+}
+
+/* Glow */
+.flow-border::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  filter: blur(12px);
+  background: linear-gradient(90deg, hsl(var(--primary)), transparent);
+  opacity: 0.6;
+}
+
+@keyframes flow {
+  0% {
+    background-position: -100% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.cards-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  gap: 24px;
+}
+
+@media (min-width: 768px) {
+  .cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .cards-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
