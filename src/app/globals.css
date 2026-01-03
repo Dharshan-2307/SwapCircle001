@@ -192,55 +192,61 @@ body {
   align-items: center;
   width: 60px;
   height: 60px;
-  border-radius: 30px; /* Fully rounded */
+  border-radius: 9999px;
   cursor: pointer;
-  transition: all 0.5s ease;
+  transition: all 0.3s ease-out;
   background-color: transparent;
   border: none;
   color: hsl(var(--muted-foreground));
-  overflow: hidden;
-}
-
-.menu-item.route-active:not(.active) {
-  color: hsl(var(--primary));
-}
-
-.menu-item.active {
-  width: 140px; /* Expanded width */
-  background-color: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-  box-shadow: 0 5px 15px hsla(var(--primary) / 0.4);
+  overflow: visible; /* Allow title to show outside */
 }
 
 .menu-item .menu-icon {
-  position: absolute;
-  transition: transform 0.5s ease, opacity 0.5s ease;
-  transform: scale(1) rotate(0deg);
-  opacity: 1;
+  font-size: 1.75em;
+  transition: color 0.3s ease;
 }
 
 .menu-item .menu-title {
   position: absolute;
-  font-size: 0.9rem;
+  bottom: -25px; /* Position below the icon */
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  background: hsl(var(--primary) / 0.9);
+  color: hsl(var(--primary-foreground));
+  padding: 3px 10px;
+  font-size: 0.8rem;
   font-weight: 500;
+  border-radius: 6px;
+  white-space: nowrap;
   opacity: 0;
-  transform: scale(0) rotate(-90deg);
-  transition: transform 0.5s ease, opacity 0.5s ease;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
 }
 
-.menu-item.active .menu-icon {
-  transform: scale(0) rotate(90deg);
-  opacity: 0;
-}
-
-.menu-item.active .menu-title {
-  transform: scale(1) rotate(0deg);
-  opacity: 1;
-}
-
-.menu-item:hover:not(.active) {
+.menu-item:hover {
   background-color: hsl(var(--accent));
 }
+
+.menu-item:hover .menu-title {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-5px); /* Lift effect */
+}
+
+.menu-item.route-active .menu-icon {
+  color: hsl(var(--primary));
+}
+
+.menu-item.route-active::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  width: 6px;
+  height: 6px;
+  background-color: hsl(var(--primary));
+  border-radius: 50%;
+}
+
 
 .hover-underline {
   position: relative;

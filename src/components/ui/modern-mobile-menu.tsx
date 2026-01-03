@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useMemo, useTransition } from 'reac
 import { Home, Search, PlusCircle, Package, MessageSquare } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useLoading } from '@/hooks/use-loading';
 
 const iconMap = {
     Home,
@@ -37,8 +38,8 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items }) => {
   const router = useRouter();
   const pathname = usePathname();
   const [activeIndex, setActiveIndex] = useState(0);
-  const [clickedIndex, setClickedIndex] = useState<number | null>(null);
   const [isPending, startTransition] = useTransition();
+  const { showLoader } = useLoading();
   const menuRef = useRef<HTMLElement>(null);
 
 
@@ -68,36 +69,19 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items }) => {
     }
   }, [pathname, finalItems]);
   
-  useEffect(() => {
-      const handleClickOutside = (event: MouseEvent) => {
-          if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-              setClickedIndex(null);
-          }
-      };
 
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => {
-          document.removeEventListener('mousedown', handleClickOutside);
-      };
-  }, [menuRef]);
-
-  const handleItemClick = (index: number, href: string) => {
-    if (clickedIndex === index) {
-      // If already active, navigate
-      startTransition(() => {
-        router.push(href);
-      });
-    } else {
-      // If not active, just expand it
-      setClickedIndex(index);
-    }
+  const handleItemClick = (href: string) => {
+    if (pathname === href) return;
+    showLoader();
+    startTransition(() => {
+      router.push(href);
+    });
   };
 
   return (
     <nav className={cn("menu", isPending && "opacity-70")} role="navigation" ref={menuRef}>
       {finalItems.map((item, index) => {
         const isRouteActive = index === activeIndex;
-        const isClickedActive = index === clickedIndex;
         const IconComponent = iconMap[item.icon] || Home;
 
         return (
@@ -105,13 +89,14 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items }) => {
             key={item.label}
             className={cn('menu-item', { 
                 'route-active': isRouteActive,
-                'active': isClickedActive 
             })}
-            onClick={() => handleItemClick(index, item.href)}
+            onClick={() => handleItemClick(item.href)}
             title={item.label}
           >
-            <IconComponent className="menu-icon" />
-            <span className="menu-title">{item.label}</span>
+            <div className="relative flex flex-col items-center justify-center h-full">
+                <IconComponent className="menu-icon" />
+                <span className="menu-title">{item.label}</span>
+            </div>
           </button>
         );
       })}
