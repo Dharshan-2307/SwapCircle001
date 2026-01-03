@@ -444,6 +444,7 @@ body {
     hsl(var(--primary)),
     transparent
   );
+  background-size: 200% 100%;
   animation: flow 4s linear infinite;
   pointer-events: none;
   mask:
