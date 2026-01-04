@@ -75,7 +75,7 @@ export default function InboxPage() {
         const combined = [...historyAsProposer, ...historyAsReceiver];
         const unique = Array.from(new Map(combined.map(t => [t.id, t])).values());
         // Ensure movedAt is a valid date before sorting
-        return unique.sort((a, b) => (b.movedAt?.toDate() ?? 0) - (a.movedAt?.toDate() ?? 0));
+        return unique.sort((a, b) => ((b.movedAt?.toDate() ?? 0) as number) - ((a.movedAt?.toDate() ?? 0) as number));
     }, [historyAsProposer, historyAsReceiver]);
 
 
