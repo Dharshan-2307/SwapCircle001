@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
@@ -31,9 +30,9 @@ export default function InboxPage() {
         }
     }, [isUserLoading, user, router]);
 
-    // Single, secure query for active trades
-    const activeTradesQuery = useMemoFirebase(() => {
-        if (!user || !firestore) return null;
+    // Single, secure query for active trades. This is the ONLY query to the `trades` collection.
+    const tradesQuery = useMemoFirebase(() => {
+        if (!user || !firestore) return null; // Critical guard: Do not query if user or firestore is not ready.
         return query(
             collection(firestore, 'trades'),
             where('participants', 'array-contains', user.uid),
@@ -41,9 +40,9 @@ export default function InboxPage() {
         );
     }, [firestore, user]);
     
-    // Single, secure query for trade history
+    // Single, secure query for trade history. This is the ONLY query to the user's `tradeHistory` subcollection.
     const tradeHistoryQuery = useMemoFirebase(() => {
-        if (!user || !firestore) return null;
+        if (!user || !firestore) return null; // Critical guard
         return query(
             collection(firestore, 'users', user.uid, 'tradeHistory'),
             orderBy('movedAt', 'desc')
@@ -51,15 +50,16 @@ export default function InboxPage() {
     }, [firestore, user]);
 
 
-    const { data: activeTradesData, isLoading: tradesLoading } = useCollection<Trade>(activeTradesQuery);
+    const { data: activeTradesData, isLoading: tradesLoading } = useCollection<Trade>(tradesQuery);
     const { data: tradeHistory, isLoading: historyLoading } = useCollection<TradeHistory>(tradeHistoryQuery);
     
     const allTradesLoading = tradesLoading || historyLoading;
     
-    // Client-side filtering for tabs
+    // Client-side filtering for tabs. This is safe because it operates on data already fetched securely.
     const invitations = useMemo(() => activeTradesData?.filter(t => t.receiverId === user?.uid && t.status === 'invited') || [], [activeTradesData, user]);
     const sentTrades = useMemo(() => activeTradesData?.filter(t => t.proposerId === user?.uid && (t.status === 'invited' || t.status === 'pending-confirmation')) || [], [activeTradesData, user]);
-    const activeTrades = useMemo(() => activeTradesData?.filter(t => ['active', 'pending-confirmation', 'on-loan', 'return-pending'].includes(t.status)) || [], [activeTradesData]);
+    const activeTrades = useMemo(() => activeTradesData?.filter(t => ['active', 'on-loan', 'return-pending'].includes(t.status) || (t.status === 'pending-confirmation' && t.receiverId === user?.uid)) || [], [activeTradesData, user]);
+
 
     const selectedTrade = useMemo(() => {
         if (!selectedTradeId) return null;
@@ -82,15 +82,15 @@ export default function InboxPage() {
         if (!firestore || !user) return;
         
         const tradeRef = doc(firestore, 'trades', trade.id);
-        const isProposer = trade.proposerId === user.uid;
+        const isReceiver = trade.receiverId === user.uid;
         let newStatus: Trade['status'] = 'pending-confirmation';
         
         const updateData: any = {
-            [`${isProposer ? 'proposer' : 'receiver'}Accepted`]: true,
+            [`${isReceiver ? 'receiverAccepted' : 'proposerAccepted'}`]: true,
             updatedAt: serverTimestamp(),
         };
 
-        const otherUserAccepted = isProposer ? trade.receiverAccepted : trade.proposerAccepted;
+        const otherUserAccepted = isReceiver ? trade.proposerAccepted : trade.receiverAccepted;
 
         if (otherUserAccepted) {
             newStatus = trade.tradeType === 'temporary' ? 'on-loan' : 'active';
@@ -264,5 +264,4 @@ function TradeListSkeleton() {
         </div>
     );
 }
-
     
