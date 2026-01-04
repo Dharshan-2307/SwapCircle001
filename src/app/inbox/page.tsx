@@ -44,8 +44,7 @@ export default function InboxPage() {
     const tradeHistoryQuery = useMemoFirebase(() => {
         if (!user) return null;
         return query(
-            collection(firestore, 'tradeHistory'),
-            where('participants', 'array-contains', user.uid),
+            collection(firestore, 'users', user.uid, 'tradeHistory'),
             orderBy('movedAt', 'desc')
         );
     }, [firestore, user]);
@@ -57,9 +56,14 @@ export default function InboxPage() {
     const allTradesLoading = tradesLoading || historyLoading;
     
     const selectedTrade = useMemo(() => {
-        if (!selectedTradeId || (!trades && !tradeHistory)) return null;
-        const allTradesAndHistory = [...(trades || []), ...(tradeHistory || [])];
-        return allTradesAndHistory.find(t => t.id === selectedTradeId) ?? null;
+        if (!selectedTradeId) return null;
+        // The selected trade could be active or in history, so we need to check both.
+        // History items might not have the full 'Trade' type, so we search active first.
+        const active = trades?.find(t => t.id === selectedTradeId);
+        if (active) return active;
+        const historical = tradeHistory?.find(t => t.id === selectedTradeId);
+        if (historical) return historical as unknown as Trade; // Cast for compatibility
+        return null;
     }, [selectedTradeId, trades, tradeHistory]);
 
 
@@ -110,22 +114,26 @@ export default function InboxPage() {
 
     const handleReject = async (trade: Trade) => {
         if (!firestore) return;
+        const batch = writeBatch(firestore);
         const tradeRef = doc(firestore, 'trades', trade.id);
-        
-        // Move to history with 'rejected' status
-        const historyRef = doc(firestore, 'tradeHistory', trade.id);
+
         const historyData = {
             ...trade,
+            id: trade.id,
+            tradeId: trade.id,
             status: 'rejected',
             movedAt: serverTimestamp(),
-            participants: [trade.proposerId, trade.receiverId],
         };
-        setDocumentNonBlocking(historyRef, historyData, { merge: false });
+
+        // Add to both users' history subcollections
+        const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
+        const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
+        batch.set(proposerHistoryRef, historyData);
+        batch.set(receiverHistoryRef, historyData);
 
         // Delete from active trades
-        const deletePromise = writeBatch(firestore);
-        deletePromise.delete(tradeRef);
-        await deletePromise.commit();
+        batch.delete(tradeRef);
+        await batch.commit();
 
         toast({ title: "Trade rejected ❌" });
         setSelectedTradeId(null);

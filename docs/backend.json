@@ -255,24 +255,6 @@
     ]
   },
   "firestore": {
-    "indexes": [
-        {
-            "collectionGroup": "tradeHistory",
-            "queryScope": "COLLECTION_GROUP",
-            "fields": [
-                { "fieldPath": "proposerId", "order": "ASCENDING" },
-                { "fieldPath": "movedAt", "order": "DESCENDING" }
-            ]
-        },
-        {
-            "collectionGroup": "tradeHistory",
-            "queryScope": "COLLECTION_GROUP",
-            "fields": [
-                { "fieldPath": "receiverId", "order": "ASCENDING" },
-                { "fieldPath": "movedAt", "order": "DESCENDING" }
-            ]
-        }
-    ],
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Stores user profile information."
@@ -289,9 +271,9 @@
       "schema": { "$ref": "#/entities/Trade" },
       "description": "Stores all trade requests and their statuses."
     },
-    "/tradeHistory/{tradeId}": {
+    "/users/{userId}/tradeHistory/{historyId}": {
         "schema": { "$ref": "#/entities/TradeHistory" },
-        "description": "Stores historical records of accepted trades."
+        "description": "Stores historical records of a user's trades."
     },
     "/trades/{tradeId}/messages/{messageId}": {
         "schema": { "$ref": "#/entities/Message" },

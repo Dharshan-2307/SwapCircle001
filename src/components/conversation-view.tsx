@@ -164,19 +164,24 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             // Then, after a short delay for the UI to update, archive the trade.
             setTimeout(async () => {
                 const batch = writeBatch(firestore);
-                const historyRef = doc(firestore, 'tradeHistory', trade.id);
                 const updatedTradeDoc = await getDoc(tradeRef); // Re-fetch the latest data
                 if (!updatedTradeDoc.exists()) return;
-
+                
                 const historyData = {
                     ...updatedTradeDoc.data(),
-                    tradeId: trade.id,
+                    id: updatedTradeDoc.id,
+                    tradeId: updatedTradeDoc.id,
                     status: 'completed',
                     movedAt: serverTimestamp(),
-                    participants: [trade.proposerId, trade.receiverId],
                 };
-                batch.set(historyRef, historyData);
 
+                // Add to both users' history subcollections
+                const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
+                const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
+                batch.set(proposerHistoryRef, historyData);
+                batch.set(receiverHistoryRef, historyData);
+                
+                // Update item statuses
                 const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
                 batch.update(proposerItemRef, { status: 'traded' });
                 const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
@@ -188,6 +193,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
                 batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
 
+                // Delete original trade
                 batch.delete(tradeRef);
                 
                 try {
@@ -228,30 +234,33 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             setReviewDialogOpen(true); // Ask for review on temporary trades too
             const batch = writeBatch(firestore);
             
-            // 1. Create entry in tradeHistory
-            const historyRef = doc(firestore, 'tradeHistory', trade.id);
             const historyData = {
                 ...currentTradeData,
-                tradeId: trade.id,
+                id: currentTradeData.id,
+                tradeId: currentTradeData.id,
                 status: 'completed',
                 movedAt: serverTimestamp(),
-                participants: [trade.proposerId, trade.receiverId],
             };
-            batch.set(historyRef, historyData);
 
-            // 2. Update item statuses to available
+            // Add to both users' history subcollections
+            const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
+            const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
+            batch.set(proposerHistoryRef, historyData);
+            batch.set(receiverHistoryRef, historyData);
+
+            // Update item statuses to available
             const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
             batch.update(proposerItemRef, { status: 'available' });
             const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
             batch.update(receiverItemRef, { status: 'available' });
 
-            // 3. Update swap history for both users
+            // Update swap history for both users
             const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
             const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
             batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
             batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
 
-            // 4. Delete original trade doc
+            // Delete original trade doc
             batch.delete(tradeRef);
 
             try {

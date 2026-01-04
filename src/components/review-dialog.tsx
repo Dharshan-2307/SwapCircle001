@@ -51,8 +51,7 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
     try {
       const userToReviewRef = doc(firestore, 'users', otherUser.id);
       const reviewsCollectionRef = collection(firestore, 'users', otherUser.id, 'reviews');
-      const tradeRef = doc(firestore, 'trades', trade.id);
-
+      
       await runTransaction(firestore, async (transaction) => {
         const userToReviewSnap = await transaction.get(userToReviewRef);
         if (!userToReviewSnap.exists()) {
@@ -74,6 +73,7 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
           comment,
           createdAt: serverTimestamp(),
         };
+        // We don't have an ID yet, so we create a new doc ref for the transaction
         transaction.set(doc(reviewsCollectionRef), newReview);
         
         transaction.update(userToReviewRef, {
@@ -82,14 +82,17 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
         });
         
         const isProposer = trade.proposerId === currentUser.uid;
-        const tradeHistoryRef = doc(firestore, 'tradeHistory', trade.id);
-        const tradeHistorySnap = await transaction.get(tradeHistoryRef);
+        const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
+        const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
         
-        if (tradeHistorySnap.exists()) {
-             transaction.update(tradeHistoryRef, {
-                [isProposer ? 'reviewedByProposer' : 'reviewedByReceiver']: true,
-            });
-        }
+        // Update both history documents to mark the review
+        transaction.update(proposerHistoryRef, {
+            [isProposer ? 'reviewedByProposer' : 'reviewedByReceiver']: true,
+        });
+         transaction.update(receiverHistoryRef, {
+            [isProposer ? 'reviewedByProposer' : 'reviewedByReceiver']: true,
+        });
+
       });
       
       toast({ title: 'Review submitted! 🎉', description: `Thanks for your feedback on ${otherUser.username}.` });
@@ -147,5 +150,3 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
     </Dialog>
   );
 }
-
-    

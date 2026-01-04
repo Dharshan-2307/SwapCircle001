@@ -83,7 +83,7 @@ export type TradeHistory = {
     updatedAt: any; // Firestore Timestamp
     proposerItem: Item;
     receiverItem: Item;
-    movedAt: any; // Firestore Timestamp
+    movedAt: any; // Firestore Timestamp;
     participants: string[];
 }
 
