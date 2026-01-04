@@ -126,8 +126,6 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         
         if (receiverTradePreference === 'temporary') {
             tradeDoc.durationDays = receiverItem.loanDurationDays;
-            tradeDoc.proposerReturned = false;
-            tradeDoc.receiverReturned = false;
         }
 
         const newTradePromise = addDocumentNonBlocking(tradesCollection, tradeDoc);
