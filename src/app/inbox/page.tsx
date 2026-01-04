@@ -12,10 +12,8 @@ import { useState, useEffect, useMemo } from "react";
 import TradeCard from "@/components/trade-card";
 import ConversationView from "@/components/conversation-view";
 import { useToast } from "@/hooks/use-toast";
-import { FirestorePermissionError } from "@/firebase/errors";
-import { errorEmitter } from "@/firebase/error-emitter";
 import { cn } from "@/lib/utils";
-import { doc, writeBatch, serverTimestamp, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp, updateDoc } from 'firebase/firestore';
 
 
 export default function InboxPage() {
@@ -31,8 +29,8 @@ export default function InboxPage() {
         }
     }, [isUserLoading, user, router]);
 
-    // Single, secure query for active trades. This is the ONLY query to the `trades` collection.
-    const tradesQuery = useMemoFirebase(() => {
+    // This is the single, secure query for all of the user's active trades.
+    const activeTradesQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null; // Critical guard: Do not query if user or firestore is not ready.
         return query(
             collection(firestore, 'trades'),
@@ -41,7 +39,7 @@ export default function InboxPage() {
         );
     }, [firestore, user]);
     
-    // Single, secure query for trade history. This is the ONLY query to the user's `tradeHistory` subcollection.
+    // Secure query for the user's trade history.
     const tradeHistoryQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null; // Critical guard
         return query(
@@ -51,12 +49,12 @@ export default function InboxPage() {
     }, [firestore, user]);
 
 
-    const { data: activeTradesData, isLoading: tradesLoading } = useCollection<Trade>(tradesQuery);
+    const { data: activeTradesData, isLoading: tradesLoading } = useCollection<Trade>(activeTradesQuery);
     const { data: tradeHistory, isLoading: historyLoading } = useCollection<TradeHistory>(tradeHistoryQuery);
     
     const allTradesLoading = tradesLoading || historyLoading;
     
-    // Client-side filtering for tabs. This is safe because it operates on data already fetched securely.
+    // Client-side filtering for tabs. This is safe and efficient.
     const invitations = useMemo(() => activeTradesData?.filter(t => t.receiverId === user?.uid && t.status === 'invited') || [], [activeTradesData, user]);
     const sentTrades = useMemo(() => activeTradesData?.filter(t => t.proposerId === user?.uid && (t.status === 'invited' || t.status === 'pending-confirmation')) || [], [activeTradesData, user]);
     const activeTrades = useMemo(() => activeTradesData?.filter(t => ['active', 'on-loan', 'return-pending'].includes(t.status) || (t.status === 'pending-confirmation' && t.receiverId === user?.uid)) || [], [activeTradesData, user]);
@@ -73,7 +71,6 @@ export default function InboxPage() {
 
 
     useEffect(() => {
-        // If a trade is selected but it disappears from the list, reset the selection.
         if (selectedTradeId && !activeTradesData?.find(t => t.id === selectedTradeId) && !tradeHistory?.find(t => t.id === selectedTradeId)) {
             setSelectedTradeId(null);
         }
@@ -104,7 +101,6 @@ export default function InboxPage() {
             await updateDoc(tradeRef, updateData);
             if (newStatus === 'active' || newStatus === 'on-loan') {
                 toast({ title: "Trade Activated!", description: "You can now chat with the other user." });
-                // If temporary, also update item statuses
                 if (newStatus === 'on-loan') {
                     const batch = writeBatch(firestore);
                     const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
@@ -117,12 +113,7 @@ export default function InboxPage() {
                 toast({ title: "Accepted!", description: "Waiting for the other user to accept." });
             }
         } catch (error: any) {
-            const contextualError = new FirestorePermissionError({
-                operation: 'update',
-                path: tradeRef.path,
-                requestResourceData: updateData,
-            });
-            errorEmitter.emit('permission-error', contextualError);
+            toast({ variant: "destructive", title: "Error accepting trade.", description: "Please try again." });
         }
     };
 
@@ -266,6 +257,8 @@ function TradeListSkeleton() {
         </div>
     );
 }
+    
+
     
 
     
