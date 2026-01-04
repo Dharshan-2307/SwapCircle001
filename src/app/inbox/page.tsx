@@ -2,7 +2,7 @@
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
-import { collection, query, where, orderBy } from "firebase/firestore";
+import { collection, query, where, orderBy, or } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Trade, TradeHistory } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -33,7 +33,7 @@ export default function InboxPage() {
     }, [isUserLoading, user, router]);
 
     const activeTradesQuery = useMemoFirebase(() => {
-        if (!user) return null;
+        if (!user || !firestore) return null;
         return query(
             collection(firestore, 'trades'),
             where('participants', 'array-contains', user.uid),
@@ -42,7 +42,7 @@ export default function InboxPage() {
     }, [firestore, user]);
     
     const tradeHistoryQuery = useMemoFirebase(() => {
-        if (!user) return null;
+        if (!user || !firestore) return null;
         return query(
             collection(firestore, 'users', user.uid, 'tradeHistory'),
             orderBy('movedAt', 'desc')
@@ -259,3 +259,5 @@ function TradeListSkeleton() {
         </div>
     );
 }
+
+    
