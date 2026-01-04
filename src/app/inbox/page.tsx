@@ -2,7 +2,7 @@
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
-import { collection, query, where, doc, writeBatch, serverTimestamp, getDoc, updateDoc } from "firebase/firestore";
+import { collection, query, where, doc, writeBatch, serverTimestamp, getDoc, updateDoc, orderBy } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Trade, TradeHistory } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -46,11 +46,12 @@ export default function InboxPage() {
         );
     }, [firestore, user]);
     
-    const tradeHistoryQuery = useMemoFirebase(() => {
+    const tradeHistoryQueryProposer = useMemoFirebase(() => {
         if (!user) return null;
         return query(
             collection(firestore, 'tradeHistory'),
-            where('proposerId', '==', user.uid)
+            where('proposerId', '==', user.uid),
+            orderBy('movedAt', 'desc')
         );
     }, [firestore, user]);
 
@@ -58,13 +59,15 @@ export default function InboxPage() {
         if (!user) return null;
         return query(
             collection(firestore, 'tradeHistory'),
-            where('receiverId', '==', user.uid)
+            where('receiverId', '==', user.uid),
+            orderBy('movedAt', 'desc')
         );
     }, [firestore, user]);
 
+
     const { data: proposedTrades, isLoading: proposedTradesLoading } = useCollection<Trade>(proposedTradesQuery);
     const { data: receivedTrades, isLoading: receivedTradesLoading } = useCollection<Trade>(receivedTradesQuery);
-    const { data: historyAsProposer, isLoading: historyLoading1 } = useCollection<TradeHistory>(tradeHistoryQuery);
+    const { data: historyAsProposer, isLoading: historyLoading1 } = useCollection<TradeHistory>(tradeHistoryQueryProposer);
     const { data: historyAsReceiver, isLoading: historyLoading2 } = useCollection<TradeHistory>(tradeHistoryQueryReceiver);
     
     const tradeHistory = useMemo(() => {
@@ -269,5 +272,3 @@ function TradeListSkeleton() {
         </div>
     );
 }
-
-    
