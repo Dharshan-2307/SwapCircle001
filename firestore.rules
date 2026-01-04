@@ -3,80 +3,78 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // --- Helper Functions ---
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-
-    function isTradeParticipant(tradeDoc) {
-      return request.auth != null && (request.auth.uid == tradeDoc.data.proposerId || request.auth.uid == tradeDoc.data.receiverId);
+    // --- HELPER FUNCTIONS ---
+    function isSignedIn() {
+      return request.auth != null;
     }
     
-    // --- Item Rules ---
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Checks if the user is part of the trade (proposer or receiver)
+    function isTradeParticipant(tradeData) {
+      return isSignedIn() && (request.auth.uid == tradeData.proposerId || request.auth.uid == tradeData.receiverId);
+    }
+
+    // --- COLLECTION RULES ---
+
+    // Items: Anyone can see them, only owners can manage them
     match /items/{itemId} {
       allow read: if true;
-      allow create: if isOwner(request.resource.data.ownerId);
-      allow update: if isOwner(resource.data.ownerId) || (isTradeParticipant(get(/databases/$(database)/documents/trades/$(tradeId))) && (get(/databases/$(database)/documents/trades/$(tradeId)).data.proposerItemId == itemId || get(/databases/$(database)/documents/trades/$(tradeId)).data.receiverItemId == itemId));
-      allow delete: if isOwner(resource.data.ownerId);
+      allow create: if isSignedIn() && isOwner(request.resource.data.ownerId);
+      allow update, delete: if isOwner(resource.data.ownerId);
     }
 
-    // --- User Profile Rules ---
+    // Users: Profiles are public, but settings/notifications are private
     match /users/{userId} {
       allow read, list: if true;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
+      allow create, update: if isOwner(userId);
 
-      // --- Subcollections for User ---
+      match /notifications/{notificationId} {
+        allow read, list, write: if isOwner(userId);
+      }
+      
       match /reviews/{reviewId} {
         allow read: if true;
-        allow create: if request.auth != null; // Any authenticated user can create a review
-      }
-       match /notifications/{notificationId} {
-        allow read, list, update: if isOwner(userId);
-        allow create: if request.auth != null; // Allow server-side to create notifications
+        allow create: if isSignedIn();
       }
     }
 
-    // --- Trade and Chat Rules ---
+    // Trades: Participants can see and manage their active trades
     match /trades/{tradeId} {
-      // Allow read/create/update only by trade participants.
-      allow read, update, delete: if isTradeParticipant(resource);
-      allow create: if request.auth != null && isOwner(request.resource.data.proposerId);
-      
-      // CHAT SECTION: Rules for messages within a trade
+      // 'list' is now explicitly allowed for participants
+      allow read, list: if isTradeParticipant(resource.data);
+      allow create: if isSignedIn();
+      allow update, delete: if isTradeParticipant(resource.data);
+
       match /messages/{messageId} {
-          // A user can read messages if they are a participant in the parent trade.
-          allow read, list: if isTradeParticipant(get(/databases/$(database)/documents/trades/$(tradeId)));
-          
-          // A user can create a message if they are a participant in the trade
-          // AND the message they are creating is from themselves.
-          allow create: if isTradeParticipant(get(/databases/$(database)/documents/trades/$(tradeId)))
-                        && request.resource.data.senderId == request.auth.uid;
-                        
-          // Messages are immutable once created.
-          allow update, delete: if false;
+        // Fetch the parent trade data to check membership
+        allow read, create: if isTradeParticipant(get(/databases/$(database)/documents/trades/$(tradeId)).data);
       }
     }
     
-    // --- Trade History Rules ---
-    match /tradeHistory/{tradeId} {
-      allow read, list: if request.auth != null && (request.query.where.lhs == 'proposerId' || request.query.where.lhs == 'receiverId');
-      allow write: if request.auth != null; // For moving trades to history
+    // Trade History: The Archive
+    match /tradeHistory/{docId} {
+      // CRITICAL: This allows the 'list' method if the user is a participant
+      allow read, list: if isSignedIn() && (
+        resource.data.proposerId == request.auth.uid || 
+        resource.data.receiverId == request.auth.uid
+      );
+      // Allow the 'completeTrade' function to write here
+      allow create: if isSignedIn();
+      allow update, delete: if false; // History should be immutable (cannot be changed)
     }
 
-    // --- System & Admin Rules (Read-Only or No Access) ---
-    match /completed_trades/{tradeId} {
-        allow read, write: if false;
-    }
-
+    // Hero Slides & Static Content
     match /hero_slides/{slideId} {
       allow read: if true;
       allow write: if false;
     }
     
     match /reports/{reportId} {
-      allow create: if isOwner(request.resource.data.reporterId);
-      allow read, update, delete: if false; // Only admins can manage reports
+      allow create: if isSignedIn();
+      allow read, update, delete: if false; // Only admins (via SDK) should read reports
     }
   }
 }
