@@ -30,26 +30,17 @@ export default function InboxPage() {
         }
     }, [isUserLoading, user, router]);
 
-    const proposedTradesQuery = useMemoFirebase(() => {
+    const activeTradesQuery = useMemoFirebase(() => {
         if (!user) return null;
         return query(
             collection(firestore, 'trades'),
-            where('proposerId', '==', user.uid)
-        );
-    }, [firestore, user]);
-
-    const receivedTradesQuery = useMemoFirebase(() => {
-        if (!user) return null;
-        return query(
-            collection(firestore, 'trades'),
-            where('receiverId', '==', user.uid)
+            where('participants', 'array-contains', user.uid),
+            orderBy('updatedAt', 'desc')
         );
     }, [firestore, user]);
     
     const tradeHistoryQuery = useMemoFirebase(() => {
         if (!user) return null;
-        // This is the CRITICAL fix: The query now filters for the user's ID
-        // which matches the security rules.
         return query(
             collection(firestore, 'tradeHistory'),
             or(
@@ -61,21 +52,10 @@ export default function InboxPage() {
     }, [firestore, user]);
 
 
-    const { data: proposedTrades, isLoading: proposedTradesLoading } = useCollection<Trade>(proposedTradesQuery);
-    const { data: receivedTrades, isLoading: receivedTradesLoading } = useCollection<Trade>(receivedTradesQuery);
+    const { data: trades, isLoading: tradesLoading } = useCollection<Trade>(activeTradesQuery);
     const { data: tradeHistory, isLoading: historyLoading } = useCollection<TradeHistory>(tradeHistoryQuery);
     
-
-    const trades = useMemo(() => {
-        if (!proposedTrades || !receivedTrades) return null;
-        const allTrades = [...proposedTrades, ...receivedTrades];
-        // Filter out trades where either item is null or undefined
-        const validTrades = allTrades.filter(t => t.proposerItem && t.receiverItem);
-        const uniqueTrades = Array.from(new Map(validTrades.map(t => [t.id, t])).values());
-        return uniqueTrades.sort((a, b) => (b.updatedAt?.toDate() || b.createdAt.toDate()) - (a.updatedAt?.toDate() || a.createdAt.toDate()));
-    }, [proposedTrades, receivedTrades]);
-    
-    const tradesLoading = proposedTradesLoading || receivedTradesLoading || historyLoading;
+    const allTradesLoading = tradesLoading || historyLoading;
     
     const selectedTrade = useMemo(() => {
         if (!selectedTradeId || (!trades && !tradeHistory)) return null;
@@ -170,28 +150,28 @@ export default function InboxPage() {
                         <TabsTrigger value="history">History</TabsTrigger>
                     </TabsList>
                     <TabsContent value="incoming">
-                        {tradesLoading ? <TradeListSkeleton /> : (
+                        {allTradesLoading ? <TradeListSkeleton /> : (
                             incomingTrades?.length ? incomingTrades.map(trade => (
                                 <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No incoming requests.</p>
                         )}
                     </TabsContent>
                     <TabsContent value="sent">
-                        {tradesLoading ? <TradeListSkeleton /> : (
+                        {allTradesLoading ? <TradeListSkeleton /> : (
                            sentTrades?.length ? sentTrades.map(trade => (
                                 <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No sent requests.</p>
                         )}
                     </TabsContent>
                      <TabsContent value="active">
-                         {tradesLoading ? <TradeListSkeleton /> : (
+                         {allTradesLoading ? <TradeListSkeleton /> : (
                            activeTrades?.length ? activeTrades.map(trade => (
                                 <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No active trades.</p>
                         )}
                     </TabsContent>
                      <TabsContent value="history">
-                         {tradesLoading ? <TradeListSkeleton /> : (
+                         {allTradesLoading ? <TradeListSkeleton /> : (
                            tradeHistory?.length ? tradeHistory.map(trade => (
                                 <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No trade history.</p>
@@ -215,7 +195,7 @@ export default function InboxPage() {
                     />
                 ) : (
                     <div className="flex-1 items-center justify-center text-muted-foreground hidden md:flex">
-                        {tradesLoading ? <p>Loading...</p> : <p>Select a trade to view the conversation.</p>}
+                        {allTradesLoading ? <p>Loading...</p> : <p>Select a trade to view the conversation.</p>}
                     </div>
                 )}
             </main>
@@ -259,5 +239,3 @@ function TradeListSkeleton() {
         </div>
     );
 }
-
-    

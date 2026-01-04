@@ -63,6 +63,7 @@ export type Trade = {
   receiverAgreedStart?: boolean;
   proposerAgreedReturn?: boolean;
   receiverAgreedReturn?: boolean;
+  participants: string[];
 };
 
 export type TradeHistory = {

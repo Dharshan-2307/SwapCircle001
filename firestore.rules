@@ -44,16 +44,13 @@ service cloud.firestore {
 
     // Trades: Participants can see and manage their active trades
     match /trades/{tradeId} {
-      // CRITICAL FIX: This allows 'list' if the query filters by the user's ID,
-      // and allows 'read' (get) if the user is a participant.
-      allow list: if isSignedIn() && (request.query.proposerId == request.auth.uid || request.query.receiverId == request.auth.uid);
-      allow read: if isTradeParticipant(get(/databases/$(database)/documents/trades/$(tradeId)).data);
+      allow list, read: if isSignedIn() && request.auth.uid in resource.data.participants;
       allow create: if isSignedIn();
-      allow update, delete: if isTradeParticipant(resource.data);
+      allow update, delete: if isSignedIn() && request.auth.uid in resource.data.participants;
 
       match /messages/{messageId} {
         // Fetch the parent trade data to check membership
-        allow read, create: if isTradeParticipant(get(/databases/$(database)/documents/trades/$(tradeId)).data);
+        allow read, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/trades/$(tradeId)).data.participants;
       }
     }
     

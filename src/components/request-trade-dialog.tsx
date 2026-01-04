@@ -121,6 +121,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
             reviewedByProposer: false,
             reviewedByReceiver: false,
             tradeType: receiverTradePreference,
+            participants: [user.uid, receiver.id],
         };
         
         if (receiverTradePreference === 'temporary') {
