@@ -43,8 +43,7 @@ service cloud.firestore {
 
     // Trades: Participants can see and manage their active trades
     match /trades/{tradeId} {
-      // 'list' is now explicitly allowed for participants
-      allow read, list: if isTradeParticipant(resource.data);
+      allow read, list: if isTradeParticipant(get(/databases/$(database)/documents/trades/$(tradeId)).data);
       allow create: if isSignedIn();
       allow update, delete: if isTradeParticipant(resource.data);
 
@@ -57,10 +56,9 @@ service cloud.firestore {
     // Trade History: The Archive
     match /tradeHistory/{docId} {
       // CRITICAL: This allows the 'list' method if the user is a participant
-      allow read, list: if isSignedIn() && (
-        resource.data.proposerId == request.auth.uid || 
-        resource.data.receiverId == request.auth.uid
-      );
+      allow list: if isSignedIn() && (request.query.proposerId == request.auth.uid || request.query.receiverId == request.auth.uid);
+      allow read: if isSignedIn() && (resource.data.proposerId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+
       // Allow the 'completeTrade' function to write here
       allow create: if isSignedIn();
       allow update, delete: if false; // History should be immutable (cannot be changed)
