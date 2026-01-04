@@ -14,9 +14,8 @@ import ConversationView from "@/components/conversation-view";
 import { useToast } from "@/hooks/use-toast";
 import { FirestorePermissionError } from "@/firebase/errors";
 import { errorEmitter } from "@/firebase/error-emitter";
-import { updateDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { cn } from "@/lib/utils";
-import { doc, writeBatch, serverTimestamp, getDoc } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp, getDoc, updateDoc } from 'firebase/firestore';
 
 
 export default function InboxPage() {
@@ -57,67 +56,75 @@ export default function InboxPage() {
     
     const selectedTrade = useMemo(() => {
         if (!selectedTradeId) return null;
-        // The selected trade could be active or in history, so we need to check both.
-        // History items might not have the full 'Trade' type, so we search active first.
         const active = trades?.find(t => t.id === selectedTradeId);
         if (active) return active;
         const historical = tradeHistory?.find(t => t.id === selectedTradeId);
-        if (historical) return historical as unknown as Trade; // Cast for compatibility
+        if (historical) return historical as unknown as Trade; 
         return null;
     }, [selectedTradeId, trades, tradeHistory]);
 
 
     useEffect(() => {
-        // If a trade is selected but it disappears from the list (e.g. gets rejected/completed),
-        // reset the selection to avoid showing a stale conversation.
-        if (selectedTradeId && trades && !trades.find(t => t.id === selectedTradeId)) {
-             // check history as well
-             if (!tradeHistory?.find(t => t.id === selectedTradeId)) {
-                setSelectedTradeId(null);
-             }
+        // If a trade is selected but it disappears from the list, reset the selection.
+        if (selectedTradeId && !trades?.find(t => t.id === selectedTradeId) && !tradeHistory?.find(t => t.id === selectedTradeId)) {
+            setSelectedTradeId(null);
         }
     }, [trades, selectedTradeId, tradeHistory]);
 
-    const handleAccept = (trade: Trade) => {
-        if (!firestore) return;
-
-        const batch = writeBatch(firestore);
-        const tradeRef = doc(firestore, 'trades', trade.id);
+    const handleAccept = async (trade: Trade) => {
+        if (!firestore || !user) return;
         
-        let updateData: any;
+        const tradeRef = doc(firestore, 'trades', trade.id);
+        const isProposer = trade.proposerId === user.uid;
+        let newStatus: Trade['status'] = 'pending-confirmation';
+        
+        const updateData: any = {
+            [`${isProposer ? 'proposer' : 'receiver'}Accepted`]: true,
+            updatedAt: serverTimestamp(),
+        };
 
-        if (trade.tradeType === 'temporary') {
-            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-            
-            updateData = { status: 'on-loan', updatedAt: serverTimestamp() };
-            batch.update(tradeRef, updateData);
-            batch.update(proposerItemRef, { status: 'on-loan' });
-            batch.update(receiverItemRef, { status: 'on-loan' });
-            
-            toast({ title: "Swap Period Started! 🚀", description: "The temporary swap is now active." });
+        const otherUserAccepted = isProposer ? trade.receiverAccepted : trade.proposerAccepted;
+
+        if (otherUserAccepted) {
+            newStatus = trade.tradeType === 'temporary' ? 'on-loan' : 'active';
+            updateData.status = newStatus;
         } else {
-            updateData = { status: 'accepted', updatedAt: serverTimestamp() };
-            batch.update(tradeRef, updateData);
-            toast({ title: "Trade Accepted!", description: "You can now chat with the other user to arrange the swap." });
+            updateData.status = 'pending-confirmation';
         }
 
-        batch.commit().catch(error => {
+        try {
+            await updateDoc(tradeRef, updateData);
+            if (newStatus === 'active' || newStatus === 'on-loan') {
+                toast({ title: "Trade Activated!", description: "You can now chat with the other user." });
+                // If temporary, also update item statuses
+                if (newStatus === 'on-loan') {
+                    const batch = writeBatch(firestore);
+                    const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+                    const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+                    batch.update(proposerItemRef, { status: 'on-loan' });
+                    batch.update(receiverItemRef, { status: 'on-loan' });
+                    await batch.commit();
+                }
+            } else {
+                toast({ title: "Accepted!", description: "Waiting for the other user to accept." });
+            }
+        } catch (error: any) {
             const contextualError = new FirestorePermissionError({
                 operation: 'update',
                 path: tradeRef.path,
                 requestResourceData: updateData,
             });
             errorEmitter.emit('permission-error', contextualError);
-        });
+        }
     };
+
 
     const handleReject = async (trade: Trade) => {
         if (!firestore) return;
         const batch = writeBatch(firestore);
         const tradeRef = doc(firestore, 'trades', trade.id);
 
-        const historyData = {
+        const historyData: Omit<TradeHistory, 'id'> & { id: string } = {
             ...trade,
             id: trade.id,
             tradeId: trade.id,
@@ -125,13 +132,11 @@ export default function InboxPage() {
             movedAt: serverTimestamp(),
         };
 
-        // Add to both users' history subcollections
         const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
         const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
         batch.set(proposerHistoryRef, historyData);
         batch.set(receiverHistoryRef, historyData);
 
-        // Delete from active trades
         batch.delete(tradeRef);
         await batch.commit();
 
@@ -147,14 +152,13 @@ export default function InboxPage() {
         return <InboxSkeleton />;
     }
 
-    const incomingTrades = trades?.filter(t => t.receiverId === user.uid && t.status === 'pending');
-    const sentTrades = trades?.filter(t => t.proposerId === user.uid && t.status === 'pending');
-    const activeTrades = trades?.filter(t => t.status === 'accepted' || t.status === 'on-loan' || t.status === 'return-pending');
+    const invitations = trades?.filter(t => t.receiverId === user.uid && t.status === 'invited');
+    const sentTrades = trades?.filter(t => t.proposerId === user.uid && (t.status === 'invited' || t.status === 'pending-confirmation'));
+    const activeTrades = trades?.filter(t => ['active', 'pending-confirmation', 'on-loan', 'return-pending'].includes(t.status));
 
 
     return (
         <div className="h-[calc(100vh-5rem)] flex md:grid md:grid-cols-3">
-            {/* Sidebar for trades list - hidden on mobile when a convo is active */}
             <aside className={cn(
                 "w-full md:w-auto md:col-span-1 md:flex flex-col border-r overflow-y-auto transition-transform duration-300 ease-in-out",
                 selectedTradeId ? "hidden md:flex" : "flex"
@@ -162,18 +166,25 @@ export default function InboxPage() {
                 <div className="p-4">
                     <h1 className="text-2xl font-bold">Inbox</h1>
                 </div>
-                <Tabs defaultValue="incoming" className="w-full">
+                <Tabs defaultValue="invitations" className="w-full">
                     <TabsList className="grid w-full grid-cols-4">
-                        <TabsTrigger value="incoming">Incoming</TabsTrigger>
-                        <TabsTrigger value="sent">Sent</TabsTrigger>
+                        <TabsTrigger value="invitations">Invitations</TabsTrigger>
                         <TabsTrigger value="active">Active</TabsTrigger>
+                        <TabsTrigger value="sent">Sent</TabsTrigger>
                         <TabsTrigger value="history">History</TabsTrigger>
                     </TabsList>
-                    <TabsContent value="incoming">
+                    <TabsContent value="invitations">
                         {allTradesLoading ? <TradeListSkeleton /> : (
-                            incomingTrades?.length ? incomingTrades.map(trade => (
+                            invitations?.length ? invitations.map(trade => (
                                 <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
-                            )) : <p className="p-4 text-muted-foreground">No incoming requests.</p>
+                            )) : <p className="p-4 text-muted-foreground">No new invitations.</p>
+                        )}
+                    </TabsContent>
+                    <TabsContent value="active">
+                         {allTradesLoading ? <TradeListSkeleton /> : (
+                           activeTrades?.length ? activeTrades.map(trade => (
+                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
+                            )) : <p className="p-4 text-muted-foreground">No active trades.</p>
                         )}
                     </TabsContent>
                     <TabsContent value="sent">
@@ -181,13 +192,6 @@ export default function InboxPage() {
                            sentTrades?.length ? sentTrades.map(trade => (
                                 <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No sent requests.</p>
-                        )}
-                    </TabsContent>
-                     <TabsContent value="active">
-                         {allTradesLoading ? <TradeListSkeleton /> : (
-                           activeTrades?.length ? activeTrades.map(trade => (
-                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
-                            )) : <p className="p-4 text-muted-foreground">No active trades.</p>
                         )}
                     </TabsContent>
                      <TabsContent value="history">
@@ -200,7 +204,6 @@ export default function InboxPage() {
                 </Tabs>
             </aside>
             
-            {/* Conversation view - hidden on mobile unless a convo is active */}
             <main className={cn(
                 "md:col-span-2 flex-col",
                 selectedTradeId ? "flex" : "hidden md:flex"

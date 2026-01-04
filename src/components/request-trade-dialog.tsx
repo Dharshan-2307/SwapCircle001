@@ -89,7 +89,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         const existingTrades = [...snapshot1.docs, ...snapshot2.docs].map(doc => doc.data());
 
         const activeExistingTrade = existingTrades.find(trade => 
-            ['pending', 'accepted', 'on-loan'].includes(trade.status)
+            !['rejected', 'completed', 'cancelled'].includes(trade.status)
         );
 
         if (activeExistingTrade) {
@@ -115,11 +115,13 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
             receiverItemName: receiverItem.name,
             receiverItemImageUrl: receiverItem.imageUrl,
             receiverItem,
-            status: "pending",
+            status: "invited",
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
             reviewedByProposer: false,
             reviewedByReceiver: false,
+            proposerAccepted: false,
+            receiverAccepted: false,
             tradeType: receiverTradePreference,
             participants: [user.uid, receiver.id],
         };

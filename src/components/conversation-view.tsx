@@ -6,9 +6,9 @@ import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer, X, MoreVertical, ShieldAlert, UserX, Ban, ArrowLeft } from "lucide-react";
+import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer, X, MoreVertical, ShieldAlert, UserX, Ban, ArrowLeft, Lock } from "lucide-react";
 import { useFirestore, useCollection, useDoc } from "@/firebase";
-import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc, arrayUnion } from "firebase/firestore";
+import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc, arrayUnion, updateDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState, useEffect, useMemo } from "react";
 import { ScrollArea } from "./ui/scroll-area";
@@ -127,12 +127,19 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             text: newMessage.trim(),
             createdAt: serverTimestamp(),
         });
+        
+        // Also update the trade's `updatedAt` field to bump it in the list
+        const tradeRef = doc(firestore, 'trades', trade.id);
+        updateDocumentNonBlocking(tradeRef, { updatedAt: serverTimestamp() });
+
 
         setNewMessage("");
     };
 
     const userRoleField = isProposer ? 'proposer' : 'receiver';
     const otherUserRoleField = isProposer ? 'receiver' : 'proposer';
+    
+    const iHaveAccepted = isProposer ? trade.proposerAccepted : trade.receiverAccepted;
 
     const handlePermanentComplete = async () => {
         if (!firestore) return;
@@ -154,17 +161,14 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedStart`];
         
         if (otherUserAgreed) {
-             // This is the second user. Set status to 'completed' first for UI feedback.
             updateDocumentNonBlocking(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
             toast({ title: "Trade Completed! ✅", description: "This trade will be moved to your history." });
             
-            // Open review dialog immediately
             setReviewDialogOpen(true);
 
-            // Then, after a short delay for the UI to update, archive the trade.
             setTimeout(async () => {
                 const batch = writeBatch(firestore);
-                const updatedTradeDoc = await getDoc(tradeRef); // Re-fetch the latest data
+                const updatedTradeDoc = await getDoc(tradeRef); 
                 if (!updatedTradeDoc.exists()) return;
                 
                 const historyData = {
@@ -175,25 +179,21 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     movedAt: serverTimestamp(),
                 };
 
-                // Add to both users' history subcollections
                 const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
                 const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
                 batch.set(proposerHistoryRef, historyData);
                 batch.set(receiverHistoryRef, historyData);
                 
-                // Update item statuses
                 const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
                 batch.update(proposerItemRef, { status: 'traded' });
                 const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
                 batch.update(receiverItemRef, { status: 'traded' });
                 
-                // Update swap history for both users
                 const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
                 const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
                 batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
                 batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
 
-                // Delete original trade
                 batch.delete(tradeRef);
                 
                 try {
@@ -201,9 +201,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 } catch (error: any) {
                     console.error("Error archiving trade: ", error);
                 }
-            }, 2000); // 2-second delay
+            }, 2000); 
         } else {
-            // This is the first user to agree. Mark their confirmation.
             updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedStart`]: true, updatedAt: serverTimestamp() });
             toast({ title: "Confirmation Sent!", description: "Waiting for the other user to mark the trade as complete." });
         }
@@ -230,8 +229,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedReturn`];
 
         if (otherUserAgreed) {
-            // Second user confirms return. Finalize the trade.
-            setReviewDialogOpen(true); // Ask for review on temporary trades too
+            setReviewDialogOpen(true);
             const batch = writeBatch(firestore);
             
             const historyData = {
@@ -242,25 +240,21 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 movedAt: serverTimestamp(),
             };
 
-            // Add to both users' history subcollections
             const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
             const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
             batch.set(proposerHistoryRef, historyData);
             batch.set(receiverHistoryRef, historyData);
 
-            // Update item statuses to available
             const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
             batch.update(proposerItemRef, { status: 'available' });
             const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-            batch.update(receiverItemRef, { status: 'available' });
+batch.update(receiverItemRef, { status: 'available' });
 
-            // Update swap history for both users
             const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
             const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
             batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
             batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
 
-            // Delete original trade doc
             batch.delete(tradeRef);
 
             try {
@@ -270,7 +264,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                  toast({ variant: 'destructive', title: 'Error', description: 'Could not finalize the return.' });
             }
         } else {
-            // First user to confirm return. Update status to 'return-pending'.
             updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedReturn`]: true, status: 'return-pending', updatedAt: serverTimestamp() });
             toast({ title: "Return Confirmed", description: "Waiting for the other user to confirm the return." });
         }
@@ -280,22 +273,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const isReceiver = currentUserId === trade.receiverId;
     const hasUserReviewed = (isProposer && trade.reviewedByProposer) || (isReceiver && trade.reviewedByReceiver);
 
-    const getChatDisabledMessage = () => {
-        if (haveIBlocked) return 'You have blocked this user. Messaging is disabled.';
-        if (amIBlocked) return 'You have been blocked by this user.';
-        
-        switch (trade.status) {
-            case 'pending':
-                return 'Chat will be available once the trade is accepted.';
-            case 'rejected':
-                return 'This trade was rejected. Chat is disabled.';
-            case 'completed':
-                return 'This trade is complete. Chat is now closed.';
-            default:
-                return 'Chat is enabled for this trade.';
-        }
-    };
-    
     const userAgreedStart = !!trade[`${userRoleField}AgreedStart`];
     const otherUserAgreedStart = !!trade[`${otherUserRoleField}AgreedStart`];
     
@@ -318,74 +295,76 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         return { text: "Confirm Item Return", disabled: false, icon: <Undo2 className="mr-2 h-4 w-4" /> };
     }
 
-    const isChatEnabled = (trade.status === 'accepted' || trade.status === 'on-loan' || trade.status === 'return-pending') && !amIBlocked && !haveIBlocked;
+    const isChatEnabled = ['active', 'on-loan', 'return-pending'].includes(trade.status) && !amIBlocked && !haveIBlocked;
+    const isTradeDetailView = ['invited', 'pending-confirmation'].includes(trade.status) || !isChatEnabled;
 
-
-    const renderActionButton = () => {
+    const renderActionButtons = () => {
         switch (trade.status) {
-            case 'pending':
+            case 'invited':
                 if (isReceiver) {
                     return (
-                        <div className="flex gap-2 mt-4">
-                            <Button className="flex-1" onClick={() => onAccept(trade)}>✅ Accept Trade</Button>
+                        <div className="flex gap-2">
+                            <Button className="flex-1" onClick={() => onAccept(trade)}>✅ Accept</Button>
                             <Button variant="destructive" className="flex-1" onClick={() => onReject(trade)}>❌ Reject</Button>
                         </div>
                     );
                 }
-                return <Button className="w-full mt-4" variant="outline" disabled>Request Sent</Button>
+                return <Button className="w-full" variant="outline" disabled>Invitation Sent</Button>;
+            
+            case 'pending-confirmation':
+                if (iHaveAccepted) {
+                    return <Button className="w-full" variant="outline" disabled><Hourglass className="mr-2 h-4 w-4 animate-spin" /> Waiting for {otherUser.username}</Button>;
+                }
+                return (
+                    <div className="flex gap-2">
+                        <Button className="flex-1" onClick={() => onAccept(trade)}>✅ Accept</Button>
+                        <Button variant="destructive" className="flex-1" onClick={() => onReject(trade)}>❌ Reject</Button>
+                    </div>
+                );
             
             case 'on-loan':
-                 const { text: returnText, disabled: returnDisabled, icon: returnIcon } = getReturnButtonState();
-                 return (
-                    <Button className="flex-1" variant="secondary" onClick={handleReturn} disabled={returnDisabled}>
-                        {returnIcon}
-                        {returnText}
+                const { text: returnText, disabled: returnDisabled, icon: returnIcon } = getReturnButtonState();
+                return (
+                    <Button className="w-full" variant="secondary" onClick={handleReturn} disabled={returnDisabled}>
+                        {returnIcon}{returnText}
                     </Button>
                 );
 
             case 'return-pending':
-                 const { text: pendingReturnText, disabled: pendingReturnDisabled, icon: pendingReturnIcon } = getReturnButtonState();
+                const { text: pendingReturnText, disabled: pendingReturnDisabled, icon: pendingReturnIcon } = getReturnButtonState();
                 return (
-                    <Button className="flex-1" variant="secondary" onClick={handleReturn} disabled={pendingReturnDisabled}>
-                        {pendingReturnIcon}
-                        {pendingReturnText}
+                    <Button className="w-full" variant="secondary" onClick={handleReturn} disabled={pendingReturnDisabled}>
+                        {pendingReturnIcon}{pendingReturnText}
                     </Button>
                 );
 
+            case 'active':
+                if (trade.tradeType === 'permanent') {
+                    const { text, disabled, icon } = getPermanentCompleteButtonState();
+                    return (
+                        <Button className="w-full" variant="secondary" onClick={handlePermanentComplete} disabled={disabled}>
+                            {icon}{text}
+                        </Button>
+                    );
+                }
+                return null;
+            
             case 'completed':
-                return (
-                    <Button 
-                        className="w-full mt-4" 
-                        variant="secondary" 
-                        onClick={() => setReviewDialogOpen(true)}
-                        disabled={hasUserReviewed}
-                    >
+                 return (
+                    <Button className="w-full" variant="secondary" onClick={() => setReviewDialogOpen(true)} disabled={hasUserReviewed}>
                         <Star className="mr-2 h-4 w-4"/>
                         {hasUserReviewed ? 'Review Submitted' : 'Leave a Review'}
                     </Button>
                 );
 
             case 'rejected':
-                return <Button className="w-full mt-4" variant="destructive" disabled>❌ Trade Rejected</Button>;
-            
-            case 'accepted':
-                 if (trade.tradeType === 'permanent') {
-                    const { text, disabled, icon } = getPermanentCompleteButtonState();
-                    return (
-                        <Button className="flex-1" variant="secondary" onClick={handlePermanentComplete} disabled={disabled}>
-                            {icon}
-                            {text}
-                        </Button>
-                    );
-                }
-                // For temporary trades, 'accepted' is skipped, goes straight to 'on-loan'
-                return null;
+            case 'cancelled':
+                return <Button className="w-full mt-4" variant="destructive" disabled>❌ Trade {trade.status}</Button>;
             
             default:
                 return null;
         }
     }
-
 
     return (
         <>
@@ -411,7 +390,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 isBlocked={haveIBlocked}
             />
             <div className="flex flex-col h-full">
-                <header className="p-4 border-b space-y-4 shrink-0">
+                <header className="p-4 border-b flex-shrink-0">
                      <Card className="relative">
                         <div className="absolute top-2 right-2 flex items-center gap-1">
                             <Button variant="ghost" size="icon" className="h-8 w-8 md:hidden" onClick={onClose}>
@@ -430,11 +409,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                                         <span>Report User</span>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onSelect={() => setBlockDialogOpen(true)} className={cn(haveIBlocked && 'text-destructive')}>
-                                        {haveIBlocked ? (
-                                            <UserX className="mr-2 h-4 w-4" />
-                                        ) : (
-                                            <Ban className="mr-2 h-4 w-4" />
-                                        )}
+                                        {haveIBlocked ? <UserX className="mr-2 h-4 w-4" /> : <Ban className="mr-2 h-4 w-4" />}
                                         <span>{haveIBlocked ? 'Unblock' : 'Block'} User</span>
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
@@ -476,46 +451,55 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                             </div>
                         </CardContent>
                     </Card>
-
-                    {trade.status === 'on-loan' && trade.tradeType === 'temporary' && trade.updatedAt && (
-                        <SwapTimer startDate={trade.updatedAt.toDate()} durationDays={trade.durationDays!} />
-                    )}
-
-                    <div className="flex gap-2">
-                       {renderActionButton()}
-                    </div>
                 </header>
 
-                <ScrollArea className="flex-1 p-4">
-                    <div className="space-y-4">
-                        {messages?.map(message => (
-                            <div key={message.id} className={cn("flex", message.senderId === currentUserId ? "justify-end" : "justify-start")}>
-                                <div className={cn("rounded-lg px-4 py-2 max-w-sm", message.senderId === currentUserId ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
-                                    <p>{message.text}</p>
-                                </div>
+                <div className="flex-1 p-4 overflow-y-auto">
+                    {isTradeDetailView ? (
+                        <div className="space-y-4">
+                            <div className="text-center p-8 bg-muted rounded-lg">
+                                <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                                <h3 className="text-lg font-semibold">Chat is Locked</h3>
+                                <p className="text-muted-foreground">Chat will be unlocked once both parties accept the trade.</p>
                             </div>
-                        ))}
-                    </div>
-                </ScrollArea>
+                             <div className="space-y-2">
+                                {renderActionButtons()}
+                            </div>
+                        </div>
+                    ) : (
+                        <ScrollArea className="h-full">
+                            <div className="space-y-4 pr-4">
+                                {messages?.map(message => (
+                                    <div key={message.id} className={cn("flex", message.senderId === currentUserId ? "justify-end" : "justify-start")}>
+                                        <div className={cn("rounded-lg px-4 py-2 max-w-sm", message.senderId === currentUserId ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+                                            <p>{message.text}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </ScrollArea>
+                    )}
+                </div>
                 
-                <footer className="p-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm">
-                    {isChatEnabled ? (
+                {!isTradeDetailView && (
+                    <footer className="p-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm space-y-4">
+                        <div className="flex gap-2">
+                            {renderActionButtons()}
+                        </div>
+                        {trade.status === 'on-loan' && trade.tradeType === 'temporary' && trade.updatedAt && (
+                            <SwapTimer startDate={trade.updatedAt.toDate()} durationDays={trade.durationDays!} />
+                        )}
                         <div className="flex items-center gap-2">
                             <Input 
                                 placeholder="Type your message..." 
                                 value={newMessage}
                                 onChange={e => setNewMessage(e.target.value)}
                                 onKeyPress={e => e.key === 'Enter' && handleSendMessage()}
+                                disabled={!isChatEnabled}
                             />
-                            <Button onClick={handleSendMessage}><Send /></Button>
+                            <Button onClick={handleSendMessage} disabled={!isChatEnabled}><Send /></Button>
                         </div>
-                    ) : (
-                         <div className={cn("flex items-center justify-center gap-2 text-muted-foreground p-3 rounded-md", haveIBlocked || amIBlocked ? "bg-destructive/20 text-destructive-foreground" : "bg-muted")}>
-                            {haveIBlocked || amIBlocked ? <Ban className="h-5 w-5"/> : <MessageSquareOff className="h-5 w-5" />}
-                            <p className="text-sm font-medium">{getChatDisabledMessage()}</p>
-                        </div>
-                    )}
-                </footer>
+                    </footer>
+                )}
             </div>
         </>
     );
