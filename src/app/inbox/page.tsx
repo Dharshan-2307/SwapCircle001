@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
@@ -137,6 +138,7 @@ export default function InboxPage() {
             tradeId: trade.id,
             status: 'rejected',
             movedAt: serverTimestamp(),
+            participants: trade.participants,
         };
 
         const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);

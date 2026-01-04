@@ -161,9 +161,10 @@
         "proposerAgreedStart": { "type": "boolean" },
         "receiverAgreedStart": { "type": "boolean" },
         "proposerAgreedReturn": { "type": "boolean" },
-        "receiverAgreedReturn": { "type": "boolean" }
+        "receiverAgreedReturn": { "type": "boolean" },
+        "participants": { "type": "array", "items": { "type": "string" }}
       },
-      "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt"]
+      "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt", "participants"]
     },
      "TradeHistory": {
       "title": "TradeHistory",
@@ -186,9 +187,10 @@
         "status": { "type": "string", "enum": ["completed", "rejected"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
-        "movedAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the trade was moved to history." }
+        "movedAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the trade was moved to history." },
+        "participants": { "type": "array", "items": { "type": "string" }}
       },
-      "required": ["tradeId", "proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt", "updatedAt", "movedAt"]
+      "required": ["tradeId", "proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt", "updatedAt", "movedAt", "participants"]
     },
     "Message": {
         "title": "Message",

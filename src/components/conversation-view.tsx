@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Trade, Message, UserProfile } from "@/lib/types";
+import { Trade, Message, UserProfile, TradeHistory } from "@/lib/types";
 import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Button } from "./ui/button";
@@ -171,12 +171,12 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 const updatedTradeDoc = await getDoc(tradeRef); 
                 if (!updatedTradeDoc.exists()) return;
                 
-                const historyData = {
+                const historyData: Omit<TradeHistory, 'id'> = {
                     ...updatedTradeDoc.data(),
-                    id: updatedTradeDoc.id,
                     tradeId: updatedTradeDoc.id,
                     status: 'completed',
                     movedAt: serverTimestamp(),
+                    participants: updatedTradeDoc.data().participants,
                 };
 
                 const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
@@ -232,12 +232,12 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             setReviewDialogOpen(true);
             const batch = writeBatch(firestore);
             
-            const historyData = {
+            const historyData: Omit<TradeHistory, 'id'> = {
                 ...currentTradeData,
-                id: currentTradeData.id,
                 tradeId: currentTradeData.id,
                 status: 'completed',
                 movedAt: serverTimestamp(),
+                participants: currentTradeData.participants,
             };
 
             const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
