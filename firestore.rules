@@ -50,8 +50,9 @@ service cloud.firestore {
     
     match /tradeHistory/{tradeId} {
       allow read, write: if request.auth != null;
-      allow list: if request.auth != null 
-                    && (request.query.proposerId == request.auth.uid || request.query.receiverId == request.auth.uid);
+      allow list: if request.auth != null && 
+                     (request.query.where.lhs == 'proposerId' && request.query.where.rhs == request.auth.uid) ||
+                     (request.query.where.lhs == 'receiverId' && request.query.where.rhs == request.auth.uid);
     }
 
     match /completed_trades/{tradeId} {
