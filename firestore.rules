@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -55,9 +56,14 @@ service cloud.firestore {
     
     // Trade History: The Archive
     match /tradeHistory/{docId} {
-      // CRITICAL: This allows the 'list' method if the user is a participant
-      allow list: if isSignedIn() && (request.query.proposerId == request.auth.uid || request.query.receiverId == request.auth.uid);
-      allow read: if isSignedIn() && (resource.data.proposerId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      // CRITICAL FIX: This allows the 'list' method ONLY IF the query filters by the user's ID.
+      // This rule now matches the query being made in the frontend.
+      allow list, read: if isSignedIn() && (
+        request.query.proposerId == request.auth.uid ||
+        request.query.receiverId == request.auth.uid ||
+        resource.data.proposerId == request.auth.uid || 
+        resource.data.receiverId == request.auth.uid
+      );
 
       // Allow the 'completeTrade' function to write here
       allow create: if isSignedIn();

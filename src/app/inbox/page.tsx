@@ -2,7 +2,7 @@
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
-import { collection, query, where, doc, writeBatch, serverTimestamp, getDoc, updateDoc, orderBy } from "firebase/firestore";
+import { collection, query, where, doc, writeBatch, serverTimestamp, getDoc, updateDoc, orderBy, or } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Trade, TradeHistory } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -46,20 +46,16 @@ export default function InboxPage() {
         );
     }, [firestore, user]);
     
-    const tradeHistoryQueryProposer = useMemoFirebase(() => {
+    const tradeHistoryQuery = useMemoFirebase(() => {
         if (!user) return null;
+        // This is the CRITICAL fix: The query now filters for the user's ID
+        // which matches the security rules.
         return query(
             collection(firestore, 'tradeHistory'),
-            where('proposerId', '==', user.uid),
-            orderBy('movedAt', 'desc')
-        );
-    }, [firestore, user]);
-
-    const tradeHistoryQueryReceiver = useMemoFirebase(() => {
-        if (!user) return null;
-        return query(
-            collection(firestore, 'tradeHistory'),
-            where('receiverId', '==', user.uid),
+            or(
+                where('proposerId', '==', user.uid),
+                where('receiverId', '==', user.uid)
+            ),
             orderBy('movedAt', 'desc')
         );
     }, [firestore, user]);
@@ -67,17 +63,8 @@ export default function InboxPage() {
 
     const { data: proposedTrades, isLoading: proposedTradesLoading } = useCollection<Trade>(proposedTradesQuery);
     const { data: receivedTrades, isLoading: receivedTradesLoading } = useCollection<Trade>(receivedTradesQuery);
-    const { data: historyAsProposer, isLoading: historyLoading1 } = useCollection<TradeHistory>(tradeHistoryQueryProposer);
-    const { data: historyAsReceiver, isLoading: historyLoading2 } = useCollection<TradeHistory>(tradeHistoryQueryReceiver);
+    const { data: tradeHistory, isLoading: historyLoading } = useCollection<TradeHistory>(tradeHistoryQuery);
     
-    const tradeHistory = useMemo(() => {
-        if (!historyAsProposer || !historyAsReceiver) return [];
-        const combined = [...historyAsProposer, ...historyAsReceiver];
-        const unique = Array.from(new Map(combined.map(t => [t.id, t])).values());
-        // Ensure movedAt is a valid date before sorting
-        return unique.sort((a, b) => ((b.movedAt?.toDate() ?? 0) as number) - ((a.movedAt?.toDate() ?? 0) as number));
-    }, [historyAsProposer, historyAsReceiver]);
-
 
     const trades = useMemo(() => {
         if (!proposedTrades || !receivedTrades) return null;
@@ -88,7 +75,7 @@ export default function InboxPage() {
         return uniqueTrades.sort((a, b) => (b.updatedAt?.toDate() || b.createdAt.toDate()) - (a.updatedAt?.toDate() || a.createdAt.toDate()));
     }, [proposedTrades, receivedTrades]);
     
-    const tradesLoading = proposedTradesLoading || receivedTradesLoading || historyLoading1 || historyLoading2;
+    const tradesLoading = proposedTradesLoading || receivedTradesLoading || historyLoading;
     
     const selectedTrade = useMemo(() => {
         if (!selectedTradeId || (!trades && !tradeHistory)) return null;
@@ -102,7 +89,7 @@ export default function InboxPage() {
         // reset the selection to avoid showing a stale conversation.
         if (selectedTradeId && trades && !trades.find(t => t.id === selectedTradeId)) {
              // check history as well
-             if (!tradeHistory.find(t => t.id === selectedTradeId)) {
+             if (!tradeHistory?.find(t => t.id === selectedTradeId)) {
                 setSelectedTradeId(null);
              }
         }
