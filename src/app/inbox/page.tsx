@@ -31,7 +31,8 @@ export default function InboxPage() {
         }
     }, [isUserLoading, user, router]);
 
-    const tradesQuery = useMemoFirebase(() => {
+    // Single, secure query for active trades
+    const activeTradesQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return query(
             collection(firestore, 'trades'),
@@ -40,6 +41,7 @@ export default function InboxPage() {
         );
     }, [firestore, user]);
     
+    // Single, secure query for trade history
     const tradeHistoryQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return query(
@@ -49,27 +51,32 @@ export default function InboxPage() {
     }, [firestore, user]);
 
 
-    const { data: trades, isLoading: tradesLoading } = useCollection<Trade>(tradesQuery);
+    const { data: activeTradesData, isLoading: tradesLoading } = useCollection<Trade>(activeTradesQuery);
     const { data: tradeHistory, isLoading: historyLoading } = useCollection<TradeHistory>(tradeHistoryQuery);
     
     const allTradesLoading = tradesLoading || historyLoading;
     
+    // Client-side filtering for tabs
+    const invitations = useMemo(() => activeTradesData?.filter(t => t.receiverId === user?.uid && t.status === 'invited') || [], [activeTradesData, user]);
+    const sentTrades = useMemo(() => activeTradesData?.filter(t => t.proposerId === user?.uid && (t.status === 'invited' || t.status === 'pending-confirmation')) || [], [activeTradesData, user]);
+    const activeTrades = useMemo(() => activeTradesData?.filter(t => ['active', 'pending-confirmation', 'on-loan', 'return-pending'].includes(t.status)) || [], [activeTradesData]);
+
     const selectedTrade = useMemo(() => {
         if (!selectedTradeId) return null;
-        const active = trades?.find(t => t.id === selectedTradeId);
+        const active = activeTradesData?.find(t => t.id === selectedTradeId);
         if (active) return active;
         const historical = tradeHistory?.find(t => t.id === selectedTradeId);
         if (historical) return historical as unknown as Trade; 
         return null;
-    }, [selectedTradeId, trades, tradeHistory]);
+    }, [selectedTradeId, activeTradesData, tradeHistory]);
 
 
     useEffect(() => {
         // If a trade is selected but it disappears from the list, reset the selection.
-        if (selectedTradeId && !trades?.find(t => t.id === selectedTradeId) && !tradeHistory?.find(t => t.id === selectedTradeId)) {
+        if (selectedTradeId && !activeTradesData?.find(t => t.id === selectedTradeId) && !tradeHistory?.find(t => t.id === selectedTradeId)) {
             setSelectedTradeId(null);
         }
-    }, [trades, selectedTradeId, tradeHistory]);
+    }, [activeTradesData, selectedTradeId, tradeHistory]);
 
     const handleAccept = async (trade: Trade) => {
         if (!firestore || !user) return;
@@ -152,11 +159,6 @@ export default function InboxPage() {
         return <InboxSkeleton />;
     }
 
-    const invitations = trades?.filter(t => t.receiverId === user.uid && t.status === 'invited');
-    const sentTrades = trades?.filter(t => t.proposerId === user.uid && (t.status === 'invited' || t.status === 'pending-confirmation'));
-    const activeTrades = trades?.filter(t => ['active', 'pending-confirmation', 'on-loan', 'return-pending'].includes(t.status));
-
-
     return (
         <div className="h-[calc(100vh-5rem)] flex md:grid md:grid-cols-3">
             <aside className={cn(
@@ -175,21 +177,21 @@ export default function InboxPage() {
                     </TabsList>
                     <TabsContent value="invitations">
                         {allTradesLoading ? <TradeListSkeleton /> : (
-                            invitations?.length ? invitations.map(trade => (
+                            invitations.length > 0 ? invitations.map(trade => (
                                 <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No new invitations.</p>
                         )}
                     </TabsContent>
                     <TabsContent value="active">
                          {allTradesLoading ? <TradeListSkeleton /> : (
-                           activeTrades?.length ? activeTrades.map(trade => (
+                           activeTrades.length > 0 ? activeTrades.map(trade => (
                                 <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No active trades.</p>
                         )}
                     </TabsContent>
                     <TabsContent value="sent">
                         {allTradesLoading ? <TradeListSkeleton /> : (
-                           sentTrades?.length ? sentTrades.map(trade => (
+                           sentTrades.length > 0 ? sentTrades.map(trade => (
                                 <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No sent requests.</p>
                         )}
@@ -262,3 +264,5 @@ function TradeListSkeleton() {
         </div>
     );
 }
+
+    
