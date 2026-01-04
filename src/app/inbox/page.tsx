@@ -2,7 +2,7 @@
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
-import { collection, query, where, doc, writeBatch, serverTimestamp, getDoc, updateDoc, orderBy, or } from "firebase/firestore";
+import { collection, query, where, orderBy } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Trade, TradeHistory } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,8 +14,10 @@ import ConversationView from "@/components/conversation-view";
 import { useToast } from "@/hooks/use-toast";
 import { FirestorePermissionError } from "@/firebase/errors";
 import { errorEmitter } from "@/firebase/error-emitter";
-import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { updateDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { cn } from "@/lib/utils";
+import { doc, writeBatch, serverTimestamp, getDoc } from 'firebase/firestore';
+
 
 export default function InboxPage() {
     const { user, isUserLoading } = useUser();
@@ -43,10 +45,7 @@ export default function InboxPage() {
         if (!user) return null;
         return query(
             collection(firestore, 'tradeHistory'),
-            or(
-                where('proposerId', '==', user.uid),
-                where('receiverId', '==', user.uid)
-            ),
+            where('participants', 'array-contains', user.uid),
             orderBy('movedAt', 'desc')
         );
     }, [firestore, user]);
@@ -112,11 +111,24 @@ export default function InboxPage() {
     const handleReject = async (trade: Trade) => {
         if (!firestore) return;
         const tradeRef = doc(firestore, 'trades', trade.id);
-        const updateData = { status: 'rejected', updatedAt: serverTimestamp() };
         
-        updateDocumentNonBlocking(tradeRef, updateData);
+        // Move to history with 'rejected' status
+        const historyRef = doc(firestore, 'tradeHistory', trade.id);
+        const historyData = {
+            ...trade,
+            status: 'rejected',
+            movedAt: serverTimestamp(),
+            participants: [trade.proposerId, trade.receiverId],
+        };
+        setDocumentNonBlocking(historyRef, historyData, { merge: false });
+
+        // Delete from active trades
+        const deletePromise = writeBatch(firestore);
+        deletePromise.delete(tradeRef);
+        await deletePromise.commit();
 
         toast({ title: "Trade rejected ❌" });
+        setSelectedTradeId(null);
     };
 
     const handleCloseConversation = () => {
@@ -173,7 +185,7 @@ export default function InboxPage() {
                      <TabsContent value="history">
                          {allTradesLoading ? <TradeListSkeleton /> : (
                            tradeHistory?.length ? tradeHistory.map(trade => (
-                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
+                                <TradeCard key={trade.id} trade={trade as unknown as Trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No trade history.</p>
                         )}
                     </TabsContent>

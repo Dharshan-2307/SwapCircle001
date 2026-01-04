@@ -13,11 +13,6 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Checks if the user is part of the trade (proposer or receiver)
-    function isTradeParticipant(tradeData) {
-      return isSignedIn() && (request.auth.uid == tradeData.proposerId || request.auth.uid == tradeData.receiverId);
-    }
-
     // --- COLLECTION RULES ---
 
     // Items: Anyone can see them, only owners can manage them
@@ -44,7 +39,7 @@ service cloud.firestore {
 
     // Trades: Participants can see and manage their active trades
     match /trades/{tradeId} {
-      allow list, read: if isSignedIn() && request.auth.uid in resource.data.participants;
+      allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
       allow create: if isSignedIn();
       allow update, delete: if isSignedIn() && request.auth.uid in resource.data.participants;
 
@@ -56,15 +51,7 @@ service cloud.firestore {
     
     // Trade History: The Archive
     match /tradeHistory/{docId} {
-      // CRITICAL FIX: This allows the 'list' method ONLY IF the query filters by the user's ID.
-      // This rule now matches the query being made in the frontend.
-      allow list, read: if isSignedIn() && (
-        request.query.proposerId == request.auth.uid ||
-        request.query.receiverId == request.auth.uid ||
-        resource.data.proposerId == request.auth.uid || 
-        resource.data.receiverId == request.auth.uid
-      );
-
+      allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
       // Allow the 'completeTrade' function to write here
       allow create: if isSignedIn();
       allow update, delete: if false; // History should be immutable (cannot be changed)

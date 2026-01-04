@@ -172,7 +172,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     ...updatedTradeDoc.data(),
                     tradeId: trade.id,
                     status: 'completed',
-                    movedAt: serverTimestamp()
+                    movedAt: serverTimestamp(),
+                    participants: [trade.proposerId, trade.receiverId],
                 };
                 batch.set(historyRef, historyData);
 
@@ -233,7 +234,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 ...currentTradeData,
                 tradeId: trade.id,
                 status: 'completed',
-                movedAt: serverTimestamp()
+                movedAt: serverTimestamp(),
+                participants: [trade.proposerId, trade.receiverId],
             };
             batch.set(historyRef, historyData);
 
