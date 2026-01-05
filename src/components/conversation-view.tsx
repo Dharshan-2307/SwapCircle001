@@ -161,7 +161,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedStart`];
         
         if (otherUserAgreed) {
-            updateDocumentNonBlocking(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
+            await updateDoc(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
             toast({ title: "Trade Completed! ✅", description: "This trade will be moved to your history." });
             
             setReviewDialogOpen(true);
@@ -171,12 +171,28 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 const updatedTradeDoc = await getDoc(tradeRef); 
                 if (!updatedTradeDoc.exists()) return;
                 
+                const finalTradeData = updatedTradeDoc.data();
+                if (!finalTradeData) return;
+                
                 const historyData: Omit<TradeHistory, 'id'> = {
-                    ...updatedTradeDoc.data(),
                     tradeId: updatedTradeDoc.id,
+                    proposerId: finalTradeData.proposerId,
+                    proposerUsername: finalTradeData.proposerUsername,
+                    proposerItemId: finalTradeData.proposerItemId,
+                    proposerItemName: finalTradeData.proposerItemName,
+                    proposerItemImageUrl: finalTradeData.proposerItemImageUrl,
+                    proposerItem: finalTradeData.proposerItem,
+                    receiverId: finalTradeData.receiverId,
+                    receiverUsername: finalTradeData.receiverUsername,
+                    receiverItemId: finalTradeData.receiverItemId,
+                    receiverItemName: finalTradeData.receiverItemName,
+                    receiverItemImageUrl: finalTradeData.receiverItemImageUrl,
+                    receiverItem: finalTradeData.receiverItem,
                     status: 'completed',
+                    createdAt: finalTradeData.createdAt,
+                    updatedAt: finalTradeData.updatedAt,
                     movedAt: serverTimestamp(),
-                    participants: updatedTradeDoc.data().participants,
+                    participants: finalTradeData.participants,
                 };
 
                 const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
@@ -232,12 +248,26 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             setReviewDialogOpen(true);
             const batch = writeBatch(firestore);
             
+            const finalTradeData = currentTradeData;
             const historyData: Omit<TradeHistory, 'id'> = {
-                ...currentTradeData,
-                tradeId: currentTradeData.id,
+                tradeId: finalTradeData.id,
+                proposerId: finalTradeData.proposerId,
+                proposerUsername: finalTradeData.proposerUsername,
+                proposerItemId: finalTradeData.proposerItemId,
+                proposerItemName: finalTradeData.proposerItemName,
+                proposerItemImageUrl: finalTradeData.proposerItemImageUrl,
+                proposerItem: finalTradeData.proposerItem,
+                receiverId: finalTradeData.receiverId,
+                receiverUsername: finalTradeData.receiverUsername,
+                receiverItemId: finalTradeData.receiverItemId,
+                receiverItemName: finalTradeData.receiverItemName,
+                receiverItemImageUrl: finalTradeData.receiverItemImageUrl,
+                receiverItem: finalTradeData.receiverItem,
                 status: 'completed',
+                createdAt: finalTradeData.createdAt,
+                updatedAt: serverTimestamp(),
                 movedAt: serverTimestamp(),
-                participants: currentTradeData.participants,
+                participants: finalTradeData.participants,
             };
 
             const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
@@ -248,7 +278,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
             const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
             batch.update(proposerItemRef, { status: 'available' });
             const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-batch.update(receiverItemRef, { status: 'available' });
+            batch.update(receiverItemRef, { status: 'available' });
 
             const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
             const receiverProfileRef = doc(firestore, 'users', trade.receiverId);

@@ -64,14 +64,14 @@ export default function InboxPage() {
         if (!selectedTradeId) return null;
         const active = activeTradesData?.find(t => t.id === selectedTradeId);
         if (active) return active;
-        const historical = tradeHistory?.find(t => t.id === selectedTradeId);
+        const historical = tradeHistory?.find(t => t.tradeId === selectedTradeId);
         if (historical) return historical as unknown as Trade; 
         return null;
     }, [selectedTradeId, activeTradesData, tradeHistory]);
 
 
     useEffect(() => {
-        if (selectedTradeId && !activeTradesData?.find(t => t.id === selectedTradeId) && !tradeHistory?.find(t => t.id === selectedTradeId)) {
+        if (selectedTradeId && !activeTradesData?.find(t => t.id === selectedTradeId) && !tradeHistory?.find(t => t.tradeId === selectedTradeId)) {
             setSelectedTradeId(null);
         }
     }, [activeTradesData, selectedTradeId, tradeHistory]);
@@ -192,7 +192,7 @@ export default function InboxPage() {
                      <TabsContent value="history">
                          {allTradesLoading ? <TradeListSkeleton /> : (
                            tradeHistory?.length ? tradeHistory.map(trade => (
-                                <TradeCard key={trade.id} trade={trade as unknown as Trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
+                                <TradeCard key={trade.id} trade={trade as unknown as Trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.tradeId)} isSelected={selectedTrade?.id === trade.tradeId} />
                             )) : <p className="p-4 text-muted-foreground">No trade history.</p>
                         )}
                     </TabsContent>
@@ -257,8 +257,4 @@ function TradeListSkeleton() {
         </div>
     );
 }
-    
-
-    
-
     
