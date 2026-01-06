@@ -144,13 +144,11 @@
         "proposerItemId": { "type": "string", "description": "Item ID of the proposer's item." },
         "proposerItemName": { "type": "string" },
         "proposerItemImageUrl": { "type": "string" },
-        "proposerItem": { "$ref": "#/entities/Item" },
         "receiverId": { "type": "string", "description": "User ID of the person receiving the trade request." },
         "receiverUsername": { "type": "string" },
         "receiverItemId": { "type": "string", "description": "Item ID of the receiver's item being requested." },
         "receiverItemName": { "type": "string" },
         "receiverItemImageUrl": { "type": "string" },
-        "receiverItem": { "$ref": "#/entities/Item" },
         "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed", "on-loan", "return-pending"], "description": "The current status of the trade." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
@@ -164,7 +162,7 @@
         "receiverAgreedReturn": { "type": "boolean" },
         "participants": { "type": "array", "items": { "type": "string" }}
       },
-      "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt", "participants"]
+      "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItemName", "proposerItemImageUrl", "receiverId", "receiverUsername", "receiverItemId", "receiverItemName", "receiverItemImageUrl", "status", "createdAt", "participants"]
     },
      "TradeHistory": {
       "title": "TradeHistory",
@@ -177,20 +175,18 @@
         "proposerItemId": { "type": "string" },
         "proposerItemName": { "type": "string" },
         "proposerItemImageUrl": { "type": "string" },
-        "proposerItem": { "$ref": "#/entities/Item" },
         "receiverId": { "type": "string" },
         "receiverUsername": { "type": "string" },
         "receiverItemId": { "type": "string" },
         "receiverItemName": { "type": "string" },
         "receiverItemImageUrl": { "type": "string" },
-        "receiverItem": { "$ref": "#/entities/Item" },
         "status": { "type": "string", "enum": ["completed", "rejected"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
         "movedAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the trade was moved to history." },
         "participants": { "type": "array", "items": { "type": "string" }}
       },
-      "required": ["tradeId", "proposerId", "proposerUsername", "proposerItemId", "proposerItem", "receiverId", "receiverUsername", "receiverItemId", "receiverItem", "status", "createdAt", "updatedAt", "movedAt", "participants"]
+      "required": ["tradeId", "proposerId", "proposerUsername", "proposerItemId", "proposerItemName", "proposerItemImageUrl", "receiverId", "receiverUsername", "receiverItemId", "receiverItemName", "receiverItemImageUrl", "status", "createdAt", "updatedAt", "movedAt", "participants"]
     },
     "Message": {
         "title": "Message",

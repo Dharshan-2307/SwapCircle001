@@ -19,8 +19,8 @@ const TradeCard = ({ trade, currentUserId, onSelect, isSelected }: TradeCardProp
     const otherUserUsername = isProposer ? trade.receiverUsername : trade.proposerUsername;
     const itemOffered = isProposer ? trade.proposerItemName : trade.receiverItemName;
     const itemRequested = isProposer ? trade.receiverItemName : trade.proposerItemName;
-    const itemOfferedImage = trade.proposerItem?.thumbnailUrl || trade.proposerItem?.imageUrl || '';
-    const itemRequestedImage = trade.receiverItem?.thumbnailUrl || trade.receiverItem?.imageUrl || '';
+    const itemOfferedImage = trade.proposerItemImageUrl || '';
+    const itemRequestedImage = trade.receiverItemImageUrl || '';
 
     const getStatusBadgeVariant = (status: Trade['status']) => {
         switch (status) {

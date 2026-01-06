@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
@@ -139,12 +140,11 @@ export default function InboxPage() {
             proposerItemId: trade.proposerItemId,
             proposerItemName: trade.proposerItemName,
             proposerItemImageUrl: trade.proposerItemImageUrl,
-            proposerItem: trade.proposerItem,
             receiverId: trade.receiverId,
             receiverUsername: trade.receiverUsername,
+            receiverItemId: trade.receiverItemId,
             receiverItemName: trade.receiverItemName,
             receiverItemImageUrl: trade.receiverItemImageUrl,
-            receiverItem: trade.receiverItem,
             status: 'rejected',
             createdAt: trade.createdAt,
             updatedAt: trade.updatedAt,
@@ -282,5 +282,3 @@ function TradeListSkeleton() {
         </div>
     );
 }
-    
-    

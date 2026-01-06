@@ -70,6 +70,8 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          proposerId: user.uid,
+          proposerUsername: user.displayName,
           proposerItemId: selectedItemId,
           receiverId: receiver.id,
           receiverItemId: receiverItem.id,

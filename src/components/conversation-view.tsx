@@ -194,12 +194,11 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     proposerItemId: finalTradeData.proposerItemId,
                     proposerItemName: finalTradeData.proposerItemName,
                     proposerItemImageUrl: finalTradeData.proposerItemImageUrl,
-                    proposerItem: finalTradeData.proposerItem,
                     receiverId: finalTradeData.receiverId,
                     receiverUsername: finalTradeData.receiverUsername,
+                    receiverItemId: finalTradeData.receiverItemId,
                     receiverItemName: finalTradeData.receiverItemName,
                     receiverItemImageUrl: finalTradeData.receiverItemImageUrl,
-                    receiverItem: finalTradeData.receiverItem,
                     status: 'completed',
                     createdAt: finalTradeData.createdAt,
                     updatedAt: finalTradeData.updatedAt,
@@ -269,12 +268,11 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 proposerItemId: finalTradeData.proposerItemId,
                 proposerItemName: finalTradeData.proposerItemName,
                 proposerItemImageUrl: finalTradeData.proposerItemImageUrl,
-                proposerItem: finalTradeData.proposerItem,
                 receiverId: finalTradeData.receiverId,
                 receiverUsername: finalTradeData.receiverUsername,
+                receiverItemId: finalTradeData.receiverItemId,
                 receiverItemName: finalTradeData.receiverItemName,
                 receiverItemImageUrl: finalTradeData.receiverItemImageUrl,
-                receiverItem: finalTradeData.receiverItem,
                 status: 'completed',
                 createdAt: finalTradeData.createdAt,
                 updatedAt: serverTimestamp(),
@@ -478,18 +476,18 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                         </CardHeader>
                         <CardContent className="p-4 pt-0 flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <Image src={trade.receiverItem.imageUrl} alt={trade.receiverItem.name} width={50} height={50} className="rounded-md object-cover"/>
+                                <Image src={trade.receiverItemImageUrl} alt={trade.receiverItemName} width={50} height={50} className="rounded-md object-cover"/>
                                 <div>
                                     <p className="text-sm text-muted-foreground">Their Item</p>
-                                    <p className="font-semibold text-card-foreground">{trade.receiverItem.name}</p>
+                                    <p className="font-semibold text-card-foreground">{trade.receiverItemName}</p>
                                 </div>
                             </div>
                             <ArrowRightLeft className="h-6 w-6 text-primary mx-4" />
                             <div className="flex items-center gap-2">
-                                <Image src={trade.proposerItem.imageUrl} alt={trade.proposerItem.name} width={50} height={50} className="rounded-md object-cover"/>
+                                <Image src={trade.proposerItemImageUrl} alt={trade.proposerItemName} width={50} height={50} className="rounded-md object-cover"/>
                                 <div>
                                     <p className="text-sm text-muted-foreground">{isProposer ? "Your Offer" : "Their Offer"}</p>
-                                    <p className="font-semibold text-card-foreground">{trade.proposerItem.name}</p>
+                                    <p className="font-semibold text-card-foreground">{trade.proposerItemName}</p>
                                 </div>
                             </div>
                         </CardContent>

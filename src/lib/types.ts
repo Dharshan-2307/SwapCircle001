@@ -1,8 +1,4 @@
 
-
-
-
-
 export type Item = {
   id: string;
   name: string;
@@ -55,8 +51,6 @@ export type Trade = {
   status: 'invited' | 'pending-confirmation' | 'active' | 'rejected' | 'completed' | 'on-loan' | 'return-pending' | 'cancelled';
   createdAt: any; // Firestore Timestamp
   updatedAt: any; // Firestore Timestamp
-  proposerItem: Item;
-  receiverItem: Item;
   message?: string;
   reviewedByProposer: boolean;
   reviewedByReceiver: boolean;
@@ -79,12 +73,11 @@ export type TradeHistory = {
     proposerItemId: string;
     proposerItemName: string;
     proposerItemImageUrl: string;
-    proposerItem: Item;
     receiverId: string;
     receiverUsername: string;
+    receiverItemId: string;
     receiverItemName: string;
     receiverItemImageUrl: string;
-    receiverItem: Item;
     status: 'completed' | 'rejected' | 'cancelled';
     createdAt: any; // Firestore Timestamp
     updatedAt: any; // Firestore Timestamp
@@ -144,8 +137,3 @@ export type Notification = {
     read: boolean;
     createdAt: any; // Firestore Timestamp
 }
-    
-
-    
-
-    
