@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getFirestore, doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore/lite';
+import { getFirestore, doc, getDoc, addDoc, collection } from 'firebase/firestore/lite';
 import { initializeApp, getApp, getApps } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
 
