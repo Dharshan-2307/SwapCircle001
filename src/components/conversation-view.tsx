@@ -335,13 +335,13 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         return { text: "Confirm Item Return", disabled: false, icon: <Undo2 className="mr-2 h-4 w-4" /> };
     }
 
-    const isChatEnabled = ['active', 'on-loan', 'return-pending'].includes(trade.status) && !amIBlocked && !haveIBlocked;
-    const isTradeDetailView = ['invited', 'completed', 'rejected', 'cancelled'].includes(trade.status) || !isChatEnabled;
+    const isChatEnabled = ['accepted', 'on-loan', 'return-pending'].includes(trade.status) && !amIBlocked && !haveIBlocked;
+    const isTradeDetailView = ['pending', 'completed', 'rejected', 'cancelled'].includes(trade.status) || !isChatEnabled;
 
 
     const renderActionButtons = () => {
         switch (trade.status) {
-            case 'invited':
+            case 'pending':
                 if (isReceiver) {
                     return (
                         <div className="flex gap-2">
@@ -368,7 +368,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     </Button>
                 );
 
-            case 'active':
+            case 'accepted':
                 if (trade.tradeType === 'permanent') {
                     const { text, disabled, icon } = getPermanentCompleteButtonState();
                     return (

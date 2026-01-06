@@ -6,12 +6,20 @@ import * as admin from 'firebase-admin';
 // This should only run once per server instance.
 if (!admin.apps.length) {
   try {
-    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY as string);
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount)
-    });
+    // When deployed to App Hosting, GOOGLE_APPLICATION_CREDENTIALS is automatically set
+    // and the SDK will initialize without any arguments. For local development,
+    // you would set this environment variable to the path of your service account key file.
+    admin.initializeApp();
   } catch (error) {
-    console.error('Firebase Admin initialization error:', error);
+    // If the above fails, it might be because the service account key is directly in an env var.
+    try {
+        const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY as string);
+        admin.initializeApp({
+          credential: admin.credential.cert(serviceAccount)
+        });
+    } catch (e) {
+         console.error('Firebase Admin initialization error:', e);
+    }
   }
 }
 
@@ -71,13 +79,11 @@ export async function POST(req: NextRequest) {
       receiverItemId,
       receiverItemName: receiverItem.name,
       receiverItemImageUrl: receiverItem.imageUrl,
-      status: 'invited',
+      status: 'pending',
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       reviewedByProposer: false,
       reviewedByReceiver: false,
-      proposerAccepted: false,
-      receiverAccepted: false,
       tradeType: tradeType,
       participants: [proposerId, receiverId],
       ...(tradeType === 'temporary' && { durationDays: receiverItem.loanDurationDays })

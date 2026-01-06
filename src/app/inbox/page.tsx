@@ -57,9 +57,9 @@ export default function InboxPage() {
     }, [isUserLoading, user, router]);
 
     // Client-side filtering for tabs. This is safe and efficient.
-    const invitations = useMemo(() => activeTradesData?.filter(t => t.status === 'invited' && t.receiverId === user?.uid) || [], [activeTradesData, user]);
-    const sentTrades = useMemo(() => activeTradesData?.filter(t => t.status === 'invited' && t.proposerId === user?.uid) || [], [activeTradesData, user]);
-    const activeTrades = useMemo(() => activeTradesData?.filter(t => ['active', 'on-loan', 'return-pending'].includes(t.status)) || [], [activeTradesData]);
+    const invitations = useMemo(() => activeTradesData?.filter(t => t.status === 'pending' && t.receiverId === user?.uid) || [], [activeTradesData, user]);
+    const sentTrades = useMemo(() => activeTradesData?.filter(t => t.status === 'pending' && t.proposerId === user?.uid) || [], [activeTradesData, user]);
+    const activeTrades = useMemo(() => activeTradesData?.filter(t => ['accepted', 'on-loan', 'return-pending'].includes(t.status)) || [], [activeTradesData]);
 
     const selectedTrade = useMemo(() => {
         if (!selectedTradeId) return null;
@@ -83,11 +83,10 @@ export default function InboxPage() {
         const tradeRef = doc(firestore, 'trades', trade.id);
     
         try {
-            const newStatus: Trade['status'] = trade.tradeType === 'temporary' ? 'on-loan' : 'active';
+            const newStatus: Trade['status'] = trade.tradeType === 'temporary' ? 'on-loan' : 'accepted';
             
             const updateData: any = {
                 status: newStatus,
-                receiverAccepted: true,
                 updatedAt: serverTimestamp(),
             };
     

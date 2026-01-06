@@ -24,10 +24,9 @@ const TradeCard = ({ trade, currentUserId, onSelect, isSelected }: TradeCardProp
 
     const getStatusBadgeVariant = (status: Trade['status']) => {
         switch (status) {
-            case 'invited':
-            case 'pending-confirmation':
+            case 'pending':
                 return 'secondary';
-            case 'active':
+            case 'accepted':
             case 'on-loan':
             case 'return-pending':
                 return 'default';
