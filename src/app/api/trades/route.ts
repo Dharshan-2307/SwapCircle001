@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getFirestore, doc, getDoc, addDoc, collection } from 'firebase/firestore/lite';
+import { getFirestore, doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { initializeApp, getApp, getApps } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
 
@@ -55,8 +55,8 @@ export async function POST(req: NextRequest) {
       receiverItemImageUrl: receiverItem.imageUrl,
       receiverItem,
       status: 'invited',
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
       reviewedByProposer: false,
       reviewedByReceiver: false,
       proposerAccepted: false,
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
             tradeId: newTradeRef.id,
             senderId: proposerId,
             text: message.trim(),
-            createdAt: new Date(),
+            createdAt: serverTimestamp(),
         });
     }
 
