@@ -152,8 +152,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const userRoleField = isProposer ? 'proposer' : 'receiver';
     const otherUserRoleField = isProposer ? 'receiver' : 'proposer';
     
-    const iHaveAccepted = isProposer ? trade.proposerAccepted : trade.receiverAccepted;
-
     const handlePermanentComplete = async () => {
         if (!firestore) return;
         const tradeRef = doc(firestore, 'trades', trade.id);
@@ -174,6 +172,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedStart`];
         
         if (otherUserAgreed) {
+            // This is the second confirmation, so complete the trade
             await updateDoc(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
             toast({ title: "Trade Completed! ✅", description: "This trade will be moved to your history." });
             
@@ -231,6 +230,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 }
             }, 2000); 
         } else {
+            // This is the first confirmation
             updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedStart`]: true, updatedAt: serverTimestamp() });
             toast({ title: "Confirmation Sent!", description: "Waiting for the other user to mark the trade as complete." });
         }
@@ -336,7 +336,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     }
 
     const isChatEnabled = ['active', 'on-loan', 'return-pending'].includes(trade.status) && !amIBlocked && !haveIBlocked;
-    const isTradeDetailView = ['invited', 'pending-confirmation', 'completed', 'rejected', 'cancelled'].includes(trade.status) || !isChatEnabled;
+    const isTradeDetailView = ['invited', 'completed', 'rejected', 'cancelled'].includes(trade.status) || !isChatEnabled;
 
 
     const renderActionButtons = () => {
@@ -351,17 +351,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     );
                 }
                 return <Button className="w-full" variant="outline" disabled>Invitation Sent</Button>;
-            
-            case 'pending-confirmation':
-                if (iHaveAccepted) {
-                    return <Button className="w-full" variant="outline" disabled><Hourglass className="mr-2 h-4 w-4 animate-spin" /> Waiting for {otherUser.username}</Button>;
-                }
-                return (
-                    <div className="flex gap-2">
-                        <Button className="flex-1" onClick={() => onAccept(trade)}>✅ Accept</Button>
-                        <Button variant="destructive" className="flex-1" onClick={() => onReject(trade)}>❌ Reject</Button>
-                    </div>
-                );
             
             case 'on-loan':
                 const { text: returnText, disabled: returnDisabled, icon: returnIcon } = getReturnButtonState();
@@ -500,7 +489,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                             <div className="text-center p-8 bg-muted rounded-lg">
                                 <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                                 <h3 className="text-lg font-semibold">Chat is Locked</h3>
-                                <p className="text-muted-foreground">Chat will be unlocked once both parties accept the trade.</p>
+                                <p className="text-muted-foreground">Chat will be unlocked once the trade is accepted.</p>
                             </div>
                              <div className="space-y-2">
                                 {renderActionButtons()}

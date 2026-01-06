@@ -59,7 +59,7 @@ export default function InboxPage() {
     // Client-side filtering for tabs. This is safe and efficient.
     const invitations = useMemo(() => activeTradesData?.filter(t => t.status === 'invited' && t.receiverId === user?.uid) || [], [activeTradesData, user]);
     const sentTrades = useMemo(() => activeTradesData?.filter(t => t.status === 'invited' && t.proposerId === user?.uid) || [], [activeTradesData, user]);
-    const activeTrades = useMemo(() => activeTradesData?.filter(t => ['active', 'on-loan', 'return-pending', 'pending-confirmation'].includes(t.status)) || [], [activeTradesData]);
+    const activeTrades = useMemo(() => activeTradesData?.filter(t => ['active', 'on-loan', 'return-pending'].includes(t.status)) || [], [activeTradesData]);
 
     const selectedTrade = useMemo(() => {
         if (!selectedTradeId) return null;
@@ -78,48 +78,30 @@ export default function InboxPage() {
     }, [activeTradesData, selectedTradeId, tradeHistory]);
 
     const handleAccept = async (trade: Trade) => {
-        if (!firestore || !user) return;
-        
+        if (!firestore || !user || trade.receiverId !== user.uid) return;
+    
         const tradeRef = doc(firestore, 'trades', trade.id);
-        const isReceiver = trade.receiverId === user.uid;
-
+    
         try {
-            const freshTradeDoc = await getDoc(tradeRef);
-            if(!freshTradeDoc.exists()) {
-                 toast({ variant: "destructive", title: "Error", description: "This trade no longer exists." });
-                 return;
-            }
-            const currentTradeData = freshTradeDoc.data() as Trade;
-            let newStatus: Trade['status'] = currentTradeData.status;
-
-            if (currentTradeData.status === 'invited' || currentTradeData.status === 'pending-confirmation') {
-                 const otherUserAccepted = isReceiver ? currentTradeData.proposerAccepted : currentTradeData.receiverAccepted;
-                 if(otherUserAccepted) {
-                     newStatus = currentTradeData.tradeType === 'temporary' ? 'on-loan' : 'active';
-                 } else {
-                     newStatus = 'pending-confirmation';
-                 }
-            }
+            const newStatus: Trade['status'] = trade.tradeType === 'temporary' ? 'on-loan' : 'active';
             
             const updateData: any = {
                 status: newStatus,
-                [`${isReceiver ? 'receiverAccepted' : 'proposerAccepted'}`]: true,
+                receiverAccepted: true,
                 updatedAt: serverTimestamp(),
             };
-
+    
             await updateDoc(tradeRef, updateData);
-            if (newStatus === 'active' || newStatus === 'on-loan') {
-                toast({ title: "Trade Activated!", description: "You can now chat with the other user." });
-                if (newStatus === 'on-loan') {
-                    const batch = writeBatch(firestore);
-                    const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-                    const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-                    batch.update(proposerItemRef, { status: 'on-loan' });
-                    batch.update(receiverItemRef, { status: 'on-loan' });
-                    await batch.commit();
-                }
-            } else {
-                toast({ title: "Accepted!", description: "Waiting for the other user to accept." });
+    
+            toast({ title: "Trade Accepted!", description: "You can now chat with the other user." });
+    
+            if (newStatus === 'on-loan') {
+                const batch = writeBatch(firestore);
+                const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+                const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+                batch.update(proposerItemRef, { status: 'on-loan' });
+                batch.update(receiverItemRef, { status: 'on-loan' });
+                await batch.commit();
             }
         } catch (error: any) {
             console.error("Error accepting trade:", error);

@@ -48,7 +48,7 @@ export type Trade = {
   receiverItemId: string;
   receiverItemName: string;
   receiverItemImageUrl: string;
-  status: 'invited' | 'pending-confirmation' | 'active' | 'rejected' | 'completed' | 'on-loan' | 'return-pending' | 'cancelled';
+  status: 'invited' | 'active' | 'rejected' | 'completed' | 'on-loan' | 'return-pending' | 'cancelled';
   createdAt: any; // Firestore Timestamp
   updatedAt: any; // Firestore Timestamp
   message?: string;
