@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirestore, doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { initializeApp, getApp, getApps } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
-import { getAuth } from 'firebase/auth';
 
 // Initialize Firebase securely for the server-side environment
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
