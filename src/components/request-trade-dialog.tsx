@@ -71,18 +71,20 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
     setIsSubmitting(true);
 
     try {
-        // Query for active trades (invited or pending) involving these two items
+        // Query for active trades involving these two items in either direction
+        const activeStatuses: Item['status'][] = ['invited', 'pending-confirmation', 'active', 'on-loan', 'return-pending'] as any;
+
         const q1 = query(
             tradesCollection,
             where('proposerItemId', '==', proposerItem.id),
             where('receiverItemId', '==', receiverItem.id),
-            where('status', 'in', ['invited', 'pending-confirmation', 'active', 'on-loan', 'return-pending'])
+            where('status', 'in', activeStatuses)
         );
         const q2 = query(
             tradesCollection,
             where('proposerItemId', '==', receiverItem.id),
             where('receiverItemId', '==', proposerItem.id),
-            where('status', 'in', ['invited', 'pending-confirmation', 'active', 'on-loan', 'return-pending'])
+            where('status', 'in', activeStatuses)
         );
 
         const [snapshot1, snapshot2] = await Promise.all([getDocs(q1), getDocs(q2)]);
