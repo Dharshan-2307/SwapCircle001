@@ -71,28 +71,25 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
     setIsSubmitting(true);
 
     try {
-        // Firestore doesn't support complex OR queries on different fields.
-        // We must perform two separate queries and merge the results.
+        // Query for active trades (invited or pending) involving these two items
         const q1 = query(
             tradesCollection,
             where('proposerItemId', '==', proposerItem.id),
-            where('receiverItemId', '==', receiverItem.id)
+            where('receiverItemId', '==', receiverItem.id),
+            where('status', 'in', ['invited', 'pending-confirmation', 'active', 'on-loan', 'return-pending'])
         );
         const q2 = query(
             tradesCollection,
             where('proposerItemId', '==', receiverItem.id),
-            where('receiverItemId', '==', proposerItem.id)
+            where('receiverItemId', '==', proposerItem.id),
+            where('status', 'in', ['invited', 'pending-confirmation', 'active', 'on-loan', 'return-pending'])
         );
 
         const [snapshot1, snapshot2] = await Promise.all([getDocs(q1), getDocs(q2)]);
         
-        const existingTrades = [...snapshot1.docs, ...snapshot2.docs].map(doc => doc.data());
+        const existingActiveTrades = [...snapshot1.docs, ...snapshot2.docs];
 
-        const activeExistingTrade = existingTrades.find(trade => 
-            !['rejected', 'completed', 'cancelled'].includes(trade.status)
-        );
-
-        if (activeExistingTrade) {
+        if (existingActiveTrades.length > 0) {
             toast({
                 variant: "destructive",
                 title: "Trade Already Exists",
