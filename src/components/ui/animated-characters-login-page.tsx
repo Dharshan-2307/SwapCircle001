@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -10,7 +11,7 @@ import { Eye, EyeOff, Mail, Repeat } from "lucide-react";
 import Link from "next/link";
 import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { useAuth, useFirestore } from '@/firebase';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast";
 import { doc, serverTimestamp } from "firebase/firestore";
 import { setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
@@ -212,6 +213,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const { showLoader, hideLoader } = useLoading();
 
@@ -328,11 +330,9 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
     };
 
     const handleAuthSuccess = () => {
-        showLoader();
-        setTimeout(() => {
-            hideLoader();
-            router.push('/');
-        }, 2000);
+        const redirectUrl = searchParams.get('redirect') || '/';
+        router.push(redirectUrl);
+        hideLoader();
     };
 
 
@@ -376,6 +376,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
         profilePictureUrl: user.photoURL || "",
         swapHistory: [],
         rating: 0,
+        reviewCount: 0,
         createdAt: serverTimestamp(),
         termsAccepted: true,
         termsAcceptedAt: serverTimestamp(),
@@ -409,6 +410,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
         profilePictureUrl: user.photoURL || "",
         swapHistory: [],
         rating: 0,
+        reviewCount: 0,
         createdAt: serverTimestamp(),
         termsAccepted: true,
         termsAcceptedAt: serverTimestamp(),
@@ -735,5 +737,3 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
     </div>
   );
 }
-
-    

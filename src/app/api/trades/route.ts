@@ -1,12 +1,21 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getFirestore, doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { initializeApp, getApp, getApps } from 'firebase/app';
-import { firebaseConfig } from '@/firebase/config';
+import * as admin from 'firebase-admin';
 
-// Initialize Firebase securely for the server-side environment
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const firestore = getFirestore(app);
+// Securely initialize Firebase Admin SDK
+// This should only run once per server instance.
+if (!admin.apps.length) {
+  try {
+    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY as string);
+    admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount)
+    });
+  } catch (error) {
+    console.error('Firebase Admin initialization error:', error);
+  }
+}
+
+const firestore = admin.firestore();
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,18 +33,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required trade information.' }, { status: 400 });
     }
     
-    const proposerItemRef = doc(firestore, 'items', proposerItemId);
-    const receiverItemRef = doc(firestore, 'items', receiverItemId);
-    const receiverUserRef = doc(firestore, 'users', receiverId);
+    // In a real app, you'd verify the user's token here to ensure they are who they say they are.
+    // For now, we trust the proposerId from the client.
 
+    const proposerItemRef = firestore.collection('items').doc(proposerItemId);
+    const receiverItemRef = firestore.collection('items').doc(receiverItemId);
+    const receiverUserRef = firestore.collection('users').doc(receiverId);
 
     const [proposerItemSnap, receiverItemSnap, receiverUserSnap] = await Promise.all([
-      getDoc(proposerItemRef),
-      getDoc(receiverItemRef),
-      getDoc(receiverUserRef)
+      proposerItemRef.get(),
+      receiverItemRef.get(),
+      receiverUserRef.get()
     ]);
 
-    if (!proposerItemSnap.exists() || !receiverItemSnap.exists()) {
+    if (!proposerItemSnap.exists || !receiverItemSnap.exists()) {
       return NextResponse.json({ error: 'One or both items do not exist.' }, { status: 404 });
     }
     
@@ -43,9 +54,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Receiving user does not exist.' }, { status: 404 });
     }
 
-    const proposerItem = proposerItemSnap.data();
-    const receiverItem = receiverItemSnap.data();
-    const receiverUser = receiverUserSnap.data();
+    const proposerItem = proposerItemSnap.data()!;
+    const receiverItem = receiverItemSnap.data()!;
+    const receiverUser = receiverUserSnap.data()!;
     
     const tradeType = receiverItem.tradePreference || 'permanent';
 
@@ -61,8 +72,8 @@ export async function POST(req: NextRequest) {
       receiverItemName: receiverItem.name,
       receiverItemImageUrl: receiverItem.imageUrl,
       status: 'invited',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       reviewedByProposer: false,
       reviewedByReceiver: false,
       proposerAccepted: false,
@@ -72,23 +83,35 @@ export async function POST(req: NextRequest) {
       ...(tradeType === 'temporary' && { durationDays: receiverItem.loanDurationDays })
     };
 
-    const tradesCollection = collection(firestore, 'trades');
-    const newTradeRef = await addDoc(tradesCollection, tradeDoc);
+    const tradesCollection = firestore.collection('trades');
+    const newTradeRef = await tradesCollection.add(tradeDoc);
 
     if (message && message.trim()) {
-        const messagesCollection = collection(firestore, 'trades', newTradeRef.id, 'messages');
-        await addDoc(messagesCollection, {
+        const messagesCollection = firestore.collection('trades').doc(newTradeRef.id).collection('messages');
+        await messagesCollection.add({
             tradeId: newTradeRef.id,
             senderId: proposerId,
             text: message.trim(),
-            createdAt: serverTimestamp(),
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
         });
     }
+    
+    const notificationsCollection = firestore.collection(`users/${receiverId}/notifications`);
+    await notificationsCollection.add({
+        userId: receiverId,
+        title: 'New Trade Request!',
+        description: `${proposerUsername} has proposed a trade with you.`,
+        link: `/inbox`,
+        read: false,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
 
     return NextResponse.json({ success: true, tradeId: newTradeRef.id }, { status: 201 });
 
   } catch (error: any) {
     console.error('TRADE API ERROR:', error);
-    return NextResponse.json({ error: 'An internal error occurred: ' + error.message }, { status: 500 });
+    // Log the full error for debugging on the server
+    return NextResponse.json({ error: 'An internal server error occurred.', details: error.message }, { status: 500 });
   }
 }
