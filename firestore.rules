@@ -44,9 +44,11 @@ service cloud.firestore {
     
     // Trades & Messages: Securely handle user conversations
     match /trades/{tradeId} {
+      // Allow creation if the authenticated user is the proposer.
+      // This allows our server-side API route (which uses a client SDK) to create trades.
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.proposerId;
+      
       // Allow read/update if a user is a participant.
-      // Disallow client-side creation; must go through the secure API endpoint.
-      allow create: if false;
       allow read, update: if isSignedIn() && request.auth.uid in resource.data.participants;
 
       // Rules for the messages subcollection within a trade
