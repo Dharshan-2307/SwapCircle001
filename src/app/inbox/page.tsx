@@ -30,6 +30,7 @@ export default function InboxPage() {
     }, [isUserLoading, user, router]);
 
     // This is the single, secure query for all of the user's active trades.
+    // It will be null until the user object is available.
     const activeTradesQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null; // Critical guard: Do not query if user or firestore is not ready.
         return query(
@@ -40,6 +41,7 @@ export default function InboxPage() {
     }, [firestore, user]);
     
     // Secure query for the user's trade history.
+    // It will be null until the user object is available.
     const tradeHistoryQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null; // Critical guard
         return query(
@@ -52,7 +54,7 @@ export default function InboxPage() {
     const { data: activeTradesData, isLoading: tradesLoading } = useCollection<Trade>(activeTradesQuery);
     const { data: tradeHistory, isLoading: historyLoading } = useCollection<TradeHistory>(tradeHistoryQuery);
     
-    const allTradesLoading = tradesLoading || historyLoading;
+    const allTradesLoading = tradesLoading || historyLoading || isUserLoading;
     
     // Client-side filtering for tabs. This is safe and efficient.
     const invitations = useMemo(() => activeTradesData?.filter(t => t.status === 'invited' && t.receiverId === user?.uid) || [], [activeTradesData, user]);
@@ -167,7 +169,7 @@ export default function InboxPage() {
         setSelectedTradeId(null);
     };
     
-    if (isUserLoading || !user) {
+    if (isUserLoading || (!user && !isUserLoading)) {
         return <InboxSkeleton />;
     }
 
