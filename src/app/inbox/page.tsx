@@ -28,8 +28,7 @@ export default function InboxPage() {
         if (!user || !firestore) return null; // Critical guard: Do not query if user or firestore is not ready.
         return query(
             collection(firestore, 'trades'),
-            where('participants', 'array-contains', user.uid),
-            orderBy('updatedAt', 'desc')
+            where('participants', 'array-contains', user.uid)
         );
     }, [firestore, user]);
     
@@ -169,9 +168,14 @@ export default function InboxPage() {
         setSelectedTradeId(null);
     };
     
-    if (isUserLoading || (!user && !isUserLoading)) {
+    if (isUserLoading) {
         return <InboxSkeleton />;
     }
+
+    if (!isUserLoading && !user) {
+        return <div className="flex h-full items-center justify-center"><p>Please log in to see your inbox.</p></div>
+    }
+
 
     return (
         <div className="h-[calc(100vh-5rem)] flex md:grid md:grid-cols-3">

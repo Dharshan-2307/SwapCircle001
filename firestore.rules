@@ -37,25 +37,16 @@ service cloud.firestore {
       }
 
       match /tradeHistory/{historyId} {
-        allow read, list: if isOwner(userId);
-        allow create: if isSignedIn();
+        allow read, list, create: if isOwner(userId);
         allow update, delete: if false; // History is immutable
       }
     }
     
     // Trades & Messages: Securely handle user conversations
     match /trades/{tradeId} {
-      // Allow a user to get a single trade document if they are a participant
-      allow get: if isSignedIn() && request.auth.uid in resource.data.participants;
-      
-      // Allow a user to list trades only if the query filters for their participation
-      allow list: if isSignedIn() && request.query.where.get('participants').get('array-contains') == request.auth.uid;
-      
-      // Allow creating a trade if signed in and the proposer is the current user
-      allow create: if isSignedIn() && request.resource.data.proposerId == request.auth.uid;
-      
-      // Allow updating or deleting a trade if the user is a participant
-      allow update, delete: if isSignedIn() && request.auth.uid in resource.data.participants;
+      // Allow read, create, and update if a user is a participant.
+      // This allows them to see trade details, create new trades, and update status.
+      allow read, write: if isSignedIn() && request.auth.uid in resource.data.participants;
 
       // Rules for the messages subcollection within a trade
       match /messages/{messageId} {
