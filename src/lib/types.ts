@@ -1,6 +1,7 @@
 
 
 
+
 export type Item = {
   id: string;
   name: string;
@@ -88,14 +89,6 @@ export type TradeHistory = {
     participants: string[];
 }
 
-
-export type Message = {
-    id?: string;
-    tradeId: string;
-    senderId: string;
-    text: string;
-    createdAt: any; // Firestore Timestamp
-}
 
 export type Review = {
     id?: string;

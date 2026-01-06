@@ -30,7 +30,6 @@ const navItems: InteractiveMenuItem[] = [
   { label: 'Browse', icon: 'Search', href: '/items' },
   { label: 'List', icon: 'PlusCircle', href: '/items/new' },
   { label: 'My Items', icon: 'Package', href: '/my-items' },
-  { label: 'Inbox', icon: 'MessageSquare', href: '/inbox' },
 ];
 
 
@@ -43,7 +42,7 @@ export default function RootLayout({
   const pathname = usePathname();
 
   const authRoutes = ['/login', '/signup', '/forgot-password'];
-  const noNavRoutes = [...authRoutes, '/inbox'];
+  const noNavRoutes = [...authRoutes];
   const showNav = !noNavRoutes.includes(pathname);
 
 
