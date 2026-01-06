@@ -17,7 +17,7 @@ service cloud.firestore {
 
     // Items: Anyone can see them, only owners can manage them
     match /items/{itemId} {
-      allow read: if true;
+      allow read;
       allow create: if isSignedIn() && isOwner(request.resource.data.ownerId);
       allow update, delete: if isOwner(resource.data.ownerId);
     }
@@ -79,3 +79,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
