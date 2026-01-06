@@ -11,8 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Item, UserProfile } from "@/lib/types";
-import { useUser, useCollection, useFirestore, addDocumentNonBlocking } from "@/firebase";
-import { collection, query, where, serverTimestamp, getDocs, or } from "firebase/firestore";
+import { useUser, useCollection, useFirestore } from "@/firebase";
+import { collection, query, where } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState, useMemo } from "react";
 import Image from "next/image";
@@ -55,77 +55,44 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
     return allUserItems.filter(item => (item.tradePreference || 'permanent') === receiverTradePreference);
   }, [allUserItems, receiverTradePreference]);
 
-
-  const tradesCollection = useMemoFirebase(() => collection(firestore, 'trades'), [firestore]);
-
   const handleProposeTrade = async () => {
-    if (!user || !selectedItemId || !tradesCollection || !firestore) return;
-
-    const proposerItem = compatibleUserItems?.find(item => item.id === selectedItemId);
-
-    if (!proposerItem) {
-        toast({ variant: "destructive", title: "Error", description: "Selected item not found." });
+    if (!user || !selectedItemId) {
+        toast({ variant: "destructive", title: "Error", description: "You must be logged in and select an item to propose a trade." });
         return;
     }
-    
+
     setIsSubmitting(true);
 
     try {
-        const tradeDoc: any = {
-            proposerId: user.uid,
-            proposerUsername: user.displayName || user.email,
-            proposerItemId: proposerItem.id,
-            proposerItemName: proposerItem.name,
-            proposerItemImageUrl: proposerItem.imageUrl,
-            proposerItem,
-            receiverId: receiver.id,
-            receiverUsername: receiver.username,
-            receiverItemId: receiverItem.id,
-            receiverItemName: receiverItem.name,
-            receiverItemImageUrl: receiverItem.imageUrl,
-            receiverItem,
-            status: "invited",
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-            reviewedByProposer: false,
-            reviewedByReceiver: false,
-            proposerAccepted: false,
-            receiverAccepted: false,
-            tradeType: receiverTradePreference,
-            participants: [user.uid, receiver.id],
-        };
-        
-        if (receiverTradePreference === 'temporary') {
-            tradeDoc.durationDays = receiverItem.loanDurationDays;
-        }
+      const response = await fetch('/api/trades', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          proposerId: user.uid,
+          proposerUsername: user.displayName || user.email,
+          proposerItemId: selectedItemId,
+          receiverId: receiver.id,
+          receiverUsername: receiver.username,
+          receiverItemId: receiverItem.id,
+          message: message.trim(),
+        }),
+      });
 
-        const newTradePromise = addDocumentNonBlocking(tradesCollection, tradeDoc);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to create trade.");
+      }
 
-        newTradePromise.then(newTradeRef => {
-            if (newTradeRef && message.trim()) {
-                const messagesCollection = collection(firestore, 'trades', newTradeRef.id, 'messages');
-                addDocumentNonBlocking(messagesCollection, {
-                    tradeId: newTradeRef.id,
-                    senderId: user.uid,
-                    text: message.trim(),
-                    createdAt: serverTimestamp(),
-                });
-            }
-            
-            if (newTradeRef) {
-              toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
-              onOpenChange(false);
-              router.push("/inbox");
-            } else {
-               setIsSubmitting(false);
-            }
-        }).catch(() => {
-            setIsSubmitting(false);
-        });
+      toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
+      onOpenChange(false);
+      router.push("/inbox");
 
-    } catch (error) {
-        console.error("Error proposing trade:", error);
-        toast({ variant: "destructive", title: "Error", description: "Could not propose the trade. Please try again." });
+    } catch (error: any) {
+      console.error("Error proposing trade:", error);
+      toast({ variant: "destructive", title: "Error", description: error.message || "Could not propose the trade. Please try again." });
+    } finally {
         setIsSubmitting(false);
     }
   };

@@ -44,9 +44,10 @@ service cloud.firestore {
     
     // Trades & Messages: Securely handle user conversations
     match /trades/{tradeId} {
-      // Allow read, create, and update if a user is a participant.
-      // This allows them to see trade details, create new trades, and update status.
-      allow read, write: if isSignedIn() && request.auth.uid in resource.data.participants;
+      // Allow read/update if a user is a participant.
+      // Disallow client-side creation; must go through the secure API endpoint.
+      allow create: if false;
+      allow read, update: if isSignedIn() && request.auth.uid in resource.data.participants;
 
       // Rules for the messages subcollection within a trade
       match /messages/{messageId} {
@@ -70,5 +71,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
