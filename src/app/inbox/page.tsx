@@ -55,10 +55,9 @@ export default function InboxPage() {
     const allTradesLoading = tradesLoading || historyLoading;
     
     // Client-side filtering for tabs. This is safe and efficient.
-    const invitations = useMemo(() => activeTradesData?.filter(t => t.receiverId === user?.uid && t.status === 'invited') || [], [activeTradesData, user]);
-    const sentTrades = useMemo(() => activeTradesData?.filter(t => t.proposerId === user?.uid && (t.status === 'invited' || t.status === 'pending-confirmation')) || [], [activeTradesData, user]);
-    const activeTrades = useMemo(() => activeTradesData?.filter(t => ['active', 'on-loan', 'return-pending'].includes(t.status) || (t.status === 'pending-confirmation' && t.receiverId === user?.uid)) || [], [activeTradesData, user]);
-
+    const invitations = useMemo(() => activeTradesData?.filter(t => t.status === 'invited' && t.receiverId === user?.uid) || [], [activeTradesData, user]);
+    const sentTrades = useMemo(() => activeTradesData?.filter(t => t.status === 'invited' && t.proposerId === user?.uid) || [], [activeTradesData, user]);
+    const activeTrades = useMemo(() => activeTradesData?.filter(t => ['active', 'on-loan', 'return-pending', 'pending-confirmation'].includes(t.status)) || [], [activeTradesData]);
 
     const selectedTrade = useMemo(() => {
         if (!selectedTradeId) return null;
@@ -80,22 +79,34 @@ export default function InboxPage() {
         if (!firestore || !user) return;
         
         const tradeRef = doc(firestore, 'trades', trade.id);
+        
         const isReceiver = trade.receiverId === user.uid;
-        let newStatus: Trade['status'] = 'pending-confirmation';
+
+        // Double check the trade status from server
+        // This prevents race conditions
+        const freshTradeDoc = await doc(tradeRef).get();
+        if(!freshTradeDoc.exists()) {
+             toast({ variant: "destructive", title: "Error", description: "This trade no longer exists." });
+             return;
+        }
+
+        const currentTradeData = freshTradeDoc.data() as Trade;
+        let newStatus: Trade['status'] = currentTradeData.status;
+
+        if (currentTradeData.status === 'invited' || currentTradeData.status === 'pending-confirmation') {
+             const otherUserAccepted = isReceiver ? currentTradeData.proposerAccepted : currentTradeData.receiverAccepted;
+             if(otherUserAccepted) {
+                 newStatus = currentTradeData.tradeType === 'temporary' ? 'on-loan' : 'active';
+             } else {
+                 newStatus = 'pending-confirmation';
+             }
+        }
         
         const updateData: any = {
+            status: newStatus,
             [`${isReceiver ? 'receiverAccepted' : 'proposerAccepted'}`]: true,
             updatedAt: serverTimestamp(),
         };
-
-        const otherUserAccepted = isReceiver ? trade.proposerAccepted : trade.receiverAccepted;
-
-        if (otherUserAccepted) {
-            newStatus = trade.tradeType === 'temporary' ? 'on-loan' : 'active';
-            updateData.status = newStatus;
-        } else {
-            updateData.status = 'pending-confirmation';
-        }
 
         try {
             await updateDoc(tradeRef, updateData);
