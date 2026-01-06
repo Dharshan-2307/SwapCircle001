@@ -44,8 +44,8 @@ service cloud.firestore {
     
     // Trades & Messages: Securely handle user conversations
     match /trades/{tradeId} {
-      // Disallow direct client creation. All trades must be created via the secure API route.
-      allow create: if false;
+      // Allow a user to create a trade if they are the proposer.
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.proposerId;
       
       // Allow read/update if a user is a participant.
       allow read, update: if isSignedIn() && request.auth.uid in resource.data.participants;
@@ -72,4 +72,3 @@ service cloud.firestore {
     }
   }
 }
-

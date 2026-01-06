@@ -10,9 +10,9 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Item, UserProfile } from "@/lib/types";
+import { Item, UserProfile, Notification } from "@/lib/types";
 import { useUser, useCollection, useFirestore } from "@/firebase";
-import { collection, query, where } from "firebase/firestore";
+import { collection, query, where, writeBatch, serverTimestamp, getDoc, doc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState, useMemo } from "react";
 import Image from "next/image";
@@ -56,41 +56,83 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
   }, [allUserItems, receiverTradePreference]);
 
   const handleProposeTrade = async () => {
-    if (!user || !selectedItemId) {
+    if (!firestore || !user || !selectedItemId) {
         toast({ variant: "destructive", title: "Error", description: "You must be logged in and select an item to propose a trade." });
         return;
     }
 
     setIsSubmitting(true);
+    toast({ title: "Sending Trade Request...", description: "Please wait a moment." });
 
     try {
-      const response = await fetch('/api/trades', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          proposerId: user.uid,
-          proposerUsername: user.displayName,
-          proposerItemId: selectedItemId,
-          receiverId: receiver.id,
-          receiverItemId: receiverItem.id,
-          message: message.trim(),
-        }),
-      });
+        const batch = writeBatch(firestore);
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to create trade.");
-      }
+        // 1. Get the proposer's item document
+        const proposerItemRef = doc(firestore, 'items', selectedItemId);
+        const proposerItemSnap = await getDoc(proposerItemRef);
 
-      toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
-      onOpenChange(false);
-      router.push("/inbox");
+        if (!proposerItemSnap.exists()) {
+            throw new Error("Your selected item could not be found.");
+        }
+        const proposerItem = proposerItemSnap.data() as Item;
+
+        // 2. Define the new trade document
+        const newTradeRef = doc(collection(firestore, 'trades'));
+        const tradeData = {
+            proposerId: user.uid,
+            proposerUsername: user.displayName || 'Anonymous',
+            proposerItemId: selectedItemId,
+            proposerItemName: proposerItem.name,
+            proposerItemImageUrl: proposerItem.imageUrl,
+            receiverId: receiver.id,
+            receiverUsername: receiver.username,
+            receiverItemId: receiverItem.id,
+            receiverItemName: receiverItem.name,
+            receiverItemImageUrl: receiverItem.imageUrl,
+            status: 'pending',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+            reviewedByProposer: false,
+            reviewedByReceiver: false,
+            tradeType: receiverItem.tradePreference,
+            participants: [user.uid, receiver.id],
+            ...(receiverItem.tradePreference === 'temporary' && { durationDays: receiverItem.loanDurationDays })
+        };
+        batch.set(newTradeRef, tradeData);
+
+        // 3. Add the initial message if it exists
+        if (message.trim()) {
+            const newMessageRef = doc(collection(newTradeRef, 'messages'));
+            batch.set(newMessageRef, {
+                tradeId: newTradeRef.id,
+                senderId: user.uid,
+                text: message.trim(),
+                createdAt: serverTimestamp(),
+            });
+        }
+
+        // 4. Create a notification for the receiver
+        const notificationRef = doc(collection(firestore, `users/${receiver.id}/notifications`));
+        const notificationData: Omit<Notification, 'id'> = {
+            userId: receiver.id,
+            title: 'New Trade Request!',
+            description: `${user.displayName || 'A user'} has proposed a trade with you.`,
+            link: `/inbox`,
+            read: false,
+            createdAt: serverTimestamp(),
+        };
+        batch.set(notificationRef, notificationData);
+
+        // 5. Commit all writes as a single atomic operation
+        await batch.commit();
+
+        toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
+        onOpenChange(false);
+        router.push("/inbox");
 
     } catch (error: any) {
-      console.error("Error proposing trade:", error);
-      toast({ variant: "destructive", title: "Error", description: error.message || "Could not propose the trade. Please try again." });
+        console.error("Error proposing trade:", error);
+        toast({ variant: "destructive", title: "Error Proposing Trade", description: error.message || "Could not propose the trade. Please try again." });
     } finally {
         setIsSubmitting(false);
     }
