@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useRef, useEffect, useMemo, useTransition } from 'react';
 import { Home, Search, PlusCircle, Package, MessageSquare } from 'lucide-react';
@@ -43,12 +44,13 @@ const InteractiveMenu: React.FC<InteractiveMenuProps> = ({ items }) => {
 
 
   const finalItems = useMemo(() => {
-     const isValid = items && Array.isArray(items) && items.length >= 2 && items.length <= 5;
-     if (!isValid) {
-        return defaultItems;
+     const navItems = [...defaultItems];
+     const inboxItem = { label: 'Inbox', icon: 'MessageSquare' as IconName, href: '/inbox' };
+     if (!navItems.find(item => item.label === 'Inbox')) {
+        navItems.push(inboxItem);
      }
-     return items;
-  }, [items]);
+     return navItems;
+  }, []);
 
   useEffect(() => {
     const matchingItemIndex = finalItems.findIndex(item => pathname === item.href);

@@ -30,6 +30,7 @@ const navItems: InteractiveMenuItem[] = [
   { label: 'Browse', icon: 'Search', href: '/items' },
   { label: 'List', icon: 'PlusCircle', href: '/items/new' },
   { label: 'My Items', icon: 'Package', href: '/my-items' },
+  { label: 'Inbox', icon: 'MessageSquare', href: '/inbox'},
 ];
 
 

@@ -42,6 +42,30 @@ service cloud.firestore {
         allow update, delete: if false; // History is immutable
       }
     }
+    
+    // Trades & Messages: Securely handle user conversations
+    match /trades/{tradeId} {
+      // Allow a user to get a single trade document if they are a participant
+      allow get: if isSignedIn() && request.auth.uid in resource.data.participants;
+      
+      // Allow a user to list trades only if the query filters for their participation
+      allow list: if isSignedIn() && request.query.where.get('participants').get('array-contains') == request.auth.uid;
+      
+      // Allow creating a trade if signed in and the proposer is the current user
+      allow create: if isSignedIn() && request.resource.data.proposerId == request.auth.uid;
+      
+      // Allow updating or deleting a trade if the user is a participant
+      allow update, delete: if isSignedIn() && request.auth.uid in resource.data.participants;
+
+      // Rules for the messages subcollection within a trade
+      match /messages/{messageId} {
+        // Allow read and create if the user is part of the parent trade document
+        allow read, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/trades/$(tradeId)).data.participants;
+        // Disallow updates and deletes to maintain chat integrity
+        allow update, delete: if false;
+      }
+    }
+
 
     // Hero Slides & Static Content
     match /hero_slides/{slideId} {

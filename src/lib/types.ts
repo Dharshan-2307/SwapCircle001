@@ -2,6 +2,7 @@
 
 
 
+
 export type Item = {
   id: string;
   name: string;
@@ -65,28 +66,38 @@ export type Trade = {
   receiverAccepted: boolean;
   proposerAgreedReturn?: boolean;
   receiverAgreedReturn?: boolean;
+  proposerAgreedStart?: boolean;
+  receiverAgreedStart?: boolean;
   participants: string[];
 };
 
 export type TradeHistory = {
-    id: string;
+    id?: string;
     tradeId: string;
     proposerId: string;
     proposerUsername: string;
     proposerItemId: string;
     proposerItemName: string;
     proposerItemImageUrl: string;
+    proposerItem: Item;
     receiverId: string;
     receiverUsername: string;
     receiverItemName: string;
     receiverItemImageUrl: string;
+    receiverItem: Item;
     status: 'completed' | 'rejected' | 'cancelled';
     createdAt: any; // Firestore Timestamp
     updatedAt: any; // Firestore Timestamp
-    proposerItem: Item;
-    receiverItem: Item;
     movedAt: any; // Firestore Timestamp;
     participants: string[];
+}
+
+export type Message = {
+    id?: string;
+    tradeId: string;
+    senderId: string;
+    text: string;
+    createdAt: any; // Firestore Timestamp
 }
 
 

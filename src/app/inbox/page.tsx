@@ -13,7 +13,7 @@ import TradeCard from "@/components/trade-card";
 import ConversationView from "@/components/conversation-view";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { doc, writeBatch, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp, updateDoc, getDoc } from 'firebase/firestore';
 
 
 export default function InboxPage() {
@@ -64,7 +64,7 @@ export default function InboxPage() {
         const active = activeTradesData?.find(t => t.id === selectedTradeId);
         if (active) return active;
         const historical = tradeHistory?.find(t => t.tradeId === selectedTradeId);
-        if (historical) return historical as unknown as Trade; 
+        if (historical) return { ...historical, id: historical.tradeId } as unknown as Trade; 
         return null;
     }, [selectedTradeId, activeTradesData, tradeHistory]);
 
@@ -79,36 +79,32 @@ export default function InboxPage() {
         if (!firestore || !user) return;
         
         const tradeRef = doc(firestore, 'trades', trade.id);
-        
         const isReceiver = trade.receiverId === user.uid;
 
-        // Double check the trade status from server
-        // This prevents race conditions
-        const freshTradeDoc = await doc(tradeRef).get();
-        if(!freshTradeDoc.exists()) {
-             toast({ variant: "destructive", title: "Error", description: "This trade no longer exists." });
-             return;
-        }
-
-        const currentTradeData = freshTradeDoc.data() as Trade;
-        let newStatus: Trade['status'] = currentTradeData.status;
-
-        if (currentTradeData.status === 'invited' || currentTradeData.status === 'pending-confirmation') {
-             const otherUserAccepted = isReceiver ? currentTradeData.proposerAccepted : currentTradeData.receiverAccepted;
-             if(otherUserAccepted) {
-                 newStatus = currentTradeData.tradeType === 'temporary' ? 'on-loan' : 'active';
-             } else {
-                 newStatus = 'pending-confirmation';
-             }
-        }
-        
-        const updateData: any = {
-            status: newStatus,
-            [`${isReceiver ? 'receiverAccepted' : 'proposerAccepted'}`]: true,
-            updatedAt: serverTimestamp(),
-        };
-
         try {
+            const freshTradeDoc = await getDoc(tradeRef);
+            if(!freshTradeDoc.exists()) {
+                 toast({ variant: "destructive", title: "Error", description: "This trade no longer exists." });
+                 return;
+            }
+            const currentTradeData = freshTradeDoc.data() as Trade;
+            let newStatus: Trade['status'] = currentTradeData.status;
+
+            if (currentTradeData.status === 'invited' || currentTradeData.status === 'pending-confirmation') {
+                 const otherUserAccepted = isReceiver ? currentTradeData.proposerAccepted : currentTradeData.receiverAccepted;
+                 if(otherUserAccepted) {
+                     newStatus = currentTradeData.tradeType === 'temporary' ? 'on-loan' : 'active';
+                 } else {
+                     newStatus = 'pending-confirmation';
+                 }
+            }
+            
+            const updateData: any = {
+                status: newStatus,
+                [`${isReceiver ? 'receiverAccepted' : 'proposerAccepted'}`]: true,
+                updatedAt: serverTimestamp(),
+            };
+
             await updateDoc(tradeRef, updateData);
             if (newStatus === 'active' || newStatus === 'on-loan') {
                 toast({ title: "Trade Activated!", description: "You can now chat with the other user." });
@@ -124,7 +120,8 @@ export default function InboxPage() {
                 toast({ title: "Accepted!", description: "Waiting for the other user to accept." });
             }
         } catch (error: any) {
-            toast({ variant: "destructive", title: "Error accepting trade.", description: "Please try again." });
+            console.error("Error accepting trade:", error);
+            toast({ variant: "destructive", title: "Error accepting trade.", description: error.message || "Please try again." });
         }
     };
 
@@ -134,11 +131,22 @@ export default function InboxPage() {
         const batch = writeBatch(firestore);
         const tradeRef = doc(firestore, 'trades', trade.id);
 
-        const historyData: Omit<TradeHistory, 'id'> & { id: string } = {
-            ...trade,
-            id: trade.id,
+        const historyData: Omit<TradeHistory, 'id'> = {
             tradeId: trade.id,
+            proposerId: trade.proposerId,
+            proposerUsername: trade.proposerUsername,
+            proposerItemId: trade.proposerItemId,
+            proposerItemName: trade.proposerItemName,
+            proposerItemImageUrl: trade.proposerItemImageUrl,
+            proposerItem: trade.proposerItem,
+            receiverId: trade.receiverId,
+            receiverUsername: trade.receiverUsername,
+            receiverItemName: trade.receiverItemName,
+            receiverItemImageUrl: trade.receiverItemImageUrl,
+            receiverItem: trade.receiverItem,
             status: 'rejected',
+            createdAt: trade.createdAt,
+            updatedAt: trade.updatedAt,
             movedAt: serverTimestamp(),
             participants: trade.participants,
         };
@@ -203,7 +211,7 @@ export default function InboxPage() {
                      <TabsContent value="history">
                          {allTradesLoading ? <TradeListSkeleton /> : (
                            tradeHistory?.length ? tradeHistory.map(trade => (
-                                <TradeCard key={trade.id} trade={trade as unknown as Trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.tradeId)} isSelected={selectedTrade?.id === trade.tradeId} />
+                                <TradeCard key={trade.id} trade={{...trade, id: trade.tradeId} as Trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.tradeId)} isSelected={selectedTrade?.id === trade.tradeId} />
                             )) : <p className="p-4 text-muted-foreground">No trade history.</p>
                         )}
                     </TabsContent>

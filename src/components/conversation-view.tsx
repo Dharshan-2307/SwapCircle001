@@ -10,7 +10,7 @@ import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays
 import { useFirestore, useCollection, useDoc } from "@/firebase";
 import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc, arrayUnion, updateDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { ScrollArea } from "./ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
@@ -80,7 +80,7 @@ function SwapTimer({ startDate, durationDays }: { startDate: Date, durationDays:
     return (
         <div className="flex items-center gap-3 rounded-lg border bg-card p-4 text-sm font-medium text-amber-600 dark:text-amber-500">
              <Timer className="h-5 w-5 flex-shrink-0" />
-            <p><span className="font-bold text-card-foreground">Trading is active</span> | {timeLeft}</p>
+            <p><span className="font-bold text-card-foreground">Swap is active</span> | {timeLeft}</p>
         </div>
     );
 }
@@ -92,10 +92,13 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const [isReviewDialogOpen, setReviewDialogOpen] = useState(false);
     const [isReportDialogOpen, setReportDialogOpen] = useState(false);
     const [isBlockDialogOpen, setBlockDialogOpen] = useState(false);
+    const scrollAreaRef = useRef<HTMLDivElement>(null);
+
 
     const { toast } = useToast();
 
     const messagesQuery = useMemoFirebase(() => {
+        if (!trade?.id) return null;
         return query(
             collection(firestore, 'trades', trade.id, 'messages'),
             orderBy('createdAt', 'asc')
@@ -116,6 +119,16 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
     const amIBlocked = useMemo(() => otherUserProfile?.blockedUsers?.includes(currentUserId), [otherUserProfile, currentUserId]);
     const haveIBlocked = useMemo(() => currentUserProfile?.blockedUsers?.includes(otherUser.id), [currentUserProfile, otherUser.id]);
+
+     useEffect(() => {
+        // Scroll to the bottom of the messages
+        if (scrollAreaRef.current) {
+            const viewport = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+            if (viewport) {
+                viewport.scrollTop = viewport.scrollHeight;
+            }
+        }
+    }, [messages]);
 
 
     const handleSendMessage = () => {
@@ -174,7 +187,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 const finalTradeData = updatedTradeDoc.data();
                 if (!finalTradeData) return;
                 
-                const historyData: Omit<TradeHistory, 'id'> = {
+                 const historyData: Omit<TradeHistory, 'id'> = {
                     tradeId: updatedTradeDoc.id,
                     proposerId: finalTradeData.proposerId,
                     proposerUsername: finalTradeData.proposerUsername,
@@ -184,7 +197,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     proposerItem: finalTradeData.proposerItem,
                     receiverId: finalTradeData.receiverId,
                     receiverUsername: finalTradeData.receiverUsername,
-                    receiverItemId: finalTradeData.receiverItemId,
                     receiverItemName: finalTradeData.receiverItemName,
                     receiverItemImageUrl: finalTradeData.receiverItemImageUrl,
                     receiverItem: finalTradeData.receiverItem,
@@ -194,6 +206,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     movedAt: serverTimestamp(),
                     participants: finalTradeData.participants,
                 };
+
 
                 const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
                 const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
@@ -259,7 +272,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 proposerItem: finalTradeData.proposerItem,
                 receiverId: finalTradeData.receiverId,
                 receiverUsername: finalTradeData.receiverUsername,
-                receiverItemId: finalTradeData.receiverItemId,
                 receiverItemName: finalTradeData.receiverItemName,
                 receiverItemImageUrl: finalTradeData.receiverItemImageUrl,
                 receiverItem: finalTradeData.receiverItem,
@@ -326,7 +338,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     }
 
     const isChatEnabled = ['active', 'on-loan', 'return-pending'].includes(trade.status) && !amIBlocked && !haveIBlocked;
-    const isTradeDetailView = ['invited', 'pending-confirmation'].includes(trade.status) || !isChatEnabled;
+    const isTradeDetailView = ['invited', 'pending-confirmation', 'completed', 'rejected', 'cancelled'].includes(trade.status) || !isChatEnabled;
+
 
     const renderActionButtons = () => {
         switch (trade.status) {
@@ -389,8 +402,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
             case 'rejected':
             case 'cancelled':
-                return <Button className="w-full mt-4" variant="destructive" disabled>❌ Trade {trade.status}</Button>;
-            
+                return <Badge variant="destructive" className="w-full justify-center p-2 text-sm">❌ Trade {trade.status}</Badge>;
+
             default:
                 return null;
         }
@@ -453,7 +466,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                            <div className="flex justify-between items-start">
                                 <div>
                                     <CardTitle className="capitalize">{trade.tradeType} Trade with {otherUser.username}</CardTitle>
-                                    <CardDescription>Proposed on {new Date(trade.createdAt.seconds * 1000).toLocaleDateString()}</CardDescription>
+                                    <CardDescription>Proposed on {trade.createdAt ? new Date(trade.createdAt.seconds * 1000).toLocaleDateString() : '...'}</CardDescription>
                                 </div>
                                 {trade.tradeType === 'temporary' && (
                                      <Badge variant="outline" className="flex items-center gap-2">
@@ -483,7 +496,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     </Card>
                 </header>
 
-                <div className="flex-1 p-4 overflow-y-auto">
+                <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
                     {isTradeDetailView ? (
                         <div className="space-y-4">
                             <div className="text-center p-8 bg-muted rounded-lg">
@@ -496,19 +509,17 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                             </div>
                         </div>
                     ) : (
-                        <ScrollArea className="h-full">
-                            <div className="space-y-4 pr-4">
-                                {messages?.map(message => (
-                                    <div key={message.id} className={cn("flex", message.senderId === currentUserId ? "justify-end" : "justify-start")}>
-                                        <div className={cn("rounded-lg px-4 py-2 max-w-sm", message.senderId === currentUserId ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
-                                            <p>{message.text}</p>
-                                        </div>
+                        <div className="space-y-4 pr-4">
+                            {messages?.map(message => (
+                                <div key={message.id} className={cn("flex", message.senderId === currentUserId ? "justify-end" : "justify-start")}>
+                                    <div className={cn("rounded-lg px-4 py-2 max-w-sm", message.senderId === currentUserId ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+                                        <p>{message.text}</p>
                                     </div>
-                                ))}
-                            </div>
-                        </ScrollArea>
+                                </div>
+                            ))}
+                        </div>
                     )}
-                </div>
+                </ScrollArea>
                 
                 {!isTradeDetailView && (
                     <footer className="p-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm space-y-4">
@@ -528,6 +539,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                             />
                             <Button onClick={handleSendMessage} disabled={!isChatEnabled}><Send /></Button>
                         </div>
+                         {haveIBlocked && <p className="text-xs text-destructive text-center">You have blocked this user. Unblock them to send messages.</p>}
+                         {amIBlocked && <p className="text-xs text-destructive text-center">You cannot reply to this conversation.</p>}
                     </footer>
                 )}
             </div>

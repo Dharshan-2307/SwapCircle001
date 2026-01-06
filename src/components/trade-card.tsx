@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Trade } from "@/lib/types";
@@ -18,8 +19,28 @@ const TradeCard = ({ trade, currentUserId, onSelect, isSelected }: TradeCardProp
     const otherUserUsername = isProposer ? trade.receiverUsername : trade.proposerUsername;
     const itemOffered = isProposer ? trade.proposerItemName : trade.receiverItemName;
     const itemRequested = isProposer ? trade.receiverItemName : trade.proposerItemName;
-    const itemOfferedImage = isProposer ? trade.proposerItemImageUrl : trade.receiverItemImageUrl;
-    const itemRequestedImage = isProposer ? trade.receiverItemImageUrl : trade.proposerItemImageUrl;
+    const itemOfferedImage = trade.proposerItem?.thumbnailUrl || trade.proposerItem?.imageUrl || '';
+    const itemRequestedImage = trade.receiverItem?.thumbnailUrl || trade.receiverItem?.imageUrl || '';
+
+    const getStatusBadgeVariant = (status: Trade['status']) => {
+        switch (status) {
+            case 'invited':
+            case 'pending-confirmation':
+                return 'secondary';
+            case 'active':
+            case 'on-loan':
+            case 'return-pending':
+                return 'default';
+            case 'completed':
+                 return 'default';
+            case 'rejected':
+            case 'cancelled':
+                return 'destructive';
+            default:
+                return 'outline';
+        }
+    }
+
 
     return (
         <div 
@@ -31,13 +52,13 @@ const TradeCard = ({ trade, currentUserId, onSelect, isSelected }: TradeCardProp
         >
             <div className="flex justify-between items-center">
                 <p className="font-semibold text-sm">{otherUserUsername}</p>
-                <Badge variant={trade.status === 'pending' ? 'secondary' : trade.status === 'accepted' ? 'default' : 'destructive'} className="capitalize text-xs">{trade.status}</Badge>
+                <Badge variant={getStatusBadgeVariant(trade.status)} className="capitalize text-xs">{trade.status.replace('-', ' ')}</Badge>
             </div>
             <p className="text-sm text-muted-foreground truncate">{isProposer ? `You offered: ${itemOffered}` : `${otherUserUsername} offered: ${itemOffered}`}</p>
             <div className="flex items-center gap-2 mt-2">
-                <Image src={itemRequestedImage} alt={itemRequested} width={40} height={40} className="rounded-md object-cover" />
+                <Image src={itemRequestedImage} alt={itemRequested} width={40} height={40} className="rounded-md object-cover bg-muted" />
                 <ArrowRightLeft className="h-4 w-4 text-muted-foreground" />
-                <Image src={itemOfferedImage} alt={itemOffered} width={40} height={40} className="rounded-md object-cover" />
+                <Image src={itemOfferedImage} alt={itemOffered} width={40} height={40} className="rounded-md object-cover bg-muted" />
             </div>
         </div>
     );
