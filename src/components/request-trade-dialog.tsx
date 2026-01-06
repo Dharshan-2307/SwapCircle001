@@ -71,36 +71,6 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
     setIsSubmitting(true);
 
     try {
-        // Query for active trades involving these two items in either direction
-        const activeStatuses: Item['status'][] = ['invited', 'pending-confirmation', 'active', 'on-loan', 'return-pending'] as any;
-
-        const q1 = query(
-            tradesCollection,
-            where('proposerItemId', '==', proposerItem.id),
-            where('receiverItemId', '==', receiverItem.id),
-            where('status', 'in', activeStatuses)
-        );
-        const q2 = query(
-            tradesCollection,
-            where('proposerItemId', '==', receiverItem.id),
-            where('receiverItemId', '==', proposerItem.id),
-            where('status', 'in', activeStatuses)
-        );
-
-        const [snapshot1, snapshot2] = await Promise.all([getDocs(q1), getDocs(q2)]);
-        
-        const existingActiveTrades = [...snapshot1.docs, ...snapshot2.docs];
-
-        if (existingActiveTrades.length > 0) {
-            toast({
-                variant: "destructive",
-                title: "Trade Already Exists",
-                description: "An active trade for these items already exists.",
-            });
-            setIsSubmitting(false);
-            return;
-        }
-
         const tradeDoc: any = {
             proposerId: user.uid,
             proposerUsername: user.displayName || user.email,
@@ -154,8 +124,8 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         });
 
     } catch (error) {
-        console.error("Error checking for existing trades:", error);
-        toast({ variant: "destructive", title: "Error", description: "Could not check for existing trades. Please try again." });
+        console.error("Error proposing trade:", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not propose the trade. Please try again." });
         setIsSubmitting(false);
     }
   };
