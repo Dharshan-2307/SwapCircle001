@@ -4,7 +4,7 @@ import { getFirestore, doc, getDoc, addDoc, collection, serverTimestamp } from '
 import { initializeApp, getApp, getApps } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
 
-// Initialize Firebase Admin
+// Initialize Firebase
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const firestore = getFirestore(app);
 
@@ -55,8 +55,8 @@ export async function POST(req: NextRequest) {
       receiverItemImageUrl: receiverItem.imageUrl,
       receiverItem,
       status: 'invited',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
       reviewedByProposer: false,
       reviewedByReceiver: false,
       proposerAccepted: false,
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
             tradeId: newTradeRef.id,
             senderId: proposerId,
             text: message.trim(),
-            createdAt: serverTimestamp(),
+            createdAt: new Date(),
         });
     }
 
