@@ -4,7 +4,7 @@ import { getFirestore, doc, getDoc, addDoc, collection, serverTimestamp } from '
 import { initializeApp, getApp, getApps } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
 
-// Initialize Firebase
+// Initialize Firebase securely for the server-side environment
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const firestore = getFirestore(app);
 
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
       proposerItemId,
       proposerItemName: proposerItem.name,
       proposerItemImageUrl: proposerItem.imageUrl,
-      proposerItem,
+      proposerItem: proposerItem,
       receiverId,
       receiverUsername,
       receiverItemId,
@@ -81,8 +81,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, tradeId: newTradeRef.id }, { status: 201 });
 
-  } catch (error) {
-    console.error('Error creating trade:', error);
-    return NextResponse.json({ error: 'An internal error occurred.' }, { status: 500 });
+  } catch (error: any) {
+    console.error('TRADE API ERROR:', error);
+    return NextResponse.json({ error: 'An internal error occurred: ' + error.message }, { status: 500 });
   }
 }
