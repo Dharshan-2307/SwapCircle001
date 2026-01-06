@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from '@/lib/utils';
 
 export const StardustButton = ({ 
   children = "Launching Soon", 
@@ -125,9 +126,9 @@ export const StardustButton = ({
 
   return (
     <>
-      <style>{beforeAfterStyles}</style>
+      <style dangerouslySetInnerHTML={{ __html: beforeAfterStyles }} />
       <button
-        className={`pearl-button ${className}`}
+        className={cn("pearl-button", className)}
         style={buttonStyle}
         onClick={onClick}
         {...props}
