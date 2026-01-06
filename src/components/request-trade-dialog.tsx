@@ -67,7 +67,6 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
     try {
         const batch = writeBatch(firestore);
 
-        // 1. Get the proposer's item document
         const proposerItemRef = doc(firestore, 'items', selectedItemId);
         const proposerItemSnap = await getDoc(proposerItemRef);
 
@@ -76,7 +75,6 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         }
         const proposerItem = proposerItemSnap.data() as Item;
 
-        // 2. Define the new trade document
         const newTradeRef = doc(collection(firestore, 'trades'));
         const tradeData = {
             proposerId: user.uid,
@@ -92,15 +90,14 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
             status: 'pending',
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
+            participants: [user.uid, receiver.id], // CRITICAL FIX: Add participants array
             reviewedByProposer: false,
             reviewedByReceiver: false,
             tradeType: receiverItem.tradePreference,
-            participants: [user.uid, receiver.id],
             ...(receiverItem.tradePreference === 'temporary' && { durationDays: receiverItem.loanDurationDays })
         };
         batch.set(newTradeRef, tradeData);
 
-        // 3. Add the initial message if it exists
         if (message.trim()) {
             const newMessageRef = doc(collection(newTradeRef, 'messages'));
             batch.set(newMessageRef, {
@@ -111,7 +108,6 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
             });
         }
 
-        // 4. Create a notification for the receiver
         const notificationRef = doc(collection(firestore, `users/${receiver.id}/notifications`));
         const notificationData: Omit<Notification, 'id'> = {
             userId: receiver.id,
@@ -123,7 +119,6 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         };
         batch.set(notificationRef, notificationData);
 
-        // 5. Commit all writes as a single atomic operation
         await batch.commit();
 
         toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
