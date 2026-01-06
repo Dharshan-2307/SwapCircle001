@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
@@ -22,12 +21,6 @@ export default function InboxPage() {
     const router = useRouter();
     const [selectedTradeId, setSelectedTradeId] = useState<string | null>(null);
     const { toast } = useToast();
-
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            router.push('/login?redirect=/inbox');
-        }
-    }, [isUserLoading, user, router]);
 
     // This is the single, secure query for all of the user's active trades.
     // It will be null until the user object is available.
@@ -56,6 +49,13 @@ export default function InboxPage() {
     
     const allTradesLoading = tradesLoading || historyLoading || isUserLoading;
     
+    // Redirect if not logged in
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            router.push('/login?redirect=/inbox');
+        }
+    }, [isUserLoading, user, router]);
+
     // Client-side filtering for tabs. This is safe and efficient.
     const invitations = useMemo(() => activeTradesData?.filter(t => t.status === 'invited' && t.receiverId === user?.uid) || [], [activeTradesData, user]);
     const sentTrades = useMemo(() => activeTradesData?.filter(t => t.status === 'invited' && t.proposerId === user?.uid) || [], [activeTradesData, user]);
