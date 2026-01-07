@@ -219,7 +219,7 @@ export default function MyItemsPage() {
                         <h3 className="mt-4 text-lg font-semibold text-foreground">Your wishlist is empty</h3>
                         <p className="mt-1 text-sm text-muted-foreground">Save items you're interested in to see them here.</p>
                         <div className="mt-6">
-                            <Button asChild variant="outline">
+                            <Button asChild variant="outline" className="rounded-full">
                                 <Link href="/items">Browse Items</Link>
                             </Button>
                         </div>
