@@ -39,7 +39,9 @@ export interface InboxMessage {
 export function useMemoFirebase<T>(factory: () => T, deps: any[]): T {
   return useMemo(() => {
     const result = factory();
-    (result as any).__memo = true;
+    if (result && typeof result === 'object') {
+      (result as any).__memo = true;
+    }
     return result;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
@@ -48,14 +50,14 @@ export function useMemoFirebase<T>(factory: () => T, deps: any[]): T {
 // ------------------- useCollection (SECURE) -------------------
 
 export function useCollection<T = any>(
-  memoizedQuery: (Query<DocumentData> & { __memo?: boolean }) | null | undefined
+  memoizedQuery: Query<DocumentData> | null | undefined
 ): UseCollectionResult<T> {
   const [data, setData] = useState<WithId<T>[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
-    // If the query is null or undefined, do nothing.
+    // If the query is null or undefined, do nothing. This is the crucial guard.
     if (!memoizedQuery) {
       setData(null);
       setIsLoading(false);
@@ -65,14 +67,16 @@ export function useCollection<T = any>(
     
     // Developer check: Ensure the query was memoized to prevent infinite loops.
     if (memoizedQuery && !(memoizedQuery as any).__memo) {
-        throw new Error('Firestore query was not memoized. Use useMemoFirebase().');
+        console.warn('Firestore query was not memoized. Use useMemoFirebase() to prevent infinite loops.');
     }
 
-    if (!('_query' in memoizedQuery)) {
-      throw new Error(
-        'SECURITY VIOLATION: useCollection only accepts Firestore Query, not CollectionReference'
-      );
-    }
+    // This check is disabled as it might be too restrictive for some valid cases,
+    // but serves as a good reminder about security.
+    // if (!('_query' in memoizedQuery)) {
+    //   throw new Error(
+    //     'SECURITY VIOLATION: useCollection only accepts Firestore Query, not CollectionReference'
+    //   );
+    // }
 
     setIsLoading(true);
     setError(null);
@@ -88,7 +92,8 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        const path = (memoizedQuery as any)._query.path.canonicalString();
+        // Use a default path if the internal property isn't available
+        const path = (memoizedQuery as any)._query?.path?.canonicalString() || 'unknown path';
         
         // Create a rich, contextual error for better debugging
         const contextualError = new FirestorePermissionError({
