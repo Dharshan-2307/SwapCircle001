@@ -86,14 +86,14 @@ const Header = () => {
           {isUserLoading ? (
             <div className="flex items-center gap-4">
               <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
-              <div className="h-8 w-8 animate-pulse rounded-full bg-muted" />
+              <div className="h-10 w-10 animate-pulse rounded-full bg-muted" />
             </div>
           ) : user ? (
             <>
               <Sheet>
                 <SheetTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                    <Avatar className="h-8 w-8 border-2 border-[var(--gold-3)] hover:border-[var(--gold-2)] hover:border-[3px] transition-all duration-300">
+                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                    <Avatar className="h-10 w-10 border-2 border-[var(--gold-3)] hover:border-[var(--gold-2)] hover:border-[3px] transition-all duration-300">
                       <AvatarImage src={userProfile?.profilePictureUrl || user.photoURL || undefined} alt={userProfile?.username || user.displayName || 'User'} />
                       <AvatarFallback>{getAvatarFallback(userProfile?.username || user.displayName)}</AvatarFallback>
                     </Avatar>
