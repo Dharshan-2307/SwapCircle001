@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Trade, Message, UserProfile } from "@/lib/types";
