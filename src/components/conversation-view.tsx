@@ -94,16 +94,17 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const [isBlockDialogOpen, setBlockDialogOpen] = useState(false);
     const scrollAreaRef = useRef<HTMLDivElement>(null);
 
+    const isChatEnabled = useMemo(() => ['accepted', 'on-loan', 'return-pending'].includes(trade.status), [trade.status]);
 
     const { toast } = useToast();
 
     const messagesQuery = useMemoFirebase(() => {
-        if (!trade?.id) return null;
+        if (!trade?.id || !isChatEnabled) return null; // Only query if chat is enabled
         return query(
             collection(firestore, 'trades', trade.id, 'messages'),
             orderBy('createdAt', 'asc')
         );
-    }, [firestore, trade.id]);
+    }, [firestore, trade.id, isChatEnabled]);
 
     const { data: messages } = useCollection<Message>(messagesQuery);
     const messagesCollection = useMemoFirebase(() => collection(firestore, 'trades', trade.id, 'messages'), [firestore, trade.id]);
@@ -275,8 +276,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         return { text: "Confirm Item Return", disabled: false, icon: <Undo2 className="mr-2 h-4 w-4" /> };
     }
 
-    const isChatEnabled = ['accepted', 'on-loan', 'return-pending'].includes(trade.status) && !amIBlocked && !haveIBlocked;
-    const isTradeDetailView = ['pending', 'completed', 'rejected', 'cancelled'].includes(trade.status) || amIBlocked || haveIBlocked;
+    const canChat = isChatEnabled && !amIBlocked && !haveIBlocked;
+    const isTradeDetailView = !isChatEnabled || amIBlocked || haveIBlocked;
 
 
     const renderActionButtons = () => {
@@ -429,7 +430,14 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                             <div className="text-center p-8 bg-muted rounded-lg">
                                 <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                                 <h3 className="text-lg font-semibold">Chat is Locked</h3>
-                                <p className="text-muted-foreground">Chat will be unlocked once the trade is accepted.</p>
+                                <p className="text-muted-foreground">
+                                    {trade.status === 'pending' && 'Chat will be unlocked once the trade is accepted.'}
+                                    {trade.status === 'completed' && 'This trade is complete. Chat is disabled.'}
+                                    {trade.status === 'rejected' && 'This trade was rejected.'}
+                                    {trade.status === 'cancelled' && 'This trade was cancelled.'}
+                                    {haveIBlocked && `You have blocked ${otherUser.username}.`}
+                                    {amIBlocked && `You cannot message this user.`}
+                                </p>
                             </div>
                              <div className="space-y-2">
                                 {renderActionButtons()}
@@ -462,9 +470,9 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                                 value={newMessage}
                                 onChange={e => setNewMessage(e.target.value)}
                                 onKeyPress={e => e.key === 'Enter' && handleSendMessage()}
-                                disabled={!isChatEnabled}
+                                disabled={!canChat}
                             />
-                            <Button onClick={handleSendMessage} disabled={!isChatEnabled}><Send /></Button>
+                            <Button onClick={handleSendMessage} disabled={!canChat}><Send /></Button>
                         </div>
                          {haveIBlocked && <p className="text-xs text-destructive text-center">You have blocked this user. Unblock them to send messages.</p>}
                          {amIBlocked && <p className="text-xs text-destructive text-center">You cannot reply to this conversation.</p>}
