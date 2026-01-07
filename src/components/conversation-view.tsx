@@ -159,16 +159,11 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const otherUserRoleField = isProposer ? 'receiver' : 'proposer';
     
     const handlePermanentComplete = async () => {
-        if (!firestore) return;
+        if (!firestore || !trade) return;
+
         const tradeRef = doc(firestore, 'trades', trade.id);
-        
-        const tradeDoc = await getDoc(tradeRef);
-        if (!tradeDoc.exists()) {
-            toast({ variant: "destructive", title: "Error", description: "Trade not found." });
-            return;
-        }
-        const currentTradeData = tradeDoc.data() as Trade;
-        
+        const currentTradeData = trade; // Use the real-time prop directly
+
         const alreadyAgreed = currentTradeData[`${userRoleField}AgreedStart`];
         if (alreadyAgreed) {
             toast({ title: "Already Confirmed", description: "You've already confirmed this trade as complete." });
@@ -177,30 +172,36 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
         const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedStart`];
         
-        if (otherUserAgreed) {
-            // This is the second confirmation, so complete the trade
-            await updateDoc(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
-            
-            const batch = writeBatch(firestore);
-            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-            batch.update(proposerItemRef, { status: 'traded' });
-            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-            batch.update(receiverItemRef, { status: 'traded' });
-            
-            const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
-            const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
-            batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
-            batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
+        try {
+            if (otherUserAgreed) {
+                // This is the second confirmation, so complete the trade
+                const batch = writeBatch(firestore);
 
-            await batch.commit();
+                batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
 
-            toast({ title: "Trade Completed! ✅", description: "This trade is now in your history." });
-            setReviewDialogOpen(true);
+                const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+                batch.update(proposerItemRef, { status: 'traded' });
+                const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+                batch.update(receiverItemRef, { status: 'traded' });
+                
+                const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
+                const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
+                batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
+                batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
 
-        } else {
-            // This is the first confirmation
-            updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedStart`]: true, updatedAt: serverTimestamp() });
-            toast({ title: "Confirmation Sent!", description: "Waiting for the other user to mark the trade as complete." });
+                await batch.commit();
+
+                toast({ title: "Trade Completed! ✅", description: "This trade is now in your history." });
+                setReviewDialogOpen(true);
+
+            } else {
+                // This is the first confirmation
+                await updateDoc(tradeRef, { [`${userRoleField}AgreedStart`]: true, updatedAt: serverTimestamp() });
+                toast({ title: "Confirmation Sent!", description: "Waiting for the other user to mark the trade as complete." });
+            }
+        } catch (error: any) {
+            console.error("Error completing trade:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not complete the trade. Please try again.' });
         }
     }
 
