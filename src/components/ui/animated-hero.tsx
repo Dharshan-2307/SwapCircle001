@@ -25,9 +25,9 @@ export function Hero() {
   }, [titles.length])
 
   return (
-    <div className="relative isolate z-10 mx-auto max-w-7xl px-6 py-24 sm:py-32 lg:px-8 lg:py-40">
+    <div className="relative isolate z-10 mx-auto max-w-7xl px-6 py-12 sm:py-16 lg:px-8 lg:py-20">
       <div className="mx-auto max-w-2xl text-center">
-        <h1 className="mt-10 text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
+        <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
           Swap for something{" "}
           <motion.span
             key={titles[titleIndex]}

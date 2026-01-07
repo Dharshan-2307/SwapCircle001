@@ -40,7 +40,7 @@ export default function Home() {
         <DottedSurface />
         <div className="relative z-10">
           <main>
-             <div className="relative pt-24 sm:pt-32">
+             <div className="relative">
                 <Hero />
             </div>
 
