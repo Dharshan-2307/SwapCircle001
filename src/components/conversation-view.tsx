@@ -175,28 +175,22 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         try {
             if (otherUserAgreed) {
                 // This is the second confirmation, so complete the trade
-                const batch = writeBatch(firestore);
-
-                batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
-
-                const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-                batch.update(proposerItemRef, { status: 'traded' });
-                const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-                batch.update(receiverItemRef, { status: 'traded' });
-                
-                const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
-                const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
-                batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
-                batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
-
-                await batch.commit();
+                // The Cloud Function will handle changing the item statuses to 'traded'
+                await updateDoc(tradeRef, { 
+                    status: 'completed', 
+                    updatedAt: serverTimestamp(), 
+                    [`${userRoleField}AgreedStart`]: true 
+                });
 
                 toast({ title: "Trade Completed! ✅", description: "This trade is now in your history." });
                 setReviewDialogOpen(true);
 
             } else {
                 // This is the first confirmation
-                await updateDoc(tradeRef, { [`${userRoleField}AgreedStart`]: true, updatedAt: serverTimestamp() });
+                await updateDoc(tradeRef, { 
+                    [`${userRoleField}AgreedStart`]: true, 
+                    updatedAt: serverTimestamp() 
+                });
                 toast({ title: "Confirmation Sent!", description: "Waiting for the other user to mark the trade as complete." });
             }
         } catch (error: any) {
@@ -226,32 +220,22 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedReturn`];
 
         if (otherUserAgreed) {
-            const batch = writeBatch(firestore);
-            
-            // Mark trade as completed
-            batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp() });
-
-            // Reset item statuses
-            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-            batch.update(proposerItemRef, { status: 'available' });
-            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-            batch.update(receiverItemRef, { status: 'available' });
-
-            // Add to swap history
-            const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
-            const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
-            batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
-            batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
-            
+            // This is the second confirmation, mark trade as completed
+            // The cloud function will handle unlocking the items.
             try {
-                await batch.commit();
+                await updateDoc(tradeRef, { status: 'completed', updatedAt: serverTimestamp() });
                 toast({ title: "Items Returned!", description: "The swap is now complete. You can leave a review." });
                 setReviewDialogOpen(true);
             } catch (e) {
                  toast({ variant: 'destructive', title: 'Error', description: 'Could not finalize the return.' });
             }
         } else {
-            updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedReturn`]: true, status: 'return-pending', updatedAt: serverTimestamp() });
+            // This is the first confirmation
+            updateDocumentNonBlocking(tradeRef, { 
+                [`${userRoleField}AgreedReturn`]: true, 
+                status: 'return-pending', // Ensure status is set to return-pending
+                updatedAt: serverTimestamp() 
+            });
             toast({ title: "Return Confirmed", description: "Waiting for the other user to confirm the return." });
         }
     };
