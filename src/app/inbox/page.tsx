@@ -2,7 +2,7 @@
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
-import { collection, query, where, orderBy } from "firebase/firestore";
+import { collection, query, where } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Trade } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -29,8 +29,7 @@ export default function InboxPage() {
         if (!user || !firestore) return null; // Critical guard: Do not query if user or firestore is not ready.
         return query(
             collection(firestore, 'trades'),
-            where('participants', 'array-contains', user.uid),
-            orderBy('updatedAt', 'desc')
+            where('participants', 'array-contains', user.uid)
         );
     }, [firestore, user]);
     
@@ -46,11 +45,16 @@ export default function InboxPage() {
         }
     }, [isUserLoading, user, router]);
 
-    // Client-side filtering for tabs. This is safe and efficient.
-    const invitations = useMemo(() => allTradesData?.filter(t => t.status === 'pending' && t.receiverId === user?.uid) || [], [allTradesData, user]);
-    const sentTrades = useMemo(() => allTradesData?.filter(t => t.status === 'pending' && t.proposerId === user?.uid) || [], [allTradesData, user]);
-    const activeTrades = useMemo(() => allTradesData?.filter(t => ['accepted', 'on-loan', 'return-pending'].includes(t.status)) || [], [allTradesData]);
-    const historyTrades = useMemo(() => allTradesData?.filter(t => ['completed', 'rejected', 'cancelled'].includes(t.status)) || [], [allTradesData]);
+    // Client-side filtering and sorting for tabs. This is safe and efficient.
+    const sortedTrades = useMemo(() => {
+        if (!allTradesData) return [];
+        return [...allTradesData].sort((a, b) => b.updatedAt.toMillis() - a.updatedAt.toMillis());
+    }, [allTradesData]);
+
+    const invitations = useMemo(() => sortedTrades?.filter(t => t.status === 'pending' && t.receiverId === user?.uid) || [], [sortedTrades, user]);
+    const sentTrades = useMemo(() => sortedTrades?.filter(t => t.status === 'pending' && t.proposerId === user?.uid) || [], [sortedTrades, user]);
+    const activeTrades = useMemo(() => sortedTrades?.filter(t => ['accepted', 'on-loan', 'return-pending'].includes(t.status)) || [], [sortedTrades]);
+    const historyTrades = useMemo(() => sortedTrades?.filter(t => ['completed', 'rejected', 'cancelled'].includes(t.status)) || [], [sortedTrades]);
 
 
     const selectedTrade = useMemo(() => {
