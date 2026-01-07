@@ -144,35 +144,6 @@ export default function ItemDetailPage() {
                         </div>
                     )}
                     
-                    <Separator />
-
-                    {isOwnerLoading ? <Skeleton className="h-24 w-full" /> : owner && (
-                        <Card className="hover:shadow-md transition-shadow bg-card/90">
-                            <CardContent className="p-4">
-                                <Link href={profileLink} className="flex items-center gap-4 group">
-                                    <Avatar className="w-16 h-16">
-                                        <AvatarImage src={owner.profilePictureUrl} data-ai-hint={"user profile"} />
-                                        <AvatarFallback>{owner.username.charAt(0).toUpperCase()}</AvatarFallback>
-                                    </Avatar>
-                                    <div className="flex-grow">
-                                        <p className="font-semibold text-lg group-hover:text-primary text-card-foreground">{owner.username}</p>
-                                        {ownerHasReviews ? (
-                                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                                                <Star className="w-4 h-4 text-yellow-500 fill-current" />
-                                                <span>{owner.rating?.toFixed(1)}</span>
-                                                <span className="mx-1">·</span>
-                                                <span>({owner.reviewCount} reviews)</span>
-                                            </div>
-                                        ) : (
-                                            <p className="text-sm text-muted-foreground">No reviews yet</p>
-                                        )}
-                                    </div>
-                                    <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform"/>
-                                </Link>
-                            </CardContent>
-                        </Card>
-                    )}
-
                     {!isOwnItem && item && (
                         <div className="flex items-center gap-3">
                             <Button size="lg" className="w-full" onClick={handleTradeRequest} disabled={!currentUser}>
