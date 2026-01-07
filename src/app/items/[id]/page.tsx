@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 import Link from "next/link";
-import { Star, Award, MapPin, ChevronRight, AlertTriangle, LogIn, CalendarClock } from "lucide-react";
+import { Star, Award, MapPin, ChevronRight, AlertTriangle, LogIn, CalendarClock, Target } from "lucide-react";
 import { useDoc, useUser } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useFirestore, useMemoFirebase } from "@/firebase/provider";
@@ -124,6 +124,15 @@ export default function ItemDetailPage() {
                         </div>
                     )}
                     <p className="text-muted-foreground text-base">{item?.description}</p>
+                    {item?.lookingFor && (
+                        <div className="flex items-start gap-3 rounded-lg border border-border bg-card/50 p-4">
+                           <Target className="h-5 w-5 mt-1 text-primary flex-shrink-0" />
+                            <div>
+                                <p className="font-semibold text-card-foreground">Looking For</p>
+                                <p className="text-muted-foreground">{item.lookingFor}</p>
+                            </div>
+                        </div>
+                    )}
                     {item?.landmark && (
                         <div className="flex items-start gap-3 rounded-lg border border-border bg-card/50 p-4">
                            <MapPin className="h-5 w-5 mt-1 text-primary flex-shrink-0" />

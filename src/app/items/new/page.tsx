@@ -36,6 +36,7 @@ const itemSchema = z.object({
   image: z.instanceof(File, { message: "Please upload an image file." })
            .refine(file => file.size < MAX_FILE_SIZE, `Image must be less than ${MAX_FILE_SIZE / 1024 / 1024}MB.`),
   description: z.string().min(10, "Description must be at least 10 characters long."),
+  lookingFor: z.string().optional(),
   location: z.string().min(1, "Please select a location."),
   landmark: z.string().min(3, "Landmark must be at least 3 characters long."),
   tradePreference: z.enum(['permanent', 'temporary'], { required_error: "Please select a trade type." }),
@@ -68,6 +69,7 @@ export default function NewItemPage() {
         defaultValues: {
             name: "",
             description: "",
+            lookingFor: "",
             location: "",
             landmark: "",
             tradePreference: 'permanent',
@@ -117,6 +119,7 @@ export default function NewItemPage() {
                 category: data.category,
                 condition: data.condition,
                 description: data.description,
+                lookingFor: data.lookingFor,
                 location: data.location,
                 landmark: data.landmark,
                 imageUrl: url,
@@ -324,6 +327,20 @@ export default function NewItemPage() {
                                     <FormLabel>Description</FormLabel>
                                     <FormControl>
                                         <Textarea placeholder="Tell everyone about your item. What makes it special?" rows={5} {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
+                        <FormField
+                            control={form.control}
+                            name="lookingFor"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>What are you looking for? (Optional)</FormLabel>
+                                    <FormControl>
+                                        <Textarea placeholder="e.g., Old video games, a nice jacket, etc." rows={3} {...field} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
