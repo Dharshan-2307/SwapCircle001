@@ -16,7 +16,7 @@ export type Item = {
   landmark: string;
   tradePreference: 'permanent' | 'temporary';
   loanDurationDays?: number;
-  lookingFor?: string;
+  lookingFor: string;
 };
 
 export type UserProfile = {
