@@ -255,10 +255,22 @@ export default function ProfilePage() {
                                     <Mail className="h-5 w-5" />
                                     <p>{userProfile.email}</p>
                                 </div>
-                                <div className="flex items-center gap-3 text-muted-foreground">
-                                    <MapPin className="h-5 w-5" />
-                                    <p>{userProfile.location || 'No location set'}</p>
-                                </div>
+                                <EditableField
+                                    isEditing={isEditing === 'location'}
+                                    setIsEditing={() => setIsEditing('location')}
+                                    onSave={(value) => handleFieldUpdate('location', value)}
+                                    onCancel={() => { setIsEditing(null); setLocation(userProfile.location || ''); }}
+                                    label="Location"
+                                    value={location}
+                                    setValue={setLocation}
+                                    isOwner={isOwner}
+                                    type="combobox"
+                                >
+                                    <div className="flex items-center gap-3 text-muted-foreground">
+                                        <MapPin className="h-5 w-5" />
+                                        <p>{userProfile.location || 'No location set'}</p>
+                                    </div>
+                                </EditableField>
                             </CardContent>
                         </Card>
                         
@@ -353,10 +365,12 @@ type EditableFieldProps = {
     setValue: (value: string) => void;
     isOwner: boolean;
     children: React.ReactNode;
-    type?: 'input' | 'textarea';
+    type?: 'input' | 'textarea' | 'combobox';
 }
 
 const EditableField = ({ isEditing, setIsEditing, onSave, onCancel, label, value, setValue, isOwner, children, type = 'input' }: EditableFieldProps) => {
+    const [openCombobox, setOpenCombobox] = useState(false);
+    
     if (isEditing && isOwner) {
         return (
             <div className="space-y-2">
@@ -364,6 +378,42 @@ const EditableField = ({ isEditing, setIsEditing, onSave, onCancel, label, value
                 <div className="flex items-start gap-2">
                     {type === 'textarea' ? (
                          <Textarea value={value} onChange={(e) => setValue(e.target.value)} className="text-lg" rows={3}/>
+                    ) : type === 'combobox' ? (
+                         <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant="outline"
+                                    role="combobox"
+                                    className={cn("w-full justify-between", !value && "text-muted-foreground")}
+                                >
+                                    {value ? locations.find(loc => loc === value) : "Select location"}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] max-h-[--radix-popover-content-available-height] p-0">
+                                <Command>
+                                    <CommandInput placeholder="Search location..." />
+                                    <CommandEmpty>No location found.</CommandEmpty>
+                                    <CommandList>
+                                        <CommandGroup>
+                                            {locations.map((loc) => (
+                                                <CommandItem
+                                                    value={loc}
+                                                    key={loc}
+                                                    onSelect={() => {
+                                                        setValue(loc)
+                                                        setOpenCombobox(false)
+                                                    }}
+                                                >
+                                                    <Check className={cn("mr-2 h-4 w-4", loc === value ? "opacity-100" : "opacity-0")} />
+                                                    {loc}
+                                                </CommandItem>
+                                            ))}
+                                        </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
                     ) : (
                         <Input value={value} onChange={(e) => setValue(e.target.value)} className="text-lg" />
                     )}
@@ -439,3 +489,4 @@ function ProfilePageSkeleton() {
 }
 
     
+
