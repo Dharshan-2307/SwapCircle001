@@ -159,6 +159,8 @@ export default function ItemDetailPage() {
                                             <Star className="w-4 h-4 text-yellow-500 fill-current" />
                                             <span>{owner.rating?.toFixed(1) || 'N/A'}</span>
                                             <span className="mx-1">·</span>
+                                            <span>({owner.reviewCount || 0} reviews)</span>
+                                            <span className="mx-1">·</span>
                                             <Award className="w-4 h-4" />
                                             <span>{owner.swapHistory?.length || 0} swaps</span>
                                         </div>
