@@ -21,7 +21,7 @@ const categories = ['All', 'Electronics', 'Fashion', 'Home', 'Books', 'Sports', 
 const conditions = ['All', 'New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
 const swapTypes = ['All', 'Permanent', 'Temporary'];
 const durations = ['All', 'Short-term (1-7 days)', 'Medium-term (8-30 days)', 'Long-term (31+ days)'];
-const sortOptions = ['Newest first', 'Highest rated items', 'Most swapped'];
+const sortOptions = ['Newest first', 'Most swapped'];
 
 export default function ItemsPage() {
   const firestore = useFirestore();
@@ -45,11 +45,6 @@ export default function ItemsPage() {
 
   const { data: items, isLoading: itemsLoading } = useCollection<Item>(itemsQuery);
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
-
-  const userRatingsMap = useMemo(() => {
-    if (!users) return new Map();
-    return new Map(users.map(u => [u.id, u.rating || 0]));
-  }, [users]);
   
   const userSwapsMap = useMemo(() => {
     if (!users) return new Map();
@@ -114,8 +109,6 @@ export default function ItemsPage() {
     // Sorting logic
     return filtered.sort((a, b) => {
         switch (sortBy) {
-            case 'Highest rated items':
-                return (userRatingsMap.get(b.ownerId) || 0) - (userRatingsMap.get(a.ownerId) || 0);
             case 'Most swapped':
                 return (userSwapsMap.get(b.ownerId) || 0) - (userSwapsMap.get(a.ownerId) || 0);
             case 'Newest first':
@@ -125,7 +118,7 @@ export default function ItemsPage() {
         }
     });
 
-  }, [items, searchTerm, location, category, condition, swapType, duration, sortBy, userRatingsMap, userSwapsMap]);
+  }, [items, searchTerm, location, category, condition, swapType, duration, sortBy, userSwapsMap]);
   
   const activeFilters = useMemo(() => {
     const filters = [];
