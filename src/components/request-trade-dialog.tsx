@@ -109,6 +109,17 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         };
         batch.set(notificationRef, notificationData);
 
+        if (message.trim()) {
+            const messageRef = doc(collection(newTradeRef, 'messages'));
+            batch.set(messageRef, {
+                tradeId: newTradeRef.id,
+                senderId: user.uid,
+                text: message.trim(),
+                createdAt: serverTimestamp(),
+            });
+        }
+
+
         await batch.commit();
 
         toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
