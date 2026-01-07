@@ -60,15 +60,16 @@ service cloud.firestore {
           return get(/databases/$(database)/documents/trades/$(tradeId)).data;
         }
 
-        // Allow chat ONLY if:
-        // 1) user is signed in
-        // 2) user is a participant
-        // 3) trade status is "accepted", "on-loan", or "return-pending"
-        allow read, create: if isSignedIn()
-                            && request.auth.uid in parentTrade().participants
-                            && (parentTrade().status == "accepted" 
-                                || parentTrade().status == "on-loan" 
-                                || parentTrade().status == "return-pending");
+        // Participants may always READ their chat history
+        allow read: if isSignedIn()
+                    && request.auth.uid in parentTrade().participants;
+
+        // Participants may SEND messages only while trade is active
+        allow create: if isSignedIn()
+                      && request.auth.uid in parentTrade().participants
+                      && (parentTrade().status == "accepted" 
+                          || parentTrade().status == "on-loan" 
+                          || parentTrade().status == "return-pending");
 
         // Nobody should edit or delete messages
         allow update, delete: if false;
