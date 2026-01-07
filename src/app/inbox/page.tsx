@@ -2,7 +2,7 @@
 'use client';
 
 import { useUser, useFirestore, useCollection } from "@/firebase";
-import { collection, query, where } from "firebase/firestore";
+import { collection, query, where, updateDoc, doc, serverTimestamp } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { Trade } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,7 +13,8 @@ import TradeCard from "@/components/trade-card";
 import ConversationView from "@/components/conversation-view";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { doc, writeBatch, serverTimestamp, updateDoc, getDoc, arrayUnion } from 'firebase/firestore';
+import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { CheckCircle, Hourglass } from "lucide-react";
 
 
 export default function InboxPage() {
@@ -136,6 +137,51 @@ export default function InboxPage() {
     const handleCloseConversation = () => {
         setSelectedTradeId(null);
     };
+
+     const handlePermanentComplete = async (trade: Trade) => {
+        if (!firestore || !trade || !user) return;
+    
+        const tradeRef = doc(firestore, 'trades', trade.id);
+        const currentTradeData = trade; // Use the real-time prop directly
+        
+        const isProposer = user.uid === trade.proposerId;
+        const userRoleField = isProposer ? 'proposer' : 'receiver';
+        const otherUserRoleField = isProposer ? 'receiver' : 'proposer';
+    
+        const alreadyAgreed = currentTradeData[`${userRoleField}AgreedStart`];
+        if (alreadyAgreed) {
+            toast({ title: "Already Confirmed", description: "You've already confirmed this trade as complete." });
+            return;
+        }
+    
+        const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedStart`];
+    
+        try {
+            if (otherUserAgreed) {
+                // This is the second confirmation, so complete the trade
+                await updateDoc(tradeRef, {
+                    status: 'completed',
+                    updatedAt: serverTimestamp(),
+                    [`${userRoleField}AgreedStart`]: true
+                });
+    
+                toast({ title: "Trade Completed! ✅", description: "This trade is now in your history." });
+    
+            } else {
+                // This is the first confirmation, use non-blocking update
+                updateDocumentNonBlocking(tradeRef, {
+                    [`${userRoleField}AgreedStart`]: true,
+                    updatedAt: serverTimestamp()
+                });
+                toast({ title: "Confirmation Sent!", description: "Waiting for the other user to mark the trade as complete." });
+            }
+        } catch (error: any) {
+            // This catch block will now primarily handle unexpected client-side errors,
+            // as permission errors are handled globally.
+            console.error("Error during trade completion logic:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not complete the trade. Please try again.' });
+        }
+    }
     
     if (isUserLoading) {
         return <InboxSkeleton />;
@@ -172,7 +218,14 @@ export default function InboxPage() {
                     <TabsContent value="active">
                          {allTradesLoading ? <TradeListSkeleton /> : (
                            activeTrades.length > 0 ? activeTrades.map(trade => (
-                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
+                                <TradeCard 
+                                    key={trade.id} 
+                                    trade={trade} 
+                                    currentUserId={user.uid} 
+                                    onSelect={() => setSelectedTradeId(trade.id)} 
+                                    isSelected={selectedTrade?.id === trade.id}
+                                    onMarkComplete={handlePermanentComplete}
+                                />
                             )) : <p className="p-4 text-muted-foreground">No active trades.</p>
                         )}
                     </TabsContent>
@@ -205,6 +258,7 @@ export default function InboxPage() {
                         onReject={handleReject}
                         onCancel={handleCancel}
                         onClose={handleCloseConversation}
+                        onMarkComplete={handlePermanentComplete}
                     />
                 ) : (
                     <div className="flex-1 items-center justify-center text-muted-foreground hidden md:flex">

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Trade, Message, UserProfile } from "@/lib/types";
@@ -29,6 +30,7 @@ type ConversationViewProps = {
     onReject: (trade: Trade) => void;
     onCancel: (trade: Trade) => void;
     onClose: () => void;
+    onMarkComplete: (trade: Trade) => void;
 };
 
 function SwapTimer({ startDate, durationDays }: { startDate: Date, durationDays: number }) {
@@ -87,7 +89,7 @@ function SwapTimer({ startDate, durationDays }: { startDate: Date, durationDays:
 }
 
 
-export default function ConversationView({ trade, currentUserId, onAccept, onReject, onCancel, onClose }: ConversationViewProps) {
+export default function ConversationView({ trade, currentUserId, onAccept, onReject, onCancel, onClose, onMarkComplete }: ConversationViewProps) {
     const firestore = useFirestore();
     const [newMessage, setNewMessage] = useState("");
     const [isReviewDialogOpen, setReviewDialogOpen] = useState(false);
@@ -157,49 +159,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
 
     const userRoleField = isProposer ? 'proposer' : 'receiver';
     const otherUserRoleField = isProposer ? 'receiver' : 'proposer';
-    
-    const handlePermanentComplete = async () => {
-        if (!firestore || !trade) return;
-    
-        const tradeRef = doc(firestore, 'trades', trade.id);
-        const currentTradeData = trade; // Use the real-time prop directly
-    
-        const alreadyAgreed = currentTradeData[`${userRoleField}AgreedStart`];
-        if (alreadyAgreed) {
-            toast({ title: "Already Confirmed", description: "You've already confirmed this trade as complete." });
-            return;
-        }
-    
-        const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedStart`];
-    
-        try {
-            if (otherUserAgreed) {
-                // This is the second confirmation, so complete the trade
-                await updateDoc(tradeRef, {
-                    status: 'completed',
-                    updatedAt: serverTimestamp(),
-                    [`${userRoleField}AgreedStart`]: true
-                });
-    
-                toast({ title: "Trade Completed! ✅", description: "This trade is now in your history." });
-                setReviewDialogOpen(true);
-    
-            } else {
-                // This is the first confirmation, use non-blocking update
-                updateDocumentNonBlocking(tradeRef, {
-                    [`${userRoleField}AgreedStart`]: true,
-                    updatedAt: serverTimestamp()
-                });
-                toast({ title: "Confirmation Sent!", description: "Waiting for the other user to mark the trade as complete." });
-            }
-        } catch (error: any) {
-            // This catch block will now primarily handle unexpected client-side errors,
-            // as permission errors are handled globally.
-            console.error("Error during trade completion logic:", error);
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not complete the trade. Please try again.' });
-        }
-    }
-
 
     const handleReturn = async () => {
         if (!firestore) return;
@@ -245,20 +204,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const isReceiver = currentUserId === trade.receiverId;
     const hasUserReviewed = (isProposer && trade.reviewedByProposer) || (isReceiver && trade.reviewedByReceiver);
 
-    const userAgreedStart = !!trade[`${userRoleField}AgreedStart`];
-    const otherUserAgreedStart = !!trade[`${otherUserRoleField}AgreedStart`];
-    
     const userAgreedReturn = !!trade[`${userRoleField}AgreedReturn`];
-    
-    const getPermanentCompleteButtonState = () => {
-        if (userAgreedStart) {
-            return { text: "Waiting for other user...", disabled: true, icon: <Hourglass className="mr-2 h-4 w-4 animate-spin" /> };
-        }
-        if (otherUserAgreedStart) {
-            return { text: "Confirm Completion", disabled: false, icon: <CheckCircle className="mr-2 h-4 w-4" /> };
-        }
-        return { text: "Mark as Completed", disabled: false, icon: <CheckCircle className="mr-2 h-4 w-4" /> };
-    }
     
     const getReturnButtonState = () => {
         if (userAgreedReturn) {
@@ -319,17 +265,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                         {pendingReturnIcon}{pendingReturnText}
                     </Button>
                 );
-
-            case 'accepted':
-                if (trade.tradeType === 'permanent') {
-                    const { text, disabled, icon } = getPermanentCompleteButtonState();
-                    return (
-                        <Button className="w-full" variant="secondary" onClick={handlePermanentComplete} disabled={disabled}>
-                            {icon}{text}
-                        </Button>
-                    );
-                }
-                return null;
             
             case 'completed':
                  return (
