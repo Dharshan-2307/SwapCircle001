@@ -84,7 +84,7 @@
         "loanDurationDays": { "type": "number", "description": "If tradePreference is temporary, the duration of the loan in days." },
         "lookingFor": { "type": "string", "description": "A description of what the user is looking for in return for this item." }
       },
-      "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt", "status", "location", "landmark", "tradePreference"]
+      "required": ["name", "category", "condition", "description", "imageUrl", "ownerId", "ownerUsername", "createdAt", "status", "location", "landmark", "tradePreference", "lookingFor"]
     },
     "Review": {
       "title": "Review",
