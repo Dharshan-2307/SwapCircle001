@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -41,7 +40,7 @@ export default function Home() {
         <DottedSurface />
         <div className="relative z-10">
           <main>
-             <div className="relative h-screen flex items-center">
+             <div className="relative pt-24 sm:pt-32">
                 <Hero />
             </div>
 
