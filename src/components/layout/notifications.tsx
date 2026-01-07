@@ -14,10 +14,12 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from "@/hooks/use-toast";
+import { useRouter } from "next/navigation";
 
 export function Notifications() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
 
   const notificationsQuery = useMemoFirebase(() => {
@@ -34,10 +36,18 @@ export function Notifications() {
 
   const handleNotificationClick = (notification: Notification) => {
     if (!user || !firestore) return;
+    
+    // Mark as read non-blockingly
     if (!notification.read) {
         const notifRef = doc(firestore, 'users', user.uid, 'notifications', notification.id);
         updateDocumentNonBlocking(notifRef, { read: true });
     }
+    
+    // Navigate
+    if (notification.link) {
+        router.push(notification.link);
+    }
+
     setIsOpen(false);
   };
   
@@ -64,10 +74,10 @@ export function Notifications() {
             <Button
               variant="ghost"
               size="icon"
-              className="relative rounded-full border border-white"
+              className="relative rounded-full"
               aria-label="Notifications"
             >
-              <Bell size={20} strokeWidth={2} aria-hidden="true" />
+              <Bell size={20} strokeWidth={1.5} aria-hidden="true" />
               {unreadCount > 0 && (
                 <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white ring-2 ring-background">
                   {unreadCount > 9 ? "9+" : unreadCount}
@@ -88,26 +98,25 @@ export function Notifications() {
             <ScrollArea className="h-96">
                 {notifications && notifications.length > 0 ? (
                     notifications.map(notif => (
-                        <Link key={notif.id} href={notif.link} passHref legacyBehavior>
-                           <a 
-                             onClick={() => handleNotificationClick(notif)} 
-                             className={cn(
-                                "block p-3 hover:bg-accent",
-                                !notif.read && "bg-primary/10"
-                             )}
-                           >
-                                <div className="flex items-start gap-3">
-                                    <div className={cn("mt-1 h-2 w-2 flex-shrink-0 rounded-full", !notif.read ? "bg-primary" : "bg-transparent")}></div>
-                                    <div className="flex-1">
-                                        <p className="font-semibold text-sm text-foreground">{notif.title}</p>
-                                        <p className="text-xs text-muted-foreground">{notif.description}</p>
-                                        <p className="text-xs text-muted-foreground mt-1">
-                                            {formatDistanceToNow(notif.createdAt.toDate(), { addSuffix: true })}
-                                        </p>
-                                    </div>
+                        <div 
+                         key={notif.id}
+                         onClick={() => handleNotificationClick(notif)} 
+                         className={cn(
+                            "block p-3 hover:bg-accent cursor-pointer",
+                            !notif.read && "bg-primary/10"
+                         )}
+                        >
+                            <div className="flex items-start gap-3">
+                                <div className={cn("mt-1 h-2 w-2 flex-shrink-0 rounded-full", !notif.read ? "bg-primary" : "bg-transparent")}></div>
+                                <div className="flex-1">
+                                    <p className="font-semibold text-sm text-foreground">{notif.title}</p>
+                                    <p className="text-xs text-muted-foreground">{notif.description}</p>
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                        {notif.createdAt ? formatDistanceToNow(notif.createdAt.toDate(), { addSuffix: true }) : '...'}
+                                    </p>
                                 </div>
-                            </a>
-                        </Link>
+                            </div>
+                        </div>
                     ))
                 ) : (
                     <div className="p-8 text-center text-sm text-muted-foreground">

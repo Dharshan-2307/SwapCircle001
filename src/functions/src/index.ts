@@ -112,3 +112,50 @@ export const handleTradeStatusChange = functions.firestore
 
     await batch.commit();
   });
+
+
+export const onReviewCreated = functions.firestore
+  .document("users/{userId}/reviews/{reviewId}")
+  .onCreate(async (snap, context) => {
+    const review = snap.data();
+    if (!review) {
+      functions.logger.error("No data associated with the review event");
+      return;
+    }
+
+    const { toUserId, rating: newRating } = review;
+    if (!toUserId || typeof newRating !== 'number') {
+      functions.logger.error("Review is missing toUserId or a valid rating.", { review });
+      return;
+    }
+    
+    const userToReviewRef = db.collection("users").doc(toUserId);
+
+    try {
+      await db.runTransaction(async (transaction) => {
+        const userDoc = await transaction.get(userToReviewRef);
+
+        if (!userDoc.exists) {
+          throw new Error(`User document ${toUserId} does not exist!`);
+        }
+
+        const userData = userDoc.data() || {};
+        const currentRating = userData.rating || 0;
+        const reviewCount = userData.reviewCount || 0;
+
+        // Incremental average calculation
+        const newReviewCount = reviewCount + 1;
+        const newAverageRating = ((currentRating * reviewCount) + newRating) / newReviewCount;
+
+        transaction.update(userToReviewRef, {
+          rating: Number(newAverageRating.toFixed(2)), // Keep 2 decimal places
+          reviewCount: newReviewCount,
+        });
+      });
+      
+      functions.logger.log(`Successfully updated rating for user ${toUserId}`);
+
+    } catch (error) {
+      functions.logger.error(`Error updating rating for user ${toUserId} in transaction:`, error);
+    }
+  });
