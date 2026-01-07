@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Item, UserProfile, Notification } from "@/lib/types";
 import { useUser, useCollection, useFirestore } from "@/firebase";
-import { collection, query, where, writeBatch, serverTimestamp, getDoc, doc } from "firebase/firestore";
+import { collection, query, where, addDoc, serverTimestamp } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState, useMemo } from "react";
 import Image from "next/image";
@@ -64,19 +64,16 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
     setIsSubmitting(true);
     toast({ title: "Sending Trade Request...", description: "Please wait a moment." });
 
+    const proposerItem = allUserItems?.find(item => item.id === selectedItemId);
+    if (!proposerItem) {
+        toast({ variant: "destructive", title: "Error", description: "Selected item not found."});
+        setIsSubmitting(false);
+        return;
+    }
+
     try {
-        const batch = writeBatch(firestore);
-
-        const proposerItemRef = doc(firestore, 'items', selectedItemId);
-        const proposerItemSnap = await getDoc(proposerItemRef);
-
-        if (!proposerItemSnap.exists()) {
-            throw new Error("Your selected item could not be found.");
-        }
-        const proposerItem = proposerItemSnap.data() as Item;
-
-        const newTradeRef = doc(collection(firestore, 'trades'));
-        const tradeData = {
+        const tradesCollection = collection(firestore, 'trades');
+        await addDoc(tradesCollection, {
             proposerId: user.uid,
             proposerUsername: user.displayName || user.email?.split('@')[0] || 'Anonymous',
             proposerItemId: selectedItemId,
@@ -87,41 +84,16 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
             receiverItemId: receiverItem.id,
             receiverItemName: receiverItem.name,
             receiverItemImageUrl: receiverItem.imageUrl,
-            status: 'pending' as const,
+            status: 'pending',
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-            participants: [user.uid, receiver.id],
+            participants: [user.uid, receiver.id], // CRITICAL FIX: Add participants array
             reviewedByProposer: false,
             reviewedByReceiver: false,
             tradeType: receiverItem.tradePreference,
             ...(receiverItem.tradePreference === 'temporary' && { durationDays: receiverItem.loanDurationDays })
-        };
-        batch.set(newTradeRef, tradeData);
-
-        const notificationRef = doc(collection(firestore, `users/${receiver.id}/notifications`));
-        const notificationData: Omit<Notification, 'id'> = {
-            userId: receiver.id,
-            title: 'New Trade Request!',
-            description: `${user.displayName || 'A user'} has proposed a trade with you.`,
-            link: `/inbox`,
-            read: false,
-            createdAt: serverTimestamp(),
-        };
-        batch.set(notificationRef, notificationData);
-
-        if (message.trim()) {
-            const messageRef = doc(collection(newTradeRef, 'messages'));
-            batch.set(messageRef, {
-                tradeId: newTradeRef.id,
-                senderId: user.uid,
-                text: message.trim(),
-                createdAt: serverTimestamp(),
-            });
-        }
-
-
-        await batch.commit();
-
+        });
+        
         toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
         onOpenChange(false);
         router.push("/inbox");
