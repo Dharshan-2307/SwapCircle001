@@ -240,7 +240,7 @@ export default function NewItemPage() {
                                 <FormItem>
                                     <FormLabel>Item Name</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="e.g., Vintage Polaroid Camera" {...field} />
+                                        <Input placeholder="e.g., Vintage Polaroid Camera" {...field} className="rounded-full" />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -256,7 +256,7 @@ export default function NewItemPage() {
                                         <FormLabel>Category</FormLabel>
                                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                                             <FormControl>
-                                                <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                                <SelectTrigger className="rounded-full"><SelectValue placeholder="Select a category" /></SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
                                                 {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
@@ -274,7 +274,7 @@ export default function NewItemPage() {
                                         <FormLabel>Condition</FormLabel>
                                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                                             <FormControl>
-                                                <SelectTrigger><SelectValue placeholder="Select a condition" /></SelectTrigger>
+                                                <SelectTrigger className="rounded-full"><SelectValue placeholder="Select a condition" /></SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
                                                 {conditions.map(con => <SelectItem key={con} value={con}>{con}</SelectItem>)}
@@ -326,7 +326,7 @@ export default function NewItemPage() {
                                 <FormItem>
                                     <FormLabel>Description</FormLabel>
                                     <FormControl>
-                                        <Textarea placeholder="Tell everyone about your item. What makes it special?" rows={5} {...field} />
+                                        <Textarea placeholder="Tell everyone about your item. What makes it special?" rows={5} {...field} className="rounded-lg" />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -340,7 +340,7 @@ export default function NewItemPage() {
                                 <FormItem>
                                     <FormLabel>What are you looking for?</FormLabel>
                                     <FormControl>
-                                        <Textarea placeholder="e.g., Old video games, a nice jacket, etc." rows={3} {...field} />
+                                        <Textarea placeholder="e.g., Old video games, a nice jacket, etc." rows={3} {...field} className="rounded-lg" />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -394,6 +394,7 @@ export default function NewItemPage() {
                                                 {...field}
                                                 value={field.value ?? ''}
                                                 onChange={e => field.onChange(parseInt(e.target.value, 10) || undefined)}
+                                                className="rounded-full"
                                             />
                                         </FormControl>
                                         <FormMessage />
@@ -415,7 +416,7 @@ export default function NewItemPage() {
                                                 <Button
                                                     variant="outline"
                                                     role="combobox"
-                                                    className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
+                                                    className={cn("w-full justify-between rounded-full", !field.value && "text-muted-foreground")}
                                                 >
                                                     {field.value ? locations.find(loc => loc === field.value) : "Select location"}
                                                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -457,7 +458,7 @@ export default function NewItemPage() {
                                 <FormItem>
                                     <FormLabel>Landmark or Area</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="e.g., Near City Park" {...field} />
+                                        <Input placeholder="e.g., Near City Park" {...field} className="rounded-full" />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -465,7 +466,7 @@ export default function NewItemPage() {
                         />
 
                     </fieldset>
-                    <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                    <Button type="submit" size="lg" className="w-full rounded-full" disabled={isSubmitting}>
                         {isSubmitting ? 'Listing Item...' : 'List My Item'}
                     </Button>
                 </form>
