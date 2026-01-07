@@ -160,9 +160,6 @@ export default function ItemDetailPage() {
                                             <span>{owner.rating?.toFixed(1) || 'N/A'}</span>
                                             <span className="mx-1">·</span>
                                             <span>({owner.reviewCount || 0} reviews)</span>
-                                            <span className="mx-1">·</span>
-                                            <Award className="w-4 h-4" />
-                                            <span>{owner.swapHistory?.length || 0} swaps</span>
                                         </div>
                                     </div>
                                     <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform"/>

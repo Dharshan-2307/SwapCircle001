@@ -190,8 +190,6 @@ export default function ProfilePage() {
         router.push(`/users/${userProfile.id}`);
         return <ProfilePageSkeleton />;
     }
-    
-    const ratingCount = userProfile.reviewCount || 0;
 
     return (
         <div className="bg-secondary/20">
@@ -270,14 +268,6 @@ export default function ProfilePage() {
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="flex justify-between items-center">
-                                    <span className="font-medium">Rating</span>
-                                    <div className="flex items-center gap-1">
-                                        <Star className="w-5 h-5 text-yellow-500 fill-current" />
-                                        <span className="font-bold">{userProfile.rating?.toFixed(1) || 'N/A'}</span>
-                                        <span className="text-muted-foreground text-sm">({ratingCount} reviews)</span>
-                                    </div>
-                                </div>
-                                <div className="flex justify-between items-center">
                                     <span className="font-medium">Completed Swaps</span>
                                     <motion.span
                                         key={completedSwaps}
@@ -301,19 +291,21 @@ export default function ProfilePage() {
                     {/* Right Column - Items and Reviews */}
                     <div className="lg:col-span-2 space-y-8">
                         <div>
-                            <h2 className="text-2xl font-bold mb-4">Items for Swap</h2>
+                            <h2 className="text-2xl font-bold mb-4">My Items for Swap</h2>
                             {userItems && userItems.length > 0 ? (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                                     {userItems.map(item => <ItemCard key={item.id} item={item} />)}
                                 </div>
                             ) : (
-                                <p className="text-muted-foreground">This user hasn't listed any items yet.</p>
+                                <p className="text-muted-foreground">You haven't listed any items yet.</p>
                             )}
                         </div>
+                        
+                        <Separator />
 
                         <div>
-                            <h2 className="text-2xl font-bold mb-4">Reviews</h2>
-                            {reviews && reviews.length > 0 ? (
+                            <h2 className="text-2xl font-bold mb-4">Reviews About You ({reviews?.length || 0})</h2>
+                             {reviews && reviews.length > 0 ? (
                                 <div className="space-y-4">
                                     {reviews.map(review => (
                                         <Card key={review.id} className="bg-card">
@@ -341,7 +333,7 @@ export default function ProfilePage() {
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-muted-foreground">No reviews yet.</p>
+                                <p className="text-muted-foreground">You have no reviews yet.</p>
                             )}
                         </div>
                     </div>
