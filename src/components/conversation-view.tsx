@@ -161,41 +161,42 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     
     const handlePermanentComplete = async () => {
         if (!firestore || !trade) return;
-
+    
         const tradeRef = doc(firestore, 'trades', trade.id);
         const currentTradeData = trade; // Use the real-time prop directly
-
+    
         const alreadyAgreed = currentTradeData[`${userRoleField}AgreedStart`];
         if (alreadyAgreed) {
             toast({ title: "Already Confirmed", description: "You've already confirmed this trade as complete." });
             return;
         }
-
+    
         const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedStart`];
-        
+    
         try {
             if (otherUserAgreed) {
                 // This is the second confirmation, so complete the trade
-                // The Cloud Function will handle changing the item statuses to 'traded'
-                await updateDoc(tradeRef, { 
-                    status: 'completed', 
-                    updatedAt: serverTimestamp(), 
-                    [`${userRoleField}AgreedStart`]: true 
+                await updateDoc(tradeRef, {
+                    status: 'completed',
+                    updatedAt: serverTimestamp(),
+                    [`${userRoleField}AgreedStart`]: true
                 });
-
+    
                 toast({ title: "Trade Completed! ✅", description: "This trade is now in your history." });
                 setReviewDialogOpen(true);
-
+    
             } else {
-                // This is the first confirmation
-                await updateDoc(tradeRef, { 
-                    [`${userRoleField}AgreedStart`]: true, 
-                    updatedAt: serverTimestamp() 
+                // This is the first confirmation, use non-blocking update
+                updateDocumentNonBlocking(tradeRef, {
+                    [`${userRoleField}AgreedStart`]: true,
+                    updatedAt: serverTimestamp()
                 });
                 toast({ title: "Confirmation Sent!", description: "Waiting for the other user to mark the trade as complete." });
             }
         } catch (error: any) {
-            console.error("Error completing trade:", error);
+            // This catch block will now primarily handle unexpected client-side errors,
+            // as permission errors are handled globally.
+            console.error("Error during trade completion logic:", error);
             toast({ variant: 'destructive', title: 'Error', description: 'Could not complete the trade. Please try again.' });
         }
     }
