@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer, X, MoreVertical, ShieldAlert, UserX, Ban, ArrowLeft, Lock } from "lucide-react";
+import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer, X, MoreVertical, ShieldAlert, UserX, Ban, ArrowLeft, Lock, Trash2 } from "lucide-react";
 import { useFirestore, useCollection, useDoc } from "@/firebase";
 import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc, arrayUnion, updateDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
@@ -21,12 +21,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import ReportDialog from "./report-dialog";
 import BlockDialog from "./block-dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog";
 
 type ConversationViewProps = {
     trade: Trade;
     currentUserId: string;
     onAccept: (trade: Trade) => void;
     onReject: (trade: Trade) => void;
+    onCancel: (trade: Trade) => void;
     onClose: () => void;
 };
 
@@ -86,7 +88,7 @@ function SwapTimer({ startDate, durationDays }: { startDate: Date, durationDays:
 }
 
 
-export default function ConversationView({ trade, currentUserId, onAccept, onReject, onClose }: ConversationViewProps) {
+export default function ConversationView({ trade, currentUserId, onAccept, onReject, onCancel, onClose }: ConversationViewProps) {
     const firestore = useFirestore();
     const [newMessage, setNewMessage] = useState("");
     const [isReviewDialogOpen, setReviewDialogOpen] = useState(false);
@@ -294,7 +296,28 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                         </div>
                     );
                 }
-                return <Button className="w-full" variant="outline" disabled>Invitation Sent</Button>;
+                return (
+                     <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" className="w-full">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Cancel Request
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This will cancel your trade request with {otherUser.username}. This action cannot be undone.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Keep Request</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => onCancel(trade)} className="bg-destructive hover:bg-destructive/80">Yes, Cancel</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                )
             
             case 'on-loan':
                 const { text: returnText, disabled: returnDisabled, icon: returnIcon } = getReturnButtonState();

@@ -51,6 +51,8 @@ export type Trade = {
   status: 'pending' | 'accepted' | 'rejected' | 'completed' | 'on-loan' | 'return-pending' | 'cancelled';
   createdAt: any; // Firestore Timestamp
   updatedAt: any; // Firestore Timestamp
+  cancelledBy?: string;
+  cancelledAt?: any;
   message?: string;
   reviewedByProposer: boolean;
   reviewedByReceiver: boolean;

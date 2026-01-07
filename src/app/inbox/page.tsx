@@ -116,6 +116,23 @@ export default function InboxPage() {
         setSelectedTradeId(null);
     };
 
+    const handleCancel = async (trade: Trade) => {
+        if (!firestore || !user || trade.proposerId !== user.uid) return;
+
+        const tradeRef = doc(firestore, 'trades', trade.id);
+
+        await updateDoc(tradeRef, {
+            status: 'cancelled',
+            cancelledBy: user.uid,
+            cancelledAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+        });
+
+        toast({ title: "Trade Cancelled" });
+        setSelectedTradeId(null);
+    }
+
+
     const handleCloseConversation = () => {
         setSelectedTradeId(null);
     };
@@ -186,6 +203,7 @@ export default function InboxPage() {
                         currentUserId={user.uid} 
                         onAccept={handleAccept}
                         onReject={handleReject}
+                        onCancel={handleCancel}
                         onClose={handleCloseConversation}
                     />
                 ) : (

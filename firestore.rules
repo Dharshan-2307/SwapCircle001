@@ -46,7 +46,17 @@ service cloud.firestore {
                     && request.resource.data.participants.size() == 2;
       
       // Allow read/update if a user is a participant. A user can only query for their own trades.
-      allow read, update: if isSignedIn() && request.auth.uid in resource.data.participants;
+      allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
+      allow update: if isSignedIn() 
+                    && request.auth.uid in resource.data.participants
+                    && (
+                         request.resource.data.status == 'accepted' ||
+                         request.resource.data.status == 'rejected' ||
+                         request.resource.data.status == 'cancelled' ||
+                         request.resource.data.status == 'completed' ||
+                         request.resource.data.status == 'return-pending'
+                       );
+
 
       // Rules for the messages subcollection within a trade
       match /messages/{messageId} {

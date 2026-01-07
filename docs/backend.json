@@ -133,6 +133,8 @@
         "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed", "on-loan", "return-pending", "cancelled"], "description": "The current status of the trade." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
+        "cancelledBy": { "type": "string", "description": "User ID of the person who cancelled the trade." },
+        "cancelledAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the trade was cancelled." },
         "reviewedByProposer": { "type": "boolean", "description": "True if the proposer has left a review for this trade." },
         "reviewedByReceiver": { "type": "boolean", "description": "True if the receiver has left a review for this trade." },
         "tradeType": { "type": "string", "enum": ["permanent", "temporary"], "description": "The type of trade." },
