@@ -75,6 +75,7 @@ const Header = () => {
       <div className="container mx-auto grid grid-cols-3 h-20 items-center px-4 md:px-6">
         <div className='flex items-center gap-2 justify-start'>
           <BackButton />
+          <ThemeToggle />
         </div>
         
         <div className="flex justify-center">
@@ -89,7 +90,6 @@ const Header = () => {
             </div>
           ) : user ? (
             <>
-              <ThemeToggle />
               <Sheet>
                 <SheetTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
@@ -128,7 +128,6 @@ const Header = () => {
             </>
           ) : (
             <div className="flex items-center gap-2">
-              <ThemeToggle />
               <Button variant="ghost" asChild className="text-foreground hover:bg-accent/10 rounded-full">
                 <Link href="/login">Log In</Link>
               </Button>
