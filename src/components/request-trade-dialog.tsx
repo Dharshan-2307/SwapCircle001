@@ -90,7 +90,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
             status: 'pending',
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-            participants: [user.uid, receiver.id], // CRITICAL FIX: Add participants array
+            participants: [user.uid, receiver.id],
             reviewedByProposer: false,
             reviewedByReceiver: false,
             tradeType: receiverItem.tradePreference,
