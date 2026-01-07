@@ -188,7 +188,8 @@ interface LoginPageProps {
     pageType: PageType;
 }
 
-export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps) {
+export default function AnimatedCharactersLoginPage({ pageType: initialPageType }: LoginPageProps) {
+  const [pageType, setPageType] = useState<PageType>(initialPageType);
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState("");
@@ -447,6 +448,12 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
         setIsAuthLoading(false);
     }
   };
+
+  const handleProceedToLogin = () => {
+    setPageType('login');
+    setSuccess('');
+    setError('');
+  }
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
@@ -733,8 +740,9 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
               </div>
             )}
             {success && (
-              <div className="p-3 text-sm text-green-400 bg-green-950/20 border border-green-900/30 rounded-lg">
-                {success}
+              <div className="p-3 text-sm text-green-400 bg-green-950/20 border border-green-900/30 rounded-lg space-y-3">
+                <p>{success}</p>
+                <Button variant="secondary" className="w-full" onClick={handleProceedToLogin}>I've Verified, Go to Login</Button>
               </div>
             )}
 
@@ -755,7 +763,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
 
           <div className="text-center text-sm text-muted-foreground mt-8">
             {pageType === 'login' ? "Don't have an account?" : "Already have an account?"}{" "}
-            <Link href={pageType === 'login' ? "/signup" : "/login"} className="text-foreground font-medium hover:underline">
+            <Link href={pageType === 'login' ? "/signup" : "/login"} className="text-foreground font-medium hover:underline" onClick={(e) => { e.preventDefault(); setPageType(pageType === 'login' ? 'signup' : 'login'); setError(''); setSuccess(''); }}>
               {pageType === 'login' ? "Sign Up" : "Log in"}
             </Link>
           </div>
@@ -764,3 +772,4 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
     </div>
   );
 }
+
