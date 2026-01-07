@@ -110,6 +110,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     }, [firestore, trade.id, isChatEnabled]);
 
     const { data: messages } = useCollection<Message>(messagesQuery);
+    
     const messagesCollection = useMemoFirebase(() => {
         if (!trade?.id || !firestore) return null;
         return collection(firestore, 'trades', trade.id, 'messages');
@@ -445,4 +446,5 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     
 
     
+
 
