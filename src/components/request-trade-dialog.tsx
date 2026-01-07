@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -96,16 +97,6 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
             ...(receiverItem.tradePreference === 'temporary' && { durationDays: receiverItem.loanDurationDays })
         };
         batch.set(newTradeRef, tradeData);
-
-        if (message.trim()) {
-            const newMessageRef = doc(collection(newTradeRef, 'messages'));
-            batch.set(newMessageRef, {
-                tradeId: newTradeRef.id,
-                senderId: user.uid,
-                text: message.trim(),
-                createdAt: serverTimestamp(),
-            });
-        }
 
         const notificationRef = doc(collection(firestore, `users/${receiver.id}/notifications`));
         const notificationData: Omit<Notification, 'id'> = {
