@@ -1,5 +1,5 @@
 
-# 💖 SwapCircle 🥈
+# 💖 SwapCircle 🥇
 
 **A futuristic, high-end P2P bartering platform for the modern circular economy.**
 
@@ -17,14 +17,19 @@ In a world of fast consumption, SwapCircle offers a refreshing alternative. We a
 
 SwapCircle is more than just a listing site; it's a complete ecosystem for secure and enjoyable trading.
 
-### 1. Dynamic Item Discovery
+### 1. Secure User Authentication & Verification
+- **Email Verification**: To enhance security and user trust, all new accounts must be verified via email. A verification link is automatically sent upon registration.
+- **Login Protection**: Users cannot log in until their email address has been successfully verified, preventing unverified accounts from participating in trades.
+- **Robust Providers**: Authentication is powered by Firebase Auth, supporting both traditional email/password and seamless Google OAuth sign-in.
+
+### 2. Dynamic Item Discovery
 - **Real-time Browsing**: Items are fetched in real-time from Firestore, allowing users to see the latest listings without a page refresh.
-- **Advanced Filtering & Sorting**: Users can instantly filter items by category, condition, and location. They can also sort by newest items, highest user ratings, or the owner's swap count to find the most reputable traders.
+- **Advanced Filtering & Sorting**: Users can instantly filter items by category, condition, and location. They can also sort by newest items to find the most recent listings.
 - **Wishlist / Saved Items**: Users can save items to a personal wishlist, which is stored in their user profile document.
 
 > **Architectural Note:** The browse page (`/items`) fetches all available items and performs filtering and sorting on the client-side for a fast, interactive experience. For larger-scale applications, this would be transitioned to server-side filtering with Firestore queries.
 
-### 2. The Secure Trade Pipeline
+### 3. The Secure Trade Pipeline
 Our trade process is built on a robust security model using Firestore's `participants` array logic.
 
 - **Proposal**: A user initiates a trade, creating a `trade` document in Firestore.
@@ -32,13 +37,13 @@ Our trade process is built on a robust security model using Firestore's `partici
 - **Security Rule Enforcement**: Our Firestore rules ensure that a `trade` document can only be created if the requesting user's UID is in the `participants` array. Furthermore, users can only read or update a trade if their UID is present in that same array. This elegantly solves the "Rules are not Filters" problem by ensuring every query is pre-authorized.
 - **Status Flow**: The trade moves through statuses (`pending` -> `accepted` -> `completed`/`rejected`), with each user only able to perform actions appropriate for their role in the trade.
 
-### 3. Live Negotiation Hub
+### 4. Live Negotiation Hub
 - **Real-time Chat**: Once a trade is `accepted`, a secure, real-time chat is enabled between the two participants.
 - **Sub-collection for Messages**: Messages are stored in a `messages` sub-collection within each `trade` document (`/trades/{tradeId}/messages/{messageId}`). This keeps conversations organized and ensures they can only be accessed by the trade participants, as the security rules for the sub-collection inherit from the parent document.
 
-### 4. Reputation System
+### 5. Reputation System
 - **Peer-to-Peer Reviews**: After a trade is `completed`, both users are prompted to leave a review for each other, consisting of a star rating (1-5) and an optional comment.
-- **Average Rating Calculation**: A user's public rating is a running average. When a new review is submitted, a Firestore transaction atomically updates the user's profile with the new average rating and increments their total `reviewCount`.
+- **Average Rating Calculation**: A user's public rating is a running average. When a new review is submitted, a Firestore Cloud Function atomically updates the user's profile with the new average rating and increments their total `reviewCount`.
   - **Formula:** `newAverage = ((currentRating * reviewCount) + newRating) / (reviewCount + 1)`
 
 ---
@@ -70,7 +75,7 @@ Our security is centered on user ownership and participation.
 
 ## 🌊 The User Journey (A Textual Flowchart)
 
-`Account Creation` ➡️ `Email Verification` ➡️ `Login`
+`New User Signup` ➡️ `"Verification Email Sent" Message` ➡️ `User Clicks Verification Link in Email` ➡️ `User Clicks "I've Verified" & Logs In`
   - **Public View**: Can browse all items.
   - **Authenticated View**:
     1.  **List an Item**: User navigates to `/items/new`, fills out a form with item details, and uploads a picture. The new item is created in the `/items` collection with their `ownerId`.
@@ -154,3 +159,4 @@ src
 - **[ ] Advanced Search**: Integrate a more powerful search solution like Algolia for instant, typo-tolerant searching of items.
 - **[ ] User-to-User Blocking**: Allow users to block communication from others to enhance safety and control.
 - **[ ] Location-Based Filtering**: Integrate a mapping API to allow users to filter items by distance (e.g., "within 10 miles").
+
