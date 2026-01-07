@@ -193,7 +193,7 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
                 <Label htmlFor="message">Add an optional message:</Label>
                 <Textarea 
                     id="message" 
-                    placeholder={`Hi ${receiver.username}, I\'\'\'d like to propose a trade...`}
+                    placeholder={`Hi ${receiver.username}, I\'d like to propose a trade...`}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     className="mt-2"
