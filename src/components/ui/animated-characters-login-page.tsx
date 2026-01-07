@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, EyeOff, Mail, Repeat } from "lucide-react";
 import Link from "next/link";
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, updateProfile, sendEmailVerification, signOut } from 'firebase/auth';
 import { useAuth, useFirestore } from '@/firebase';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast";
@@ -195,6 +195,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
   const [password, setPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [mouseX, setMouseX] = useState<number>(0);
   const [mouseY, setMouseY] = useState<number>(0);
@@ -339,10 +340,23 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setSuccess("");
     setIsAuthLoading(true);
     showLoader();
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      // Reload user to get latest emailVerified state
+      await userCredential.user.reload();
+      const freshUser = auth.currentUser;
+
+      if (freshUser && !freshUser.emailVerified) {
+        await signOut(auth);
+        setError("Please verify your email before logging in.");
+        hideLoader();
+        setIsAuthLoading(false);
+        return;
+      }
+
       toast({ title: "Success", description: "Logged in successfully." });
       handleAuthSuccess();
     } catch (error: any) {
@@ -360,12 +374,16 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
         return;
     }
     setError("");
+    setSuccess("");
     setIsAuthLoading(true);
     showLoader();
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
+      
       await updateProfile(user, { displayName: name });
+      await sendEmailVerification(user);
+
       const userDocRef = doc(firestore, "users", user.uid);
       const userData = {
         id: user.uid,
@@ -381,20 +399,24 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
         termsAccepted: true,
         termsAcceptedAt: serverTimestamp(),
       };
-      setDocumentNonBlocking(userDocRef, userData, { merge: false });
-      toast({ title: "Success", description: "Account created successfully." });
-      handleAuthSuccess();
+      setDocumentNonBlocking(userDocRef, userData, { merge: true });
+      
+      setSuccess("Verification email sent. Please check your inbox to complete signup.");
+
+      await signOut(auth);
+      
     } catch (error: any) {
       setError(error.message);
-      hideLoader();
     } finally {
         setIsAuthLoading(false);
+        hideLoader();
     }
   };
 
    const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
     setError("");
+    setSuccess("");
     setIsAuthLoading(true);
     showLoader();
     try {
@@ -624,7 +646,7 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
             <p className="text-muted-foreground text-sm">
                 {pageType === 'login' 
                     ? "Sign in to continue your swapping adventure." 
-                    : "Create your account in under 30 seconds."}
+                    : "Create your account to start swapping."}
             </p>
           </div>
 
@@ -708,6 +730,11 @@ export default function AnimatedCharactersLoginPage({ pageType }: LoginPageProps
             {error && (
               <div className="p-3 text-sm text-red-400 bg-red-950/20 border border-red-900/30 rounded-lg">
                 {error}
+              </div>
+            )}
+            {success && (
+              <div className="p-3 text-sm text-green-400 bg-green-950/20 border border-green-900/30 rounded-lg">
+                {success}
               </div>
             )}
 
