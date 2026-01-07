@@ -102,7 +102,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const { toast } = useToast();
 
     const messagesQuery = useMemoFirebase(() => {
-        // Critical Fix: Only create the query if chat is actually enabled by the trade status.
         if (!trade?.id || !firestore || !isChatEnabled) return null;
         return query(
             collection(firestore, 'trades', trade.id, 'messages'),
@@ -403,6 +402,22 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 {canChat && (
                     <footer className="p-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm space-y-4">
                         <div className="flex gap-2">
+                             {trade.status === 'accepted' && trade.tradeType === 'permanent' && onMarkComplete && (
+                                <div className="w-full">
+                                    {(() => {
+                                        const { text, disabled, icon } = {
+                                            text: trade[`${userRoleField}AgreedStart`] ? "Waiting for other..." : "Mark as Completed",
+                                            disabled: !!trade[`${userRoleField}AgreedStart`],
+                                            icon: trade[`${userRoleField}AgreedStart`] ? <Hourglass className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />
+                                        };
+                                        return (
+                                            <Button size="sm" className="w-full" variant="secondary" onClick={() => onMarkComplete(trade)} disabled={disabled}>
+                                                {icon}{text}
+                                            </Button>
+                                        )
+                                    })()}
+                                </div>
+                            )}
                             {renderActionButtons()}
                         </div>
                         {trade.status === 'on-loan' && trade.tradeType === 'temporary' && trade.updatedAt && (
@@ -430,3 +445,4 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     
 
     
+
