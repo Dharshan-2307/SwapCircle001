@@ -49,19 +49,9 @@ service cloud.firestore {
       allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
       
       // Allow updates under specific, secure conditions.
-      allow update: if isSignedIn() 
-                    && request.auth.uid in resource.data.participants
-                    && (
-                         // Allow status changes to valid next steps
-                         request.resource.data.status != resource.data.status ||
-                         // Allow confirming start of trade without status change
-                         request.resource.data.proposerAgreedStart != resource.data.proposerAgreedStart ||
-                         request.resource.data.receiverAgreedStart != resource.data.receiverAgreedStart ||
-                         // Allow confirming return of items without status change
-                         request.resource.data.proposerAgreedReturn != resource.data.proposerAgreedReturn ||
-                         request.resource.data.receiverAgreedReturn != resource.data.receiverAgreedReturn
-                       );
-
+      allow update: if isSignedIn() && request.auth.uid in resource.data.participants
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                       .hasOnly(['status', 'updatedAt', 'proposerAgreedStart', 'receiverAgreedStart', 'proposerAgreedReturn', 'receiverAgreedReturn', 'reviewedByProposer', 'reviewedByReceiver', 'cancelledBy', 'cancelledAt']);
 
       // Rules for the messages subcollection within a trade
       match /messages/{messageId} {
