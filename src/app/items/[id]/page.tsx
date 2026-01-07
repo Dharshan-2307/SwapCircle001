@@ -82,6 +82,7 @@ export default function ItemDetailPage() {
     const itemLocation = item?.location;
     const profileLink = isOwnItem ? `/profile/${owner?.id}` : `/users/${owner?.id}`;
 
+    const ownerHasReviews = owner && owner.reviewCount && owner.reviewCount > 0;
 
     return (
         <div className="container mx-auto py-12 px-4 md:px-6">
@@ -155,12 +156,16 @@ export default function ItemDetailPage() {
                                     </Avatar>
                                     <div className="flex-grow">
                                         <p className="font-semibold text-lg group-hover:text-primary text-card-foreground">{owner.username}</p>
-                                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                                            <Star className="w-4 h-4 text-yellow-500 fill-current" />
-                                            <span>{owner.rating?.toFixed(1) || 'N/A'}</span>
-                                            <span className="mx-1">·</span>
-                                            <span>({owner.reviewCount || 0} reviews)</span>
-                                        </div>
+                                        {ownerHasReviews ? (
+                                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                                <Star className="w-4 h-4 text-yellow-500 fill-current" />
+                                                <span>{owner.rating?.toFixed(1)}</span>
+                                                <span className="mx-1">·</span>
+                                                <span>({owner.reviewCount} reviews)</span>
+                                            </div>
+                                        ) : (
+                                            <p className="text-sm text-muted-foreground">No reviews yet</p>
+                                        )}
                                     </div>
                                     <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform"/>
                                 </Link>

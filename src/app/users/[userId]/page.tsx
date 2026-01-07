@@ -79,7 +79,8 @@ export default function UserPage() {
         );
     }
     
-    const ratingCount = userProfile.reviewCount || 0;
+    const userHasReviews = userProfile.reviewCount && userProfile.reviewCount > 0;
+
 
     return (
         <div className="bg-secondary/20">
@@ -114,14 +115,6 @@ export default function UserPage() {
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="flex justify-between items-center">
-                                    <span className="font-medium">Rating</span>
-                                    <div className="flex items-center gap-1">
-                                        <Star className="w-5 h-5 text-yellow-500 fill-current" />
-                                        <span className="font-bold">{userProfile.rating?.toFixed(1) || 'N/A'}</span>
-                                        <span className="text-muted-foreground text-sm">({ratingCount} reviews)</span>
-                                    </div>
-                                </div>
-                                <div className="flex justify-between items-center">
                                     <span className="font-medium">Completed Swaps</span>
                                     <motion.span
                                         key={completedSwaps}
@@ -152,10 +145,17 @@ export default function UserPage() {
                         </div>
 
                         <div>
-                            <h2 className="text-2xl font-bold mb-4">Reviews</h2>
-                            {reviews && reviews.length > 0 ? (
+                            <h2 className="text-2xl font-bold mb-4">
+                                Reviews {userHasReviews ? `(${userProfile.reviewCount})` : ''}
+                            </h2>
+                            {userHasReviews ? (
                                 <div className="space-y-4">
-                                    {reviews.map(review => (
+                                    <div className="flex items-center gap-2 mb-4 p-4 bg-card rounded-lg">
+                                        <Star className="w-6 h-6 text-yellow-500 fill-current" />
+                                        <span className="text-xl font-bold">{userProfile.rating?.toFixed(1)}</span>
+                                        <span className="text-muted-foreground">average rating from {userProfile.reviewCount} reviews.</span>
+                                    </div>
+                                    {reviews && reviews.map(review => (
                                         <Card key={review.id} className="bg-card">
                                             <CardContent className="p-4">
                                                 <div className="flex items-start gap-4">
@@ -236,4 +236,3 @@ function UserPageSkeleton() {
         </div>
     );
 }
-

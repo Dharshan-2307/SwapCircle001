@@ -123,8 +123,8 @@ export const onReviewCreated = functions.firestore
       return;
     }
 
-    const { toUserId, rating } = review;
-    if (!toUserId || typeof rating !== 'number') {
+    const { toUserId, rating: newRating } = review;
+    if (!toUserId || typeof newRating !== 'number') {
       functions.logger.error("Review is missing toUserId or a valid rating.", { review });
       return;
     }
@@ -139,15 +139,16 @@ export const onReviewCreated = functions.firestore
           throw new Error(`User document ${toUserId} does not exist!`);
         }
 
-        const userData = userDoc.data();
-        const currentRating = userData?.rating || 0;
-        const reviewCount = userData?.reviewCount || 0;
+        const userData = userDoc.data() || {};
+        const currentRating = userData.rating || 0;
+        const reviewCount = userData.reviewCount || 0;
 
+        // Incremental average calculation
         const newReviewCount = reviewCount + 1;
-        const newAverageRating = (currentRating * reviewCount + rating) / newReviewCount;
+        const newAverageRating = ((currentRating * reviewCount) + newRating) / newReviewCount;
 
         transaction.update(userToReviewRef, {
-          rating: newAverageRating,
+          rating: Number(newAverageRating.toFixed(2)), // Keep 2 decimal places
           reviewCount: newReviewCount,
         });
       });
@@ -155,7 +156,6 @@ export const onReviewCreated = functions.firestore
       functions.logger.log(`Successfully updated rating for user ${toUserId}`);
 
     } catch (error) {
-      functions.logger.error(`Error updating rating for user ${toUserId}:`, error);
+      functions.logger.error(`Error updating rating for user ${toUserId} in transaction:`, error);
     }
   });
-
