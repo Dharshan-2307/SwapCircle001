@@ -85,8 +85,9 @@ export default function MyItemsPage() {
   // Query for saved items
   const savedItemsQuery = useMemoFirebase(() => {
     if (!user || savedItemIds.length === 0) return null;
-    // Ensure we don't send an empty array to the 'in' query, which Firestore disallows.
-    return query(collection(firestore, 'items'), where(doc(firestore, 'items', 'dummy').id, 'in', savedItemIds));
+    // Firestore 'in' queries require a non-empty array.
+    // To prevent an error, we can return null or query for a dummy that won't exist.
+    return query(collection(firestore, "items"), where('__name__', 'in', savedItemIds));
   }, [firestore, user, savedItemIds]);
   const { data: savedItems, isLoading: savedItemsLoading } = useCollection<Item>(savedItemsQuery);
 
@@ -137,7 +138,7 @@ export default function MyItemsPage() {
     return <MyItemsPageSkeleton />;
   }
   
-  const sortedItems = myItems?.sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate());
+  const sortedItems = myItems?.sort((a, b) => (b.createdAt?.toDate() ?? 0) - (a.createdAt?.toDate() ?? 0));
 
   return (
     <div className="container mx-auto py-12 px-4 md:px-6">
