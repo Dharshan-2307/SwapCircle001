@@ -27,7 +27,7 @@ export function Hero() {
   return (
     <div className="relative isolate z-10 mx-auto max-w-7xl px-6 py-12 sm:py-16 lg:px-8 lg:py-20">
       <div className="mx-auto max-w-2xl text-center">
-        <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
+        <h1 className="text-5xl font-bold tracking-tight text-foreground sm:text-7xl">
           Swap for something{" "}
           <motion.span
             key={titles[titleIndex]}
@@ -39,7 +39,7 @@ export function Hero() {
             {titles[titleIndex]}
           </motion.span>
         </h1>
-        <p className="mt-6 text-lg leading-8 text-muted-foreground">
+        <p className="mt-6 text-xl leading-8 text-muted-foreground">
           SwapCircle streamlines bartering. Discover amazing items, propose
           trades, and connect with your community – making exchange easier,
           faster, and more sustainable than ever.
@@ -53,5 +53,3 @@ export function Hero() {
     </div>
   )
 }
-
-    
