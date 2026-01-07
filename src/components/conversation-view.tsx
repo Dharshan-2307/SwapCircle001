@@ -99,7 +99,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const { toast } = useToast();
 
     const messagesQuery = useMemoFirebase(() => {
-        if (!trade?.id || !isChatEnabled) return null; // Only query if chat is enabled
+        if (!trade?.id || !firestore || !isChatEnabled) return null; // Only query if chat is enabled
         return query(
             collection(firestore, 'trades', trade.id, 'messages'),
             orderBy('createdAt', 'asc')
@@ -107,7 +107,10 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     }, [firestore, trade.id, isChatEnabled]);
 
     const { data: messages } = useCollection<Message>(messagesQuery);
-    const messagesCollection = useMemoFirebase(() => collection(firestore, 'trades', trade.id, 'messages'), [firestore, trade.id]);
+    const messagesCollection = useMemoFirebase(() => {
+        if (!trade?.id || !firestore) return null;
+        return collection(firestore, 'trades', trade.id, 'messages');
+    }, [firestore, trade.id]);
     
     const isProposer = currentUserId === trade.proposerId;
     const otherUser = isProposer ? { id: trade.receiverId, username: trade.receiverUsername } : { id: trade.proposerId, username: trade.proposerUsername };
@@ -482,3 +485,5 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         </>
     );
 }
+
+    
