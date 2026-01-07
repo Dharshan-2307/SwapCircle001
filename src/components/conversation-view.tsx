@@ -276,7 +276,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     }
 
     const isChatEnabled = ['accepted', 'on-loan', 'return-pending'].includes(trade.status) && !amIBlocked && !haveIBlocked;
-    const isTradeDetailView = ['pending', 'completed', 'rejected', 'cancelled'].includes(trade.status) || !isChatEnabled;
+    const isTradeDetailView = ['pending', 'completed', 'rejected', 'cancelled'].includes(trade.status) || amIBlocked || haveIBlocked;
 
 
     const renderActionButtons = () => {
