@@ -25,6 +25,7 @@ import { useMemoFirebase } from "@/firebase/provider";
 import { Textarea } from "@/components/ui/textarea";
 import ItemCard from "@/components/item-card";
 import { motion } from "framer-motion";
+import { formatDistanceToNow } from "date-fns";
 
 
 export default function ProfilePage() {
@@ -320,14 +321,19 @@ export default function ProfilePage() {
                                                 <div className="flex items-start gap-4">
                                                     <div className="flex-grow">
                                                         <div className="flex justify-between items-center">
-                                                            <p className="font-semibold">{review.fromUsername}</p>
+                                                            <div className="flex items-center gap-2">
+                                                                <p className="font-semibold">{review.fromUsername}</p>
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    {review.createdAt ? formatDistanceToNow(review.createdAt.toDate(), { addSuffix: true }) : ''}
+                                                                </p>
+                                                            </div>
                                                             <div className="flex">
                                                                 {[...Array(5)].map((_, i) => (
                                                                     <Star key={i} className={cn("h-4 w-4", i < review.rating ? "text-yellow-400 fill-yellow-400" : "text-gray-300")}/>
                                                                 ))}
                                                             </div>
                                                         </div>
-                                                        <p className="text-sm text-muted-foreground mt-1">{review.comment}</p>
+                                                        <p className="text-sm text-muted-foreground mt-2">{review.comment}</p>
                                                     </div>
                                                 </div>
                                             </CardContent>
@@ -439,3 +445,5 @@ function ProfilePageSkeleton() {
         </div>
     );
 }
+
+    
