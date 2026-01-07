@@ -35,7 +35,11 @@
         },
         "rating": {
           "type": "number",
-          "description": "Average user rating."
+          "description": "Average user rating from 1 to 5."
+        },
+        "reviewCount": {
+          "type": "number",
+          "description": "Total number of reviews received."
         },
         "savedItems": {
             "type": "array",
@@ -94,7 +98,7 @@
         "comment": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["fromUserId", "fromUsername", "toUserId", "tradeId", "rating", "comment", "createdAt"]
+      "required": ["fromUserId", "fromUsername", "toUserId", "tradeId", "rating", "createdAt"]
     },
     "Report": {
       "title": "Report",
@@ -129,8 +133,8 @@
         "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed", "on-loan", "return-pending", "cancelled"], "description": "The current status of the trade." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
-        "reviewedByProposer": { "type": "boolean" },
-        "reviewedByReceiver": { "type": "boolean" },
+        "reviewedByProposer": { "type": "boolean", "description": "True if the proposer has left a review for this trade." },
+        "reviewedByReceiver": { "type": "boolean", "description": "True if the receiver has left a review for this trade." },
         "tradeType": { "type": "string", "enum": ["permanent", "temporary"], "description": "The type of trade." },
         "durationDays": { "type": "number", "description": "The duration of the loan in days, if the trade is temporary." },
         "proposerAgreedStart": { "type": "boolean" },

@@ -485,5 +485,3 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         </>
     );
 }
-
-    
