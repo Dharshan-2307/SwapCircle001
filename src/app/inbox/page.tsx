@@ -48,7 +48,13 @@ export default function InboxPage() {
     // Client-side filtering and sorting for tabs. This is safe and efficient.
     const sortedTrades = useMemo(() => {
         if (!allTradesData) return [];
-        return [...allTradesData].sort((a, b) => b.updatedAt.toMillis() - a.updatedAt.toMillis());
+        return [...allTradesData].sort((a, b) => {
+            // Guard against null timestamps during optimistic updates
+            if (!a.updatedAt || !b.updatedAt) {
+                return 0;
+            }
+            return b.updatedAt.toMillis() - a.updatedAt.toMillis()
+        });
     }, [allTradesData]);
 
     const invitations = useMemo(() => sortedTrades?.filter(t => t.status === 'pending' && t.receiverId === user?.uid) || [], [sortedTrades, user]);
