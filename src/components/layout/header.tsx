@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Repeat, LogOut, User as UserIcon } from 'lucide-react';
+import { LogOut, User as UserIcon } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -25,10 +25,31 @@ import { Separator } from '../ui/separator';
 
 
 const Logo = () => (
-  <Link href="/" className="flex items-center gap-2 text-xl font-bold text-foreground">
-    <Repeat className="h-6 w-6 text-primary" />
-    <span className="whitespace-nowrap">SwapCircle</span>
-  </Link>
+    <Link href="/" className="flex items-center gap-3 text-xl font-bold text-foreground">
+        <div className="relative w-9 h-9">
+            {/* Golden Rim */}
+            <div className="absolute inset-0 rounded-full bg-gradient-to-br from-yellow-300 to-amber-500"></div>
+            {/* Frosted Glass Circle */}
+            <div className="absolute inset-0.5 rounded-full bg-white/30 dark:bg-slate-800/50 backdrop-blur-sm flex items-center justify-center">
+                {/* 3D Glossy Arrows */}
+                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-slate-700 dark:text-slate-300 transform rotate-90">
+                    <path d="M16.88 1.12L16.42 1.58L18.84 4H10C5.58 4 2 7.58 2 12C2 16.42 5.58 20 10 20H18V22H10C4.48 22 0 17.52 0 12C0 6.48 4.48 2 10 2H18.84L16.42 4.42L16.88 4.88L20.76 1L16.88 1.12Z" fill="url(#paint0_linear_13_94)" transform="translate(1.5, -1)"/>
+                    <path d="M7.12 22.88L7.58 22.42L5.16 20H14C18.42 20 22 16.42 22 12C22 7.58 18.42 4 14 4H6V2H14C19.52 2 24 6.48 24 12C24 17.52 19.52 22 14 22H5.16L7.58 19.58L7.12 19.12L3.24 23L7.12 22.88Z" fill="url(#paint1_linear_13_94)" transform="translate(-1.5, 1)"/>
+                    <defs>
+                        <linearGradient id="paint0_linear_13_94" x1="10" y1="2" x2="10" y2="22" gradientUnits="userSpaceOnUse">
+                            <stop stopColor="currentColor" stopOpacity="0.8"/>
+                            <stop offset="1" stopColor="currentColor" stopOpacity="0.3"/>
+                        </linearGradient>
+                         <linearGradient id="paint1_linear_13_94" x1="14" y1="2" x2="14" y2="22" gradientUnits="userSpaceOnUse">
+                            <stop stopColor="currentColor" stopOpacity="0.9"/>
+                            <stop offset="1" stopColor="currentColor" stopOpacity="0.5"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+        </div>
+        <span className="whitespace-nowrap text-2xl font-light tracking-wider text-slate-800 dark:text-slate-200">SwapCircle</span>
+    </Link>
 );
 
 
