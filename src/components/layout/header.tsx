@@ -93,7 +93,7 @@ const Header = () => {
               <Sheet>
                 <SheetTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                    <Avatar className="h-8 w-8">
+                    <Avatar className="h-8 w-8 border-2 border-primary/50">
                       <AvatarImage src={userProfile?.profilePictureUrl || user.photoURL || undefined} alt={userProfile?.username || user.displayName || 'User'} />
                       <AvatarFallback>{getAvatarFallback(userProfile?.username || user.displayName)}</AvatarFallback>
                     </Avatar>
