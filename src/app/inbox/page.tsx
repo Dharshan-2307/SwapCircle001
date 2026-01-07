@@ -71,7 +71,7 @@ export default function InboxPage() {
         const tradeRef = doc(firestore, 'trades', trade.id);
     
         try {
-            const newStatus: Trade['status'] = trade.tradeType === 'temporary' ? 'on-loan' : 'accepted';
+            const newStatus: Trade['status'] = trade.tradeType === 'temporary' ? 'accepted' : 'accepted';
             
             const updateData: any = {
                 status: newStatus,
