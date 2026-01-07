@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '../errors';
 
 // ------------------- TYPES -------------------
 
@@ -39,6 +40,7 @@ export function useMemoFirebase<T>(factory: () => T, deps: any[]): T {
     const result = factory();
     (result as any).__memo = true;
     return result;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }
 
@@ -48,15 +50,21 @@ export function useCollection<T = any>(
   memoizedQuery: (Query<DocumentData> & { __memo?: boolean }) | null | undefined
 ): UseCollectionResult<T> {
   const [data, setData] = useState<WithId<T>[] | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
+    // If the query is null or undefined, do nothing.
     if (!memoizedQuery) {
       setData(null);
       setIsLoading(false);
       setError(null);
       return;
+    }
+    
+    // Developer check: Ensure the query was memoized to prevent infinite loops.
+    if (memoizedQuery && !(memoizedQuery as any).__memo) {
+        throw new Error('Firestore query was not memoized. Use useMemoFirebase().');
     }
 
     if (!('_query' in memoizedQuery)) {
@@ -80,22 +88,26 @@ export function useCollection<T = any>(
       },
       (err: FirestoreError) => {
         const path = (memoizedQuery as any)._query.path.canonicalString();
-        const contextualError = new Error(
-          `Permission denied at ${path}: ${err.message}`
-        );
+        
+        // Create a rich, contextual error for better debugging
+        const contextualError = new FirestorePermissionError({
+            path: path,
+            operation: 'list' // 'list' is appropriate for collection queries
+        });
+
         setError(contextualError);
         setData(null);
         setIsLoading(false);
+
+        // Emit the error for global handling (e.g., dev overlay)
         errorEmitter.emit('permission-error', contextualError);
       }
     );
 
     return () => unsubscribe();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memoizedQuery]);
 
-  if (memoizedQuery && !memoizedQuery.__memo) {
-    throw new Error('Firestore query was not memoized. Use useMemoFirebase().');
-  }
 
   return { data, isLoading, error };
 }
