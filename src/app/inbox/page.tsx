@@ -4,7 +4,7 @@
 import { useUser, useFirestore, useCollection } from "@/firebase";
 import { collection, query, where, orderBy } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
-import { Trade, TradeHistory } from "@/lib/types";
+import { Trade } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,7 @@ import TradeCard from "@/components/trade-card";
 import ConversationView from "@/components/conversation-view";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { doc, writeBatch, serverTimestamp, updateDoc, getDoc } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp, updateDoc, getDoc, arrayUnion } from 'firebase/firestore';
 
 
 export default function InboxPage() {
@@ -25,29 +25,19 @@ export default function InboxPage() {
 
     // This is the single, secure query for all of the user's active trades.
     // It will be null until the user object is available.
-    const activeTradesQuery = useMemoFirebase(() => {
+    const tradesQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null; // Critical guard: Do not query if user or firestore is not ready.
         return query(
             collection(firestore, 'trades'),
-            where('participants', 'array-contains', user.uid)
+            where('participants', 'array-contains', user.uid),
+            orderBy('updatedAt', 'desc')
         );
     }, [firestore, user]);
     
-    // Secure query for the user's trade history.
-    // It will be null until the user object is available.
-    const tradeHistoryQuery = useMemoFirebase(() => {
-        if (!user || !firestore) return null; // Critical guard
-        return query(
-            collection(firestore, 'users', user.uid, 'tradeHistory'),
-            orderBy('movedAt', 'desc')
-        );
-    }, [firestore, user]);
 
-
-    const { data: activeTradesData, isLoading: tradesLoading } = useCollection<Trade>(activeTradesQuery);
-    const { data: tradeHistory, isLoading: historyLoading } = useCollection<TradeHistory>(tradeHistoryQuery);
+    const { data: allTradesData, isLoading: tradesLoading } = useCollection<Trade>(tradesQuery);
     
-    const allTradesLoading = tradesLoading || historyLoading || isUserLoading;
+    const allTradesLoading = tradesLoading || isUserLoading;
     
     // Redirect if not logged in
     useEffect(() => {
@@ -57,25 +47,23 @@ export default function InboxPage() {
     }, [isUserLoading, user, router]);
 
     // Client-side filtering for tabs. This is safe and efficient.
-    const invitations = useMemo(() => activeTradesData?.filter(t => t.status === 'pending' && t.receiverId === user?.uid) || [], [activeTradesData, user]);
-    const sentTrades = useMemo(() => activeTradesData?.filter(t => t.status === 'pending' && t.proposerId === user?.uid) || [], [activeTradesData, user]);
-    const activeTrades = useMemo(() => activeTradesData?.filter(t => ['accepted', 'on-loan', 'return-pending'].includes(t.status)) || [], [activeTradesData]);
+    const invitations = useMemo(() => allTradesData?.filter(t => t.status === 'pending' && t.receiverId === user?.uid) || [], [allTradesData, user]);
+    const sentTrades = useMemo(() => allTradesData?.filter(t => t.status === 'pending' && t.proposerId === user?.uid) || [], [allTradesData, user]);
+    const activeTrades = useMemo(() => allTradesData?.filter(t => ['accepted', 'on-loan', 'return-pending'].includes(t.status)) || [], [allTradesData]);
+    const historyTrades = useMemo(() => allTradesData?.filter(t => ['completed', 'rejected', 'cancelled'].includes(t.status)) || [], [allTradesData]);
+
 
     const selectedTrade = useMemo(() => {
         if (!selectedTradeId) return null;
-        const active = activeTradesData?.find(t => t.id === selectedTradeId);
-        if (active) return active;
-        const historical = tradeHistory?.find(t => t.tradeId === selectedTradeId);
-        if (historical) return { ...historical, id: historical.tradeId } as unknown as Trade; 
-        return null;
-    }, [selectedTradeId, activeTradesData, tradeHistory]);
+        return allTradesData?.find(t => t.id === selectedTradeId) || null;
+    }, [selectedTradeId, allTradesData]);
 
 
     useEffect(() => {
-        if (selectedTradeId && !activeTradesData?.find(t => t.id === selectedTradeId) && !tradeHistory?.find(t => t.tradeId === selectedTradeId)) {
+        if (selectedTradeId && !allTradesData?.find(t => t.id === selectedTradeId)) {
             setSelectedTradeId(null);
         }
-    }, [activeTradesData, selectedTradeId, tradeHistory]);
+    }, [allTradesData, selectedTradeId]);
 
     const handleAccept = async (trade: Trade) => {
         if (!firestore || !user || trade.receiverId !== user.uid) return;
@@ -111,35 +99,13 @@ export default function InboxPage() {
 
     const handleReject = async (trade: Trade) => {
         if (!firestore) return;
-        const batch = writeBatch(firestore);
+        
         const tradeRef = doc(firestore, 'trades', trade.id);
-
-        const historyData: Omit<TradeHistory, 'id'> = {
-            tradeId: trade.id,
-            proposerId: trade.proposerId,
-            proposerUsername: trade.proposerUsername,
-            proposerItemId: trade.proposerItemId,
-            proposerItemName: trade.proposerItemName,
-            proposerItemImageUrl: trade.proposerItemImageUrl,
-            receiverId: trade.receiverId,
-            receiverUsername: trade.receiverUsername,
-            receiverItemId: trade.receiverItemId,
-            receiverItemName: trade.receiverItemName,
-            receiverItemImageUrl: trade.receiverItemImageUrl,
+        
+        await updateDoc(tradeRef, {
             status: 'rejected',
-            createdAt: trade.createdAt,
-            updatedAt: trade.updatedAt,
-            movedAt: serverTimestamp(),
-            participants: trade.participants,
-        };
-
-        const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
-        const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
-        batch.set(proposerHistoryRef, historyData);
-        batch.set(receiverHistoryRef, historyData);
-
-        batch.delete(tradeRef);
-        await batch.commit();
+            updatedAt: serverTimestamp()
+        });
 
         toast({ title: "Trade rejected ❌" });
         setSelectedTradeId(null);
@@ -197,8 +163,8 @@ export default function InboxPage() {
                     </TabsContent>
                      <TabsContent value="history">
                          {allTradesLoading ? <TradeListSkeleton /> : (
-                           tradeHistory?.length ? tradeHistory.map(trade => (
-                                <TradeCard key={trade.id} trade={{...trade, id: trade.tradeId} as Trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.tradeId)} isSelected={selectedTrade?.id === trade.tradeId} />
+                           historyTrades?.length ? historyTrades.map(trade => (
+                                <TradeCard key={trade.id} trade={trade} currentUserId={user.uid} onSelect={() => setSelectedTradeId(trade.id)} isSelected={selectedTrade?.id === trade.id} />
                             )) : <p className="p-4 text-muted-foreground">No trade history.</p>
                         )}
                     </TabsContent>

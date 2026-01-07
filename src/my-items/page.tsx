@@ -92,7 +92,7 @@ export default function MyItemsPage() {
               <CardContent className="p-0">
                 <Link href={`/items/${item.id}`}>
                   <Image
-                    src={item.thumbnailUrl || item.imageUrl}
+                    src={item.imageUrl}
                     alt={item.name}
                     width={400}
                     height={300}
@@ -178,5 +178,3 @@ function MyItemsSkeleton() {
     </div>
   );
 }
-
-    

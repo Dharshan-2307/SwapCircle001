@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useFirestore } from '@/firebase';
-import { addDoc, collection, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, runTransaction, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -80,21 +80,15 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
             rating: newAverageRating,
             reviewCount: newReviewCount
         });
-        
-        const isProposer = trade.proposerId === currentUser.uid;
-        const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
-        const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
-        
-        // Update both history documents to mark the review
-        transaction.update(proposerHistoryRef, {
-            [isProposer ? 'reviewedByProposer' : 'reviewedByReceiver']: true,
-        });
-         transaction.update(receiverHistoryRef, {
-            [isProposer ? 'reviewedByProposer' : 'reviewedByReceiver']: true,
-        });
-
       });
       
+      // Also update the trade to mark review as done
+      const tradeRef = doc(firestore, 'trades', trade.id);
+      const isProposer = trade.proposerId === currentUser.uid;
+      await updateDoc(tradeRef, {
+        [isProposer ? 'reviewedByProposer' : 'reviewedByReceiver']: true,
+      });
+
       toast({ title: 'Review submitted! 🎉', description: `Thanks for your feedback on ${otherUser.username}.` });
       handleClose();
 

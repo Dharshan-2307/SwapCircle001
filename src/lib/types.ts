@@ -63,26 +63,6 @@ export type Trade = {
   participants: string[];
 };
 
-export type TradeHistory = {
-    id?: string;
-    tradeId: string;
-    proposerId: string;
-    proposerUsername: string;
-    proposerItemId: string;
-    proposerItemName: string;
-    proposerItemImageUrl: string;
-    receiverId: string;
-    receiverUsername: string;
-    receiverItemId: string;
-    receiverItemName: string;
-    receiverItemImageUrl: string;
-    status: 'completed' | 'rejected' | 'cancelled';
-    createdAt: any; // Firestore Timestamp
-    updatedAt: any; // Firestore Timestamp
-    movedAt: any; // Firestore Timestamp;
-    participants: string[];
-}
-
 export type Message = {
     id?: string;
     tradeId: string;

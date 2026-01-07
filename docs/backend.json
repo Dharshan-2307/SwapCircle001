@@ -33,33 +33,9 @@
           "description": "URL of the user's profile picture.",
           "format": "uri"
         },
-        "swapHistory": {
-          "type": "array",
-          "description": "An array of past swaps of the user.",
-          "items": {
-            "type": "string"
-          }
-        },
         "rating": {
           "type": "number",
           "description": "Average user rating."
-        },
-        "reviewCount": {
-            "type": "number",
-            "description": "Total number of reviews received."
-        },
-        "phoneNumber": {
-            "type": "string",
-            "description": "User's phone number."
-        },
-        "termsAccepted": {
-            "type": "boolean",
-            "description": "Whether the user has accepted the terms and conditions."
-        },
-        "termsAcceptedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Timestamp of when the user accepted the terms."
         },
         "savedItems": {
             "type": "array",
@@ -92,6 +68,7 @@
         "condition": { "type": "string", "description": "Condition of the item." },
         "description": { "type": "string", "description": "Detailed description of the item." },
         "imageUrl": { "type": "string", "format": "uri", "description": "URL of the item's image." },
+        "thumbnailUrl": { "type": "string", "format": "uri", "description": "URL of the item's thumbnail image." },
         "imageHint": { "type": "string", "description": "Hint for AI image search." },
         "ownerId": { "type": "string", "description": "The UID of the user who owns the item." },
         "ownerUsername": { "type": "string" },
@@ -149,7 +126,7 @@
         "receiverItemId": { "type": "string", "description": "Item ID of the receiver's item being requested." },
         "receiverItemName": { "type": "string" },
         "receiverItemImageUrl": { "type": "string" },
-        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed", "on-loan", "return-pending"], "description": "The current status of the trade." },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "completed", "on-loan", "return-pending", "cancelled"], "description": "The current status of the trade." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
         "reviewedByProposer": { "type": "boolean" },
@@ -164,30 +141,6 @@
       },
       "required": ["proposerId", "proposerUsername", "proposerItemId", "proposerItemName", "proposerItemImageUrl", "receiverId", "receiverUsername", "receiverItemId", "receiverItemName", "receiverItemImageUrl", "status", "createdAt", "participants"]
     },
-     "TradeHistory": {
-      "title": "TradeHistory",
-      "description": "Represents a historical record of a trade that was accepted and moved from the active trades collection.",
-      "type": "object",
-      "properties": {
-        "tradeId": { "type": "string" },
-        "proposerId": { "type": "string" },
-        "proposerUsername": { "type": "string" },
-        "proposerItemId": { "type": "string" },
-        "proposerItemName": { "type": "string" },
-        "proposerItemImageUrl": { "type": "string" },
-        "receiverId": { "type": "string" },
-        "receiverUsername": { "type": "string" },
-        "receiverItemId": { "type": "string" },
-        "receiverItemName": { "type": "string" },
-        "receiverItemImageUrl": { "type": "string" },
-        "status": { "type": "string", "enum": ["completed", "rejected"] },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" },
-        "movedAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the trade was moved to history." },
-        "participants": { "type": "array", "items": { "type": "string" }}
-      },
-      "required": ["tradeId", "proposerId", "proposerUsername", "proposerItemId", "proposerItemName", "proposerItemImageUrl", "receiverId", "receiverUsername", "receiverItemId", "receiverItemName", "receiverItemImageUrl", "status", "createdAt", "updatedAt", "movedAt", "participants"]
-    },
     "Message": {
         "title": "Message",
         "description": "A message within a trade conversation.",
@@ -199,20 +152,6 @@
             "createdAt": { "type": "string", "format": "date-time" }
         },
         "required": ["tradeId", "senderId", "text", "createdAt"]
-    },
-    "CompletedTrade": {
-      "title": "CompletedTrade",
-      "description": "A record of a completed trade.",
-      "type": "object",
-      "properties": {
-        "tradeId": { "type": "string" },
-        "userA_id": { "type": "string" },
-        "userB_id": { "type": "string" },
-        "itemA_id": { "type": "string" },
-        "itemB_id": { "type": "string" },
-        "trade_date": { "type": "string", "format": "date-time" }
-      },
-      "required": ["tradeId", "userA_id", "userB_id", "itemA_id", "itemB_id", "trade_date"]
     },
     "HeroSlide": {
       "title": "HeroSlide",
@@ -267,19 +206,11 @@
     },
     "/trades/{tradeId}": {
       "schema": { "$ref": "#/entities/Trade" },
-      "description": "Stores all trade requests and their statuses."
-    },
-    "/users/{userId}/tradeHistory/{historyId}": {
-        "schema": { "$ref": "#/entities/TradeHistory" },
-        "description": "Stores historical records of a user's trades."
+      "description": "Stores all trade requests and their statuses, including historical trades."
     },
     "/trades/{tradeId}/messages/{messageId}": {
         "schema": { "$ref": "#/entities/Message" },
         "description": "Stores messages for a specific trade."
-    },
-    "/completed_trades/{tradeId}": {
-      "schema": { "$ref": "#/entities/CompletedTrade" },
-      "description": "Stores a history of completed trades."
     },
     "/hero_slides/{slideId}": {
       "schema": { "$ref": "#/entities/HeroSlide" },

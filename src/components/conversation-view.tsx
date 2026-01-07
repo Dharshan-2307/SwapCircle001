@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Trade, Message, UserProfile, TradeHistory } from "@/lib/types";
+import { Trade, Message, UserProfile } from "@/lib/types";
 import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Button } from "./ui/button";
@@ -174,61 +174,23 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         if (otherUserAgreed) {
             // This is the second confirmation, so complete the trade
             await updateDoc(tradeRef, { status: 'completed', updatedAt: serverTimestamp(), [`${userRoleField}AgreedStart`]: true });
-            toast({ title: "Trade Completed! ✅", description: "This trade will be moved to your history." });
             
+            const batch = writeBatch(firestore);
+            const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
+            batch.update(proposerItemRef, { status: 'traded' });
+            const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
+            batch.update(receiverItemRef, { status: 'traded' });
+            
+            const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
+            const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
+            batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
+            batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
+
+            await batch.commit();
+
+            toast({ title: "Trade Completed! ✅", description: "This trade is now in your history." });
             setReviewDialogOpen(true);
 
-            setTimeout(async () => {
-                const batch = writeBatch(firestore);
-                const updatedTradeDoc = await getDoc(tradeRef); 
-                if (!updatedTradeDoc.exists()) return;
-                
-                const finalTradeData = updatedTradeDoc.data();
-                if (!finalTradeData) return;
-                
-                 const historyData: Omit<TradeHistory, 'id'> = {
-                    tradeId: updatedTradeDoc.id,
-                    proposerId: finalTradeData.proposerId,
-                    proposerUsername: finalTradeData.proposerUsername,
-                    proposerItemId: finalTradeData.proposerItemId,
-                    proposerItemName: finalTradeData.proposerItemName,
-                    proposerItemImageUrl: finalTradeData.proposerItemImageUrl,
-                    receiverId: finalTradeData.receiverId,
-                    receiverUsername: finalTradeData.receiverUsername,
-                    receiverItemId: finalTradeData.receiverItemId,
-                    receiverItemName: finalTradeData.receiverItemName,
-                    receiverItemImageUrl: finalTradeData.receiverItemImageUrl,
-                    status: 'completed',
-                    createdAt: finalTradeData.createdAt,
-                    updatedAt: finalTradeData.updatedAt,
-                    movedAt: serverTimestamp(),
-                    participants: finalTradeData.participants,
-                };
-
-
-                const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
-                const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
-                batch.set(proposerHistoryRef, historyData);
-                batch.set(receiverHistoryRef, historyData);
-                
-                const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-                batch.update(proposerItemRef, { status: 'traded' });
-                const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-                batch.update(receiverItemRef, { status: 'traded' });
-                
-                const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
-                const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
-                batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
-                batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
-
-                batch.delete(tradeRef);
-                
-                try {
-                    await batch.commit();
-                } catch (error: any) {
-                    console.error("Error archiving trade: ", error);
-                }
-            }, 2000); 
         } else {
             // This is the first confirmation
             updateDocumentNonBlocking(tradeRef, { [`${userRoleField}AgreedStart`]: true, updatedAt: serverTimestamp() });
@@ -257,49 +219,27 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         const otherUserAgreed = currentTradeData[`${otherUserRoleField}AgreedReturn`];
 
         if (otherUserAgreed) {
-            setReviewDialogOpen(true);
             const batch = writeBatch(firestore);
             
-            const finalTradeData = currentTradeData;
-            const historyData: Omit<TradeHistory, 'id'> = {
-                tradeId: finalTradeData.id,
-                proposerId: finalTradeData.proposerId,
-                proposerUsername: finalTradeData.proposerUsername,
-                proposerItemId: finalTradeData.proposerItemId,
-                proposerItemName: finalTradeData.proposerItemName,
-                proposerItemImageUrl: finalTradeData.proposerItemImageUrl,
-                receiverId: finalTradeData.receiverId,
-                receiverUsername: finalTradeData.receiverUsername,
-                receiverItemId: finalTradeData.receiverItemId,
-                receiverItemName: finalTradeData.receiverItemName,
-                receiverItemImageUrl: finalTradeData.receiverItemImageUrl,
-                status: 'completed',
-                createdAt: finalTradeData.createdAt,
-                updatedAt: serverTimestamp(),
-                movedAt: serverTimestamp(),
-                participants: finalTradeData.participants,
-            };
+            // Mark trade as completed
+            batch.update(tradeRef, { status: 'completed', updatedAt: serverTimestamp() });
 
-            const proposerHistoryRef = doc(firestore, 'users', trade.proposerId, 'tradeHistory', trade.id);
-            const receiverHistoryRef = doc(firestore, 'users', trade.receiverId, 'tradeHistory', trade.id);
-            batch.set(proposerHistoryRef, historyData);
-            batch.set(receiverHistoryRef, historyData);
-
+            // Reset item statuses
             const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
             batch.update(proposerItemRef, { status: 'available' });
             const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
             batch.update(receiverItemRef, { status: 'available' });
 
+            // Add to swap history
             const proposerProfileRef = doc(firestore, 'users', trade.proposerId);
             const receiverProfileRef = doc(firestore, 'users', trade.receiverId);
             batch.update(proposerProfileRef, { swapHistory: arrayUnion(trade.id) });
             batch.update(receiverProfileRef, { swapHistory: arrayUnion(trade.id) });
-
-            batch.delete(tradeRef);
-
+            
             try {
                 await batch.commit();
                 toast({ title: "Items Returned!", description: "The swap is now complete. You can leave a review." });
+                setReviewDialogOpen(true);
             } catch (e) {
                  toast({ variant: 'destructive', title: 'Error', description: 'Could not finalize the return.' });
             }

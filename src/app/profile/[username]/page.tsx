@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from "@/components/ui/card";
 import { Mail, AlertTriangle, Edit, Camera, Check, X, Repeat, Phone, MapPin, ChevronsUpDown, Star, Award, MessageSquare } from "lucide-react";
 import { useUser, useFirestore, updateDocumentNonBlocking, useDoc, useCollection } from "@/firebase";
-import { query, collection, where, getDocs, limit, doc, or, orderBy, and } from "firebase/firestore";
+import { query, collection, where, getDocs, limit, doc, or, orderBy, and, getCountFromServer } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { UserProfile, Item, Review } from '@/lib/types';
@@ -39,8 +39,8 @@ export default function ProfilePage() {
     
     const [displayName, setDisplayName] = useState("");
     const [location, setLocation] = useState("");
-    const [phoneNumber, setPhoneNumber] = useState("");
     const [bio, setBio] = useState("");
+    const [completedSwaps, setCompletedSwaps] = useState(0);
 
     const [isUploading, setIsUploading] = useState(false);
 
@@ -67,10 +67,8 @@ export default function ProfilePage() {
         if (!userId || !firestore) return null;
         return query(
             collection(firestore, "trades"),
-            and(
-                or(where("proposerId", "==", userId), where("receiverId", "==", userId)),
-                where("status", "in", ["accepted", "on-loan"])
-            )
+            where("participants", "array-contains", userId),
+            where("status", "in", ["accepted", "on-loan"])
         );
     }, [userId, firestore]);
 
@@ -91,11 +89,24 @@ export default function ProfilePage() {
     }, [isAuthLoading, currentUser, router, params.username]);
 
     useEffect(() => {
+        const fetchCompletedSwaps = async () => {
+            if (!userId || !firestore) return;
+            const completedTradesQuery = query(
+                collection(firestore, 'trades'),
+                where('participants', 'array-contains', userId),
+                where('status', '==', 'completed')
+            );
+            const snapshot = await getCountFromServer(completedTradesQuery);
+            setCompletedSwaps(snapshot.data().count);
+        };
+        fetchCompletedSwaps();
+    }, [userId, firestore]);
+
+    useEffect(() => {
       setIsLoading(isAuthLoading || isProfileLoading || areItemsLoading || areTradesLoading || areReviewsLoading);
         if (userProfile) {
             setDisplayName(userProfile.username);
             setLocation(userProfile.location || "");
-            setPhoneNumber(userProfile.phoneNumber || "");
             setBio(userProfile.bio || "");
         }
     }, [isAuthLoading, isProfileLoading, userProfile, areItemsLoading, areTradesLoading, areReviewsLoading]);
@@ -103,18 +114,6 @@ export default function ProfilePage() {
     const handleFieldUpdate = async (field: string, value: string) => {
         if (!userProfile || !firestore) return;
 
-        if (field === 'phoneNumber') {
-            const indianPhoneNumberRegex = /^[6-9]\d{9}$/;
-            if (value && !indianPhoneNumberRegex.test(value)) {
-                toast({
-                    variant: 'destructive',
-                    title: 'Invalid Phone Number',
-                    description: 'Please enter a valid 10-digit Indian phone number starting with 6, 7, 8, or 9.',
-                });
-                return;
-            }
-        }
-        
         if (field === 'location' && value && !locations.includes(value)) {
              toast({
                 variant: 'destructive',
@@ -191,7 +190,7 @@ export default function ProfilePage() {
         return <ProfilePageSkeleton />;
     }
     
-    const completedSwaps = userProfile.swapHistory?.length || 0;
+    const ratingCount = userProfile.reviewCount || 0;
 
     return (
         <div className="bg-secondary/20">
@@ -261,10 +260,6 @@ export default function ProfilePage() {
                                     <MapPin className="h-5 w-5" />
                                     <p>{userProfile.location || 'No location set'}</p>
                                 </div>
-                                 <div className="flex items-center gap-3 text-muted-foreground">
-                                    <Phone className="h-5 w-5" />
-                                    <p>{userProfile.phoneNumber || 'No phone number set'}</p>
-                                </div>
                             </CardContent>
                         </Card>
                         
@@ -278,7 +273,7 @@ export default function ProfilePage() {
                                     <div className="flex items-center gap-1">
                                         <Star className="w-5 h-5 text-yellow-500 fill-current" />
                                         <span className="font-bold">{userProfile.rating?.toFixed(1) || 'N/A'}</span>
-                                        <span className="text-muted-foreground text-sm">({userProfile.reviewCount || 0} reviews)</span>
+                                        <span className="text-muted-foreground text-sm">({ratingCount} reviews)</span>
                                     </div>
                                 </div>
                                 <div className="flex justify-between items-center">
