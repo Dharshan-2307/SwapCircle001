@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -10,8 +9,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Item, UserProfile, Notification } from "@/lib/types";
-import { useUser, useCollection, useFirestore } from "@/firebase";
+import { Item, UserProfile } from "@/lib/types";
+import { useUser, useFirestore, useCollection, FirestorePermissionError, errorEmitter } from "@/firebase";
 import { collection, query, where, addDoc, serverTimestamp } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState, useMemo } from "react";
@@ -71,39 +70,51 @@ export default function RequestTradeDialog({ isOpen, onOpenChange, receiverItem,
         return;
     }
 
-    try {
-        const tradesCollection = collection(firestore, 'trades');
-        await addDoc(tradesCollection, {
-            proposerId: user.uid,
-            proposerUsername: user.displayName || user.email?.split('@')[0] || 'Anonymous',
-            proposerItemId: selectedItemId,
-            proposerItemName: proposerItem.name,
-            proposerItemImageUrl: proposerItem.imageUrl,
-            receiverId: receiver.id,
-            receiverUsername: receiver.username,
-            receiverItemId: receiverItem.id,
-            receiverItemName: receiverItem.name,
-            receiverItemImageUrl: receiverItem.imageUrl,
-            status: 'pending',
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-            participants: [user.uid, receiver.id], // CRITICAL FIX: Add participants array
-            reviewedByProposer: false,
-            reviewedByReceiver: false,
-            tradeType: receiverItem.tradePreference,
-            ...(receiverItem.tradePreference === 'temporary' && { durationDays: receiverItem.loanDurationDays })
-        });
-        
+    const tradesCollection = collection(firestore, 'trades');
+    const tradeData = {
+        proposerId: user.uid,
+        proposerUsername: user.displayName || user.email?.split('@')[0] || 'Anonymous',
+        proposerItemId: selectedItemId,
+        proposerItemName: proposerItem.name,
+        proposerItemImageUrl: proposerItem.imageUrl,
+        receiverId: receiver.id,
+        receiverUsername: receiver.username,
+        receiverItemId: receiverItem.id,
+        receiverItemName: receiverItem.name,
+        receiverItemImageUrl: receiverItem.imageUrl,
+        status: 'pending',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        participants: [user.uid, receiver.id],
+        reviewedByProposer: false,
+        reviewedByReceiver: false,
+        tradeType: receiverItem.tradePreference,
+        ...(receiverItem.tradePreference === 'temporary' && { durationDays: receiverItem.loanDurationDays })
+    };
+
+    addDoc(tradesCollection, tradeData)
+      .then(() => {
         toast({ title: "✅ Trade Request Sent", description: `We have notified ${receiver.username}.` });
         onOpenChange(false);
         router.push("/inbox");
+      })
+      .catch((serverError) => {
+        // Create the rich, contextual error
+        const permissionError = new FirestorePermissionError({
+          path: tradesCollection.path,
+          operation: 'create',
+          requestResourceData: tradeData,
+        });
 
-    } catch (error: any) {
-        console.error("Error proposing trade:", error);
-        toast({ variant: "destructive", title: "Error Proposing Trade", description: error.message || "Could not propose the trade. Please try again." });
-    } finally {
+        // Emit the error to be caught by the global listener
+        errorEmitter.emit('permission-error', permissionError);
+        
+        // Also provide feedback to the user
+        toast({ variant: "destructive", title: "Error Proposing Trade", description: "Could not propose the trade. Please check the developer console for details." });
+      })
+      .finally(() => {
         setIsSubmitting(false);
-    }
+      });
   };
 
 
