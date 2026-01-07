@@ -101,7 +101,8 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const { toast } = useToast();
 
     const messagesQuery = useMemoFirebase(() => {
-        if (!trade?.id || !firestore || !isChatEnabled) return null; // Only query if chat is enabled
+        // Critical Fix: Only create the query if chat is actually enabled by the trade status.
+        if (!trade?.id || !firestore || !isChatEnabled) return null;
         return query(
             collection(firestore, 'trades', trade.id, 'messages'),
             orderBy('createdAt', 'asc')
@@ -490,3 +491,5 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
         </>
     );
 }
+
+    
