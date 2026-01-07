@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search, X } from 'lucide-react';
 import { useCollection, useFirestore } from '@/firebase';
-import { collection, query, limit } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMemoFirebase } from '@/firebase/provider';
@@ -21,7 +21,7 @@ const categories = ['All', 'Electronics', 'Fashion', 'Home', 'Books', 'Sports', 
 const conditions = ['All', 'New', 'Used - Like New', 'Used - Good', 'Used - Fair'];
 const swapTypes = ['All', 'Permanent', 'Temporary'];
 const durations = ['All', 'Short-term (1-7 days)', 'Medium-term (8-30 days)', 'Long-term (31+ days)'];
-const sortOptions = ['Newest first', 'Most swapped'];
+const sortOptions = ['Newest first'];
 
 export default function ItemsPage() {
   const firestore = useFirestore();
@@ -39,19 +39,12 @@ export default function ItemsPage() {
   // State for sorting
   const [sortBy, setSortBy] = useState(sortOptions[0]);
 
-  // Data fetching
-  const itemsQuery = useMemoFirebase(() => query(collection(firestore, 'items')), [firestore]);
-  const usersQuery = useMemoFirebase(() => query(collection(firestore, 'users')), [firestore]);
+  // Data fetching - IMPORTANT: We now filter for 'available' items directly in the query
+  const itemsQuery = useMemoFirebase(() => query(collection(firestore, 'items'), where('status', '==', 'available')), [firestore]);
 
   const { data: items, isLoading: itemsLoading } = useCollection<Item>(itemsQuery);
-  const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
   
-  const userSwapsMap = useMemo(() => {
-    if (!users) return new Map();
-    return new Map(users.map(u => [u.id, u.swapHistory?.length || 0]));
-  }, [users]);
-
-  const isLoading = itemsLoading || usersLoading;
+  const isLoading = itemsLoading;
 
   useEffect(() => {
     if (isLoading) {
@@ -78,9 +71,9 @@ export default function ItemsPage() {
 
   const featuredItems = useMemo(() => {
     if (!items) return [];
-    return items
-      .filter(item => item.status === 'available' && item.createdAt)
-      .sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate())
+    // The items are already filtered by 'available' status from the query
+    return [...items]
+      .sort((a, b) => (b.createdAt?.toDate() ?? 0) - (a.createdAt?.toDate() ?? 0))
       .slice(0, 10);
   }, [items]);
   
@@ -93,7 +86,8 @@ export default function ItemsPage() {
       const categoryMatch = category !== 'All' ? item.category === category : true;
       const conditionMatch = condition !== 'All' ? item.condition === condition : true;
       const swapTypeMatch = swapType !== 'All' ? item.tradePreference === swapType.toLowerCase() : true;
-      const statusMatch = item.status === 'available';
+      
+      // The statusMatch is now handled by the Firestore query, so it's always true here.
 
       let durationMatch = true;
       if (swapType === 'Temporary' && duration !== 'All') {
@@ -103,14 +97,12 @@ export default function ItemsPage() {
         else if (duration === 'Long-term (31+ days)') durationMatch = days > 30;
       }
 
-      return searchMatch && locationMatch && categoryMatch && conditionMatch && statusMatch && swapTypeMatch && durationMatch;
+      return searchMatch && locationMatch && categoryMatch && conditionMatch && swapTypeMatch && durationMatch;
     });
 
     // Sorting logic
     return filtered.sort((a, b) => {
         switch (sortBy) {
-            case 'Most swapped':
-                return (userSwapsMap.get(b.ownerId) || 0) - (userSwapsMap.get(a.ownerId) || 0);
             case 'Newest first':
             default:
                  if (!a.createdAt || !b.createdAt) return 0;
@@ -118,7 +110,7 @@ export default function ItemsPage() {
         }
     });
 
-  }, [items, searchTerm, location, category, condition, swapType, duration, sortBy, userSwapsMap]);
+  }, [items, searchTerm, location, category, condition, swapType, duration, sortBy]);
   
   const activeFilters = useMemo(() => {
     const filters = [];
@@ -284,5 +276,3 @@ export default function ItemsPage() {
     </div>
   );
 }
-
-    
