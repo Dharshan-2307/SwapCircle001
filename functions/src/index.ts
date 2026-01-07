@@ -57,3 +57,55 @@ export const onTradeCreated = functions.firestore
       );
     }
   });
+
+export const handleTradeStatusChange = functions.firestore
+  .document("trades/{tradeId}")
+  .onUpdate(async (change, context) => {
+    const before = change.before.data();
+    const after = change.after.data();
+
+    // Exit if data is missing or status hasn't changed
+    if (!before || !after || before.status === after.status) {
+        return;
+    }
+
+    const { proposerItemId, receiverItemId, status, tradeType } = after;
+
+    if (!proposerItemId || !receiverItemId) {
+      functions.logger.error("Trade document is missing item IDs.", { tradeId: context.params.tradeId });
+      return;
+    }
+
+    const proposerItemRef = db.doc(`items/${proposerItemId}`);
+    const receiverItemRef = db.doc(`items/${receiverItemId}`);
+    const batch = db.batch();
+
+    // Lock items when a trade is accepted
+    if (status === "accepted" && tradeType === "permanent") {
+      batch.update(proposerItemRef, { status: "traded" });
+      batch.update(receiverItemRef, { status: "traded" });
+      functions.logger.log(`Items ${proposerItemId} and ${receiverItemId} locked as 'traded'.`);
+    } else if (status === "accepted" && tradeType === "temporary") {
+      batch.update(proposerItemRef, { status: "on-loan" });
+      batch.update(receiverItemRef, { status: "on-loan" });
+      functions.logger.log(`Items ${proposerItemId} and ${receiverItemId} locked as 'on-loan'.`);
+    }
+
+
+    // Unlock items when a trade is cancelled, rejected, or completed (for temporary trades)
+    const stoppedStatuses = ["rejected", "cancelled"];
+    if (stoppedStatuses.includes(status)) {
+      batch.update(proposerItemRef, { status: "available" });
+      batch.update(receiverItemRef, { status: "available" });
+      functions.logger.log(`Items ${proposerItemId} and ${receiverItemId} unlocked as 'available'.`);
+    }
+
+    // For temporary trades that are completed, items become available again
+    if (status === "completed" && before.status === "return-pending" && tradeType === "temporary") {
+        batch.update(proposerItemRef, { status: "available" });
+        batch.update(receiverItemRef, { status: "available" });
+        functions.logger.log(`Temporary swap completed. Items ${proposerItemId} and ${receiverItemId} are available again.`);
+    }
+
+    await batch.commit();
+  });
