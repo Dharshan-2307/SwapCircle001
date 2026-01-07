@@ -16,7 +16,6 @@ import { useUser, useAuth, useDoc, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useRouter } from 'next/navigation';
-import { Notifications } from './notifications';
 import { useMemoFirebase } from '@/firebase/provider';
 import { UserProfile } from '@/lib/types';
 import { doc } from 'firebase/firestore';
@@ -80,7 +79,6 @@ const Header = () => {
           ) : user ? (
             <>
               <ThemeToggle />
-              <Notifications />
               <Sheet>
                 <SheetTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
