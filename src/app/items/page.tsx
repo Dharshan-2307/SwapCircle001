@@ -199,18 +199,19 @@ export default function ItemsPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input 
                 placeholder="Search for items..." 
-                className="pl-10" 
+                className="pl-10 rounded-full" 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
              <Input 
               placeholder="Location" 
+              className="rounded-full"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
             />
              <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger><SelectValue placeholder="Sort by" /></SelectTrigger>
+              <SelectTrigger className="rounded-full"><SelectValue placeholder="Sort by" /></SelectTrigger>
               <SelectContent>
                 {sortOptions.map(opt => <SelectItem key={opt} value={opt}>{opt}</SelectItem>)}
               </SelectContent>
@@ -218,26 +219,26 @@ export default function ItemsPage() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
+              <SelectTrigger className="rounded-full"><SelectValue placeholder="Category" /></SelectTrigger>
               <SelectContent>
                 {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={condition} onValueChange={setCondition}>
-              <SelectTrigger><SelectValue placeholder="Condition" /></SelectTrigger>
+              <SelectTrigger className="rounded-full"><SelectValue placeholder="Condition" /></SelectTrigger>
               <SelectContent>
                 {conditions.map(con => <SelectItem key={con} value={con}>{con}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={swapType} onValueChange={setSwapType}>
-                <SelectTrigger><SelectValue placeholder="Swap Type" /></SelectTrigger>
+                <SelectTrigger className="rounded-full"><SelectValue placeholder="Swap Type" /></SelectTrigger>
                 <SelectContent>
                     {swapTypes.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
                 </SelectContent>
             </Select>
             {swapType === 'Temporary' && (
                 <Select value={duration} onValueChange={setDuration}>
-                    <SelectTrigger><SelectValue placeholder="Duration" /></SelectTrigger>
+                    <SelectTrigger className="rounded-full"><SelectValue placeholder="Duration" /></SelectTrigger>
                     <SelectContent>
                         {durations.map(dur => <SelectItem key={dur} value={dur}>{dur}</SelectItem>)}
                     </SelectContent>
