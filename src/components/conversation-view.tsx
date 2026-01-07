@@ -7,8 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Send, ArrowRightLeft, CheckCircle, Star, MessageSquareOff, CalendarDays, Undo2, Hourglass, Timer, X, MoreVertical, ShieldAlert, UserX, Ban, ArrowLeft, Lock, Trash2 } from "lucide-react";
-import { useFirestore, useCollection, useDoc } from "@/firebase";
-import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc, arrayUnion, updateDoc } from "firebase/firestore";
+import { useFirestore, useCollection, useDoc, errorEmitter, FirestorePermissionError } from "@/firebase";
+import { collection, query, orderBy, serverTimestamp, doc, writeBatch, getDoc, arrayUnion, updateDoc, addDoc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { ScrollArea } from "./ui/scroll-area";
@@ -142,17 +142,30 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     const handleSendMessage = () => {
         if (!newMessage.trim() || !messagesCollection) return;
         
-        addDocumentNonBlocking(messagesCollection, {
+        const messageData = {
             tradeId: trade.id,
             senderId: currentUserId,
             text: newMessage.trim(),
             createdAt: serverTimestamp(),
+        };
+
+        addDoc(messagesCollection, messageData).catch((err) => {
+            const permissionError = new FirestorePermissionError({
+                path: messagesCollection.path,
+                operation: 'create',
+                requestResourceData: messageData,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            toast({
+                variant: 'destructive',
+                title: 'Message Not Sent',
+                description: 'You may not have permission to send messages in this trade.',
+            });
         });
         
         // Also update the trade's `updatedAt` field to bump it in the list
         const tradeRef = doc(firestore, 'trades', trade.id);
         updateDocumentNonBlocking(tradeRef, { updatedAt: serverTimestamp() });
-
 
         setNewMessage("");
     };
@@ -448,3 +461,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     
 
 
+
+
+    

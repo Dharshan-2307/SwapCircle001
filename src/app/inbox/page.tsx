@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { CheckCircle, Hourglass } from "lucide-react";
+import { useLoading } from "@/hooks/use-loading";
 
 
 export default function InboxPage() {
@@ -23,6 +24,7 @@ export default function InboxPage() {
     const router = useRouter();
     const [selectedTradeId, setSelectedTradeId] = useState<string | null>(null);
     const { toast } = useToast();
+    const { showLoader, hideLoader } = useLoading();
 
     // This is the single, secure query for all of the user's active trades.
     // It will be null until the user object is available.
@@ -78,27 +80,30 @@ export default function InboxPage() {
 
     const handleAccept = async (trade: Trade) => {
         if (!firestore || !user || trade.receiverId !== user.uid) return;
-
+        
+        showLoader(); // Show loading overlay
+        
         const tradeRef = doc(firestore, 'trades', trade.id);
         const newStatus: Trade['status'] = trade.tradeType === 'temporary' ? 'accepted' : 'accepted';
         
         try {
-            // The Cloud Function 'handleTradeStatusChange' will automatically handle
-            // updating the item statuses to 'traded' or 'on-loan'. We only need
-            // to update the trade status here.
             await updateDoc(tradeRef, {
                 status: newStatus,
                 updatedAt: serverTimestamp(),
             });
 
             toast({ title: "Trade Accepted!", description: "You can now chat with the other user." });
-            
-            // The UI will automatically update via the real-time listener (useCollection).
-            // We don't need to manually set the state here, which prevents the race condition.
+
+            // Wait for 1 second before hiding loader to allow Firestore to sync
+            setTimeout(() => {
+                hideLoader();
+                // The real-time listener will handle moving the card to the "Active" tab
+            }, 1200);
 
         } catch (error: any) {
             console.error("Error accepting trade:", error);
             toast({ variant: "destructive", title: "Error accepting trade.", description: error.message || "Please try again." });
+            hideLoader(); // Hide loader on error
         }
     };
 
@@ -142,7 +147,8 @@ export default function InboxPage() {
         if (!firestore || !trade || !user) return;
     
         const tradeRef = doc(firestore, 'trades', trade.id);
-        const currentTradeData = trade; // Use the real-time prop directly
+        const currentTradeData = allTradesData?.find(t => t.id === trade.id);
+        if (!currentTradeData) return;
         
         const isProposer = user.uid === trade.proposerId;
         const userRoleField = isProposer ? 'proposer' : 'receiver';
@@ -306,3 +312,5 @@ function TradeListSkeleton() {
         </div>
     );
 }
+
+    
