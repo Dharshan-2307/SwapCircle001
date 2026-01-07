@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useUser, useFirestore, useCollection, deleteDocumentNonBlocking } from "@/firebase";
+import { useUser, useFirestore, useCollection, deleteDocumentNonBlocking, useDoc } from "@/firebase";
 import { collection, query, where, doc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useRouter } from "next/navigation";
