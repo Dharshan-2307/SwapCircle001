@@ -49,10 +49,10 @@ body {
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    --gold-1:#ffe89a;
-    --gold-2:#ffd067;
-    --gold-3:#f2b43b;
-    --gold-4:#c98a1a;
+    --gold-1: 44 100% 79%;
+    --gold-2: 44 100% 70%;
+    --gold-3: 44 89% 59%;
+    --gold-4: 44 79% 45%;
   }
 
   .dark {
@@ -89,6 +89,10 @@ body {
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
+    --gold-1: 44 100% 79%;
+    --gold-2: 44 100% 70%;
+    --gold-3: 44 89% 59%;
+    --gold-4: 44 79% 45%;
   }
 }
 
@@ -583,13 +587,13 @@ body {
   filter:
     drop-shadow(0 2px 3px rgba(0,0,0,.25))
     drop-shadow(0 0 6px rgba(255,195,0,.65));
-  animation: pulse 3.2s infinite ease-in-out;
+  animation:pulse 3.2s infinite ease-in-out;
 }
 
-@keyframes pulse {
-  0% { filter: drop-shadow(0 0 3px rgba(255,195,0,.45)); }
-  50% { filter: drop-shadow(0 0 7px rgba(255,195,0,.9)); }
-  100% { filter: drop-shadow(0 0 3px rgba(255,195,0,.45)); }
+@keyframes pulse{
+  0%{ opacity: 0.45; }
+  50%{ opacity: 1; }
+  100%{ opacity: 0.45; }
 }
 
 .logo-text {
