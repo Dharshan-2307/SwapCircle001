@@ -158,4 +158,3 @@ export const onReviewCreated = functions.firestore
       functions.logger.error(`Error updating rating for user ${toUserId}:`, error);
     }
   });
-
