@@ -77,29 +77,24 @@ export default function InboxPage() {
 
     const handleAccept = async (trade: Trade) => {
         if (!firestore || !user || trade.receiverId !== user.uid) return;
-    
+
         const tradeRef = doc(firestore, 'trades', trade.id);
-    
+        const newStatus: Trade['status'] = trade.tradeType === 'temporary' ? 'accepted' : 'accepted';
+        
         try {
-            const newStatus: Trade['status'] = trade.tradeType === 'temporary' ? 'accepted' : 'accepted';
-            
-            const updateData: any = {
+            // The Cloud Function 'handleTradeStatusChange' will automatically handle
+            // updating the item statuses to 'traded' or 'on-loan'. We only need
+            // to update the trade status here.
+            await updateDoc(tradeRef, {
                 status: newStatus,
                 updatedAt: serverTimestamp(),
-            };
-    
-            await updateDoc(tradeRef, updateData);
-    
+            });
+
             toast({ title: "Trade Accepted!", description: "You can now chat with the other user." });
-    
-            if (newStatus === 'on-loan') {
-                const batch = writeBatch(firestore);
-                const proposerItemRef = doc(firestore, 'items', trade.proposerItemId);
-                const receiverItemRef = doc(firestore, 'items', trade.receiverItemId);
-                batch.update(proposerItemRef, { status: 'on-loan' });
-                batch.update(receiverItemRef, { status: 'on-loan' });
-                await batch.commit();
-            }
+            
+            // The UI will automatically update via the real-time listener (useCollection).
+            // We don't need to manually set the state here, which prevents the race condition.
+
         } catch (error: any) {
             console.error("Error accepting trade:", error);
             toast({ variant: "destructive", title: "Error accepting trade.", description: error.message || "Please try again." });
