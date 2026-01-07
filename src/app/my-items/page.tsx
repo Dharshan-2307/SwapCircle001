@@ -160,7 +160,7 @@ export default function MyItemsPage() {
                                 <ItemCard item={item} />
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild>
-                                    <Button variant="destructive" size="sm" className="w-full" disabled={isDeleting === item.id}>
+                                    <Button variant="destructive" size="sm" className="w-full rounded-full" disabled={isDeleting === item.id}>
                                       {isDeleting === item.id ? (
                                         <div className="w-4 h-4 border-2 border-t-transparent border-white rounded-full animate-spin mr-2" />
                                       ) : (
