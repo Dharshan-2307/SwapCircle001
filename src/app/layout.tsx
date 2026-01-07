@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Metadata } from 'next';
@@ -43,7 +42,7 @@ export default function RootLayout({
   const pathname = usePathname();
 
   const authRoutes = ['/login', '/signup', '/forgot-password'];
-  const noNavRoutes = [...authRoutes];
+  const noNavRoutes = [...authRoutes, '/inbox'];
   const showNav = !noNavRoutes.includes(pathname);
 
 
