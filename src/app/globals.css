@@ -49,6 +49,10 @@ body {
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
+    --gold-1:#ffe89a;
+    --gold-2:#ffd067;
+    --gold-3:#f2b43b;
+    --gold-4:#c98a1a;
   }
 
   .dark {
@@ -500,4 +504,101 @@ body {
   .cards-grid {
     grid-template-columns: repeat(4, 1fr);
   }
+}
+
+/* New Logo Styles */
+.logo-wrap {
+  gap: 4px;
+  font-family:"Poppins", system-ui, sans-serif;
+}
+
+.glass-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(
+    160deg,
+    rgba(255,255,255,.6),
+    rgba(240,240,240,.15)
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,205,95,0.95);
+  box-shadow:
+    inset 0 2px 5px rgba(255,255,255,.9),
+    inset 0 -6px 8px rgba(0,0,0,.18),
+    0 5px 10px rgba(0,0,0,.12),
+    0 0 8px rgba(255,186,0,.45);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.glass-circle:before {
+  content: "";
+  position: absolute;
+  width: 140%;
+  height: 70%;
+  top: -35%;
+  left: -20%;
+  transform: rotate(-10deg);
+  background: linear-gradient(
+    rgba(255,255,255,.45),
+    rgba(255,255,255,0)
+  );
+  filter: blur(8px);
+  opacity: .8;
+}
+
+.glass-circle:after {
+  content: "";
+  position: absolute;
+  width: 80%;
+  height: 140%;
+  top: -20%;
+  left: -80%;
+  transform: rotate(25deg);
+  background: linear-gradient(
+    rgba(255,255,255,0),
+    rgba(255,255,255,.35),
+    rgba(255,255,255,0)
+  );
+  opacity: .4;
+  transition: 0.7s;
+}
+
+.glass-circle:hover:after {
+  left: 120%;
+}
+
+.arrows {
+  width: 24px;
+  height: 24px;
+}
+
+.arrows path {
+  fill: url(#goldGradient);
+  filter:
+    drop-shadow(0 2px 3px rgba(0,0,0,.25))
+    drop-shadow(0 0 6px rgba(255,195,0,.65));
+  animation: pulse 3.2s infinite ease-in-out;
+}
+
+@keyframes pulse {
+  0% { filter: drop-shadow(0 0 3px rgba(255,195,0,.45)); }
+  50% { filter: drop-shadow(0 0 7px rgba(255,195,0,.9)); }
+  100% { filter: drop-shadow(0 0 3px rgba(255,195,0,.45)); }
+}
+
+.logo-text {
+  font-size: 20px;
+  font-weight: 300;
+  color: #3d3d3d;
+  letter-spacing: .45px;
+}
+
+.dark .logo-text {
+    color: hsl(var(--foreground));
 }

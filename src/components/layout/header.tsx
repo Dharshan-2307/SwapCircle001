@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -9,7 +8,6 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
   SheetClose,
 } from "@/components/ui/sheet"
 import { useUser, useAuth, useDoc, useFirestore } from '@/firebase';
@@ -25,30 +23,21 @@ import { Separator } from '../ui/separator';
 
 
 const Logo = () => (
-    <Link href="/" className="flex items-center gap-3 text-xl font-bold text-foreground">
-        <div className="relative w-9 h-9">
-            {/* Golden Rim */}
-            <div className="absolute inset-0 rounded-full bg-gradient-to-br from-yellow-300 to-amber-500"></div>
-            {/* Frosted Glass Circle */}
-            <div className="absolute inset-0.5 rounded-full bg-white/30 dark:bg-slate-800/50 backdrop-blur-sm flex items-center justify-center">
-                {/* 3D Glossy Arrows */}
-                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-slate-700 dark:text-slate-300 transform rotate-90">
-                    <path d="M16.88 1.12L16.42 1.58L18.84 4H10C5.58 4 2 7.58 2 12C2 16.42 5.58 20 10 20H18V22H10C4.48 22 0 17.52 0 12C0 6.48 4.48 2 10 2H18.84L16.42 4.42L16.88 4.88L20.76 1L16.88 1.12Z" fill="url(#paint0_linear_13_94)" transform="translate(1.5, -1)"/>
-                    <path d="M7.12 22.88L7.58 22.42L5.16 20H14C18.42 20 22 16.42 22 12C22 7.58 18.42 4 14 4H6V2H14C19.52 2 24 6.48 24 12C24 17.52 19.52 22 14 22H5.16L7.58 19.58L7.12 19.12L3.24 23L7.12 22.88Z" fill="url(#paint1_linear_13_94)" transform="translate(-1.5, 1)"/>
-                    <defs>
-                        <linearGradient id="paint0_linear_13_94" x1="10" y1="2" x2="10" y2="22" gradientUnits="userSpaceOnUse">
-                            <stop stopColor="currentColor" stopOpacity="0.8"/>
-                            <stop offset="1" stopColor="currentColor" stopOpacity="0.3"/>
-                        </linearGradient>
-                         <linearGradient id="paint1_linear_13_94" x1="14" y1="2" x2="14" y2="22" gradientUnits="userSpaceOnUse">
-                            <stop stopColor="currentColor" stopOpacity="0.9"/>
-                            <stop offset="1" stopColor="currentColor" stopOpacity="0.5"/>
-                        </linearGradient>
-                    </defs>
-                </svg>
-            </div>
+    <Link href="/" className="logo-wrap flex items-center gap-3">
+        <div className="glass-circle">
+            <svg className="arrows" viewBox="0 0 24 24">
+                <defs>
+                    <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="var(--gold-1)"/>
+                    <stop offset="30%" stopColor="var(--gold-2)"/>
+                    <stop offset="70%" stopColor="var(--gold-3)"/>
+                    <stop offset="100%" stopColor="var(--gold-4)"/>
+                    </linearGradient>
+                </defs>
+                <path d="M17 1l4 4-4 4V6H7a4 4 0 00-4 4v1H1v-1a6 6 0 016-6h10V1zM7 23l-4-4 4-4v3h10a4 4 0 004-4v-1h2v1a6 6 0 01-6 6H7v3z"/>
+            </svg>
         </div>
-        <span className="whitespace-nowrap text-2xl font-light tracking-wider text-slate-800 dark:text-slate-200">SwapCircle</span>
+        <div className="logo-text">SwapCircle</div>
     </Link>
 );
 
