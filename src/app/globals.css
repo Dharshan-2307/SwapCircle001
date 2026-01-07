@@ -131,10 +131,14 @@ body {
 }
 
 .holographic-card-title {
-  color: #FFFFFF;
+  color: hsl(var(--foreground));
   font-size: 1.5rem;
   font-weight: 700;
   z-index: 2;
+}
+
+.dark .holographic-card-title {
+  color: #FFFFFF;
 }
 
 .holographic-card::before {
