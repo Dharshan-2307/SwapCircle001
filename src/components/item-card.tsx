@@ -38,7 +38,7 @@ const ItemCard = React.memo(function ItemCard({ item, postedAt }: ItemCardProps)
   const canSave = user && user.uid !== item.ownerId;
 
   return (
-    <Card className="overflow-hidden group transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-card/90 backdrop-blur-sm rounded-2xl border-white/10">
+    <Card className="overflow-hidden group transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border-white/10">
       <CardContent className="p-0">
         <div className="relative">
           <Link href={`/items/${item.id}`} className="block overflow-hidden rounded-t-2xl">
@@ -90,4 +90,3 @@ const ItemCard = React.memo(function ItemCard({ item, postedAt }: ItemCardProps)
 });
 
 export default ItemCard;
-
