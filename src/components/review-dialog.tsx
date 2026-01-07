@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -12,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Trade } from '@/lib/types';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 type ReviewDialogProps = {
   isOpen: boolean;
@@ -47,42 +47,26 @@ export default function ReviewDialog({ isOpen, onOpenChange, trade, currentUser,
     if (!firestore) return;
 
     setIsSubmitting(true);
+    toast({ title: "Submitting your review..." });
 
     try {
-      const userToReviewRef = doc(firestore, 'users', otherUser.id);
+      // The Cloud Function will handle updating the user's average rating.
+      // The client is only responsible for creating the review document.
       const reviewsCollectionRef = collection(firestore, 'users', otherUser.id, 'reviews');
+      const newReview = {
+        fromUserId: currentUser.uid,
+        fromUsername: currentUser.displayName,
+        toUserId: otherUser.id,
+        tradeId: trade.id,
+        rating,
+        comment,
+        createdAt: serverTimestamp(),
+      };
       
-      await runTransaction(firestore, async (transaction) => {
-        const userToReviewSnap = await transaction.get(userToReviewRef);
-        if (!userToReviewSnap.exists()) {
-          throw new Error("User to review not found!");
-        }
-        const userToReviewData = userToReviewSnap.data();
+      // Submit the review non-blockingly
+      addDocumentNonBlocking(reviewsCollectionRef, newReview);
 
-        const currentRating = userToReviewData.rating || 0;
-        const reviewCount = userToReviewData.reviewCount || 0;
-        const newReviewCount = reviewCount + 1;
-        const newAverageRating = (currentRating * reviewCount + rating) / newReviewCount;
-
-        const newReview = {
-          fromUserId: currentUser.uid,
-          fromUsername: currentUser.displayName,
-          toUserId: otherUser.id,
-          tradeId: trade.id,
-          rating,
-          comment,
-          createdAt: serverTimestamp(),
-        };
-        // We don't have an ID yet, so we create a new doc ref for the transaction
-        transaction.set(doc(reviewsCollectionRef), newReview);
-        
-        transaction.update(userToReviewRef, {
-            rating: newAverageRating,
-            reviewCount: newReviewCount
-        });
-      });
-      
-      // Also update the trade to mark review as done
+      // Update the trade document to prevent duplicate reviews
       const tradeRef = doc(firestore, 'trades', trade.id);
       const isProposer = trade.proposerId === currentUser.uid;
       await updateDoc(tradeRef, {

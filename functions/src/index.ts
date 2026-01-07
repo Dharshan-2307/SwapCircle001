@@ -1,4 +1,3 @@
-
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 
@@ -80,32 +79,81 @@ export const handleTradeStatusChange = functions.firestore
     const receiverItemRef = db.doc(`items/${receiverItemId}`);
     const batch = db.batch();
 
-    // Lock items when a trade is accepted
-    if (status === "accepted" && tradeType === "permanent") {
-      batch.update(proposerItemRef, { status: "traded" });
-      batch.update(receiverItemRef, { status: "traded" });
-      functions.logger.log(`Items ${proposerItemId} and ${receiverItemId} locked as 'traded'.`);
-    } else if (status === "accepted" && tradeType === "temporary") {
-      batch.update(proposerItemRef, { status: "on-loan" });
-      batch.update(receiverItemRef, { status: "on-loan" });
-      functions.logger.log(`Items ${proposerItemId} and ${receiverItemId} locked as 'on-loan'.`);
+    // 🔒 ACCEPTED → lock items
+    if (status === "accepted" && before.status === "pending") {
+      if (tradeType === "permanent") {
+        batch.update(proposerItemRef, { status: "traded" });
+        batch.update(receiverItemRef, { status: "traded" });
+        functions.logger.log(`Items ${proposerItemId} and ${receiverItemId} locked as 'traded'.`);
+      } else if (tradeType === "temporary") {
+        batch.update(proposerItemRef, { status: "on-loan" });
+        batch.update(receiverItemRef, { status: "on-loan" });
+        functions.logger.log(`Items ${proposerItemId} and ${receiverItemId} locked as 'on-loan'.`);
+      }
     }
 
-
-    // Unlock items when a trade is cancelled, rejected, or completed (for temporary trades)
+    // 🔓 CANCELLED / REJECTED → unlock items
     const stoppedStatuses = ["rejected", "cancelled"];
-    if (stoppedStatuses.includes(status)) {
+    if (stoppedStatuses.includes(status) && before.status === "pending") {
       batch.update(proposerItemRef, { status: "available" });
       batch.update(receiverItemRef, { status: "available" });
       functions.logger.log(`Items ${proposerItemId} and ${receiverItemId} unlocked as 'available'.`);
     }
 
-    // For temporary trades that are completed, items become available again
+    // 🏁 COMPLETED (Temporary Swap) → unlock items
     if (status === "completed" && before.status === "return-pending" && tradeType === "temporary") {
         batch.update(proposerItemRef, { status: "available" });
         batch.update(receiverItemRef, { status: "available" });
         functions.logger.log(`Temporary swap completed. Items ${proposerItemId} and ${receiverItemId} are available again.`);
     }
+    
+    // For permanent swaps that are completed, the status remains 'traded', so no action is needed here.
 
     await batch.commit();
+  });
+
+
+export const onReviewCreated = functions.firestore
+  .document("users/{userId}/reviews/{reviewId}")
+  .onCreate(async (snap, context) => {
+    const review = snap.data();
+    if (!review) {
+      functions.logger.error("No data associated with the review event");
+      return;
+    }
+
+    const { toUserId, rating } = review;
+    if (!toUserId || typeof rating !== 'number') {
+      functions.logger.error("Review is missing toUserId or a valid rating.", { review });
+      return;
+    }
+    
+    const userToReviewRef = db.collection("users").doc(toUserId);
+
+    try {
+      await db.runTransaction(async (transaction) => {
+        const userDoc = await transaction.get(userToReviewRef);
+
+        if (!userDoc.exists) {
+          throw new Error(`User document ${toUserId} does not exist!`);
+        }
+
+        const userData = userDoc.data();
+        const currentRating = userData?.rating || 0;
+        const reviewCount = userData?.reviewCount || 0;
+
+        const newReviewCount = reviewCount + 1;
+        const newAverageRating = (currentRating * reviewCount + rating) / newReviewCount;
+
+        transaction.update(userToReviewRef, {
+          rating: newAverageRating,
+          reviewCount: newReviewCount,
+        });
+      });
+      
+      functions.logger.log(`Successfully updated rating for user ${toUserId}`);
+
+    } catch (error) {
+      functions.logger.error(`Error updating rating for user ${toUserId}:`, error);
+    }
   });
