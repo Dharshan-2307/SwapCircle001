@@ -508,7 +508,7 @@ body {
 
 /* New Logo Styles */
 .logo-wrap {
-  gap: 4px;
+  gap: 12px;
   font-family:"Poppins", system-ui, sans-serif;
 }
 
