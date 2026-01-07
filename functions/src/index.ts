@@ -159,3 +159,35 @@ export const onReviewCreated = functions.firestore
       functions.logger.error(`Error updating rating for user ${toUserId} in transaction:`, error);
     }
   });
+
+export const onItemDeleted = functions.firestore
+  .document("items/{itemId}")
+  .onDelete(async (snap, context) => {
+    const { itemId } = context.params;
+    const tradesRef = db.collection("trades");
+
+    const proposerTradesQuery = tradesRef.where("proposerItemId", "==", itemId);
+    const receiverTradesQuery = tradesRef.where("receiverItemId", "==", itemId);
+
+    const [proposerSnapshot, receiverSnapshot] = await Promise.all([
+      proposerTradesQuery.get(),
+      receiverTradesQuery.get(),
+    ]);
+
+    const batch = db.batch();
+
+    proposerSnapshot.forEach(doc => {
+      batch.delete(doc.ref);
+    });
+
+    receiverSnapshot.forEach(doc => {
+      batch.delete(doc.ref);
+    });
+
+    try {
+      await batch.commit();
+      functions.logger.log(`Successfully deleted trades associated with item ${itemId}`);
+    } catch (error) {
+      functions.logger.error(`Error deleting trades for item ${itemId}:`, error);
+    }
+  });

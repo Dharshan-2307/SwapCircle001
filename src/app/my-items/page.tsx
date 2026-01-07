@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useUser, useFirestore, useCollection, useDoc } from "@/firebase";
-import { collection, query, where, doc, writeBatch, getDocs, or, documentId } from "firebase/firestore";
+import { useUser, useFirestore, useCollection, deleteDocumentNonBlocking } from "@/firebase";
+import { collection, query, where, doc } from "firebase/firestore";
 import { useMemoFirebase } from "@/firebase/provider";
 import { useRouter } from "next/navigation";
 import { Item, UserProfile } from "@/lib/types";
@@ -86,7 +86,7 @@ export default function MyItemsPage() {
   const savedItemsQuery = useMemoFirebase(() => {
     if (!user || savedItemIds.length === 0) return null;
     // Ensure we don't send an empty array to the 'in' query, which Firestore disallows.
-    return query(collection(firestore, 'items'), where(documentId(), 'in', savedItemIds));
+    return query(collection(firestore, 'items'), where(doc(firestore, 'items', 'dummy').id, 'in', savedItemIds));
   }, [firestore, user, savedItemIds]);
   const { data: savedItems, isLoading: savedItemsLoading } = useCollection<Item>(savedItemsQuery);
 
@@ -107,34 +107,22 @@ export default function MyItemsPage() {
     setIsDeleting(itemId);
     toast({
         title: "Removing Item...",
-        description: "Please wait while we remove the item and related trades.",
+        description: "Please wait while we remove your item.",
     });
 
     try {
-        const batch = writeBatch(firestore);
         const itemRef = doc(firestore, 'items', itemId);
-        const tradesRef = collection(firestore, 'trades');
-        const tradesQuery = query(
-            tradesRef,
-            or(
-                where('proposerItemId', '==', itemId),
-                where('receiverItemId', '==', itemId)
-            )
-        );
-        const tradesSnapshot = await getDocs(tradesQuery);
-        tradesSnapshot.forEach((tradeDoc) => {
-            batch.delete(tradeDoc.ref);
-        });
-        batch.delete(itemRef);
-        await batch.commit();
+        // This will now only delete the item document.
+        // A Cloud Function will handle deleting associated trades.
+        deleteDocumentNonBlocking(itemRef);
 
         toast({
             title: "Item Removed Successfully",
-            description: "Your item and all its associated trades have been deleted.",
+            description: "Your item has been deleted.",
         });
 
     } catch (error) {
-        console.error("Error removing item and trades:", error);
+        console.error("Error removing item:", error);
         toast({
             variant: "destructive",
             title: "Error",
