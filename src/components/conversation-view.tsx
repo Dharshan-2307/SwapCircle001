@@ -283,7 +283,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
     }
 
     const canChat = isChatEnabled && !amIBlocked && !haveIBlocked;
-    const isTradeDetailView = !isChatEnabled || amIBlocked || haveIBlocked;
 
 
     const renderActionButtons = () => {
@@ -452,7 +451,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                 </header>
 
                 <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
-                    {isTradeDetailView ? (
+                    {!isChatEnabled ? (
                         <div className="space-y-4">
                             <div className="text-center p-8 bg-muted rounded-lg">
                                 <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -462,8 +461,6 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                                     {trade.status === 'completed' && 'This trade is complete. Chat is disabled.'}
                                     {trade.status === 'rejected' && 'This trade was rejected.'}
                                     {trade.status === 'cancelled' && 'This trade was cancelled.'}
-                                    {haveIBlocked && `You have blocked ${otherUser.username}.`}
-                                    {amIBlocked && `You cannot message this user.`}
                                 </p>
                             </div>
                              <div className="space-y-2">
@@ -483,7 +480,7 @@ export default function ConversationView({ trade, currentUserId, onAccept, onRej
                     )}
                 </ScrollArea>
                 
-                {!isTradeDetailView && (
+                {canChat && (
                     <footer className="p-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm space-y-4">
                         <div className="flex gap-2">
                             {renderActionButtons()}
